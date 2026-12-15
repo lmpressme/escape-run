@@ -2816,7 +2816,7 @@ function radioMessage(r,p,m){
     if(r.play!=='hq'&&['task','pairs','pose'].includes(m.t))return;
     if(m.t==='pose'){
       const f=(v,lo,hi)=>Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):0;
-      p.pos={body:f(m.body??m.yaw,-7,7),x:f(m.x,-45,45),z:f(m.z,-45,45),h:f(m.h,0,9),yaw:f(m.yaw,-7,7)};
+      p.pos={body:f(m.body??m.yaw,-7,7),x:f(m.x,-130,130),z:f(m.z,-130,130),h:f(m.h,0,9),yaw:f(m.yaw,-7,7)};
       trace(p);
       if(duelMember(r,p))duelCheck(r);
       const origin=r.hiding?.origins?.[p.seat];

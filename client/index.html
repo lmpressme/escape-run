@@ -2497,6 +2497,21 @@ html.phone #menuScreen .soundMenu #clubOpen{grid-column:1/-1;max-width:100%}
 #whyCount{top:18%;font:bold clamp(19px,3.2vw,33px) var(--body);color:#fff;text-shadow:0 2px 5px #000,0 0 15px #0008}
 #whyDuel .whyCombos{bottom:max(18px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1fr) auto;grid-template-rows:auto auto 4px;gap:4px;padding:6px;background:#081115df;border-radius:13px;box-shadow:0 10px 40px #0005}
 #whyDuel .whyCombos i{height:4px;color:var(--lime)}
+#whyCityMap{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:#03090dcc}
+#whyCityMap.open{display:flex}
+#whyCityMap .cmBox{width:min(760px,94vw);background:#0d1b22;border:1px solid #2f4a55;border-radius:14px;padding:12px;color:#eafff7;font:14px var(--body,system-ui)}
+#whyCityMap .cmHead{display:flex;gap:12px;align-items:center;margin-bottom:8px}#whyCityMap .cmHead span{opacity:.6;font-size:12px;margin-left:auto}
+#whyCityMap .cmHead button{background:none;border:0;color:#eafff7;font-size:22px;cursor:pointer}
+#whyCityMap .cmMap{position:relative;aspect-ratio:210/156;background:#d9bf8f;border-radius:10px;overflow:hidden}
+#whyCityMap .cmMap i{position:absolute;border-radius:6px;font-style:normal}
+#whyCityMap .cmMap i span{position:absolute;left:6px;top:4px;font:600 11px var(--mono,monospace);color:#1b2a30}
+#whyCityMap .sea{left:0;width:100%;background:#2aa9bd}#whyCityMap .sea span{color:#e9ffff}
+#whyCityMap .hq{background:#869547;outline:2px solid #fff8}#whyCityMap .park{background:#6ea64a}#whyCityMap .shop{background:#cfd8de}#whyCityMap .dust{background:#c9a16c}#whyCityMap .road{background:#efe4d0}
+#whyCityMap .tower{position:absolute;font:700 12px var(--mono,monospace);color:#3a4d5c;font-style:normal}
+#whyCityMap .cmMap button{position:absolute;transform:translate(-50%,-50%);background:#f5b958;color:#10232a;border:0;border-radius:14px;padding:5px 10px;font:600 12px var(--body,system-ui);cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px #0006}
+#whyCityMap .cmMap button:hover{background:#ffd27f}
+#whyCityMap .me{position:absolute;width:12px;height:12px;border-radius:50%;background:#ff4d4d;border:2px solid #fff;transform:translate(-50%,-50%)}
+#whyCityMap .cmFoot{margin-top:8px;opacity:.75;font-size:12px}
 #whyDuel .whyComboHint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 118px);white-space:nowrap;max-width:96vw;overflow:hidden;text-overflow:ellipsis;font:600 12px var(--mono,monospace);color:#ffe19d;background:#081115c8;padding:4px 10px;border-radius:8px;pointer-events:none}
 #whyCount.combo{color:#ffcf5a;animation:whyCombo .9s ease-out}
 @keyframes whyCombo{0%{transform:translateX(-50%) scale(1.6);opacity:.2}30%{transform:translateX(-50%) scale(1.08);opacity:1}100%{transform:translateX(-50%) scale(1)}}
@@ -7135,71 +7150,27 @@ function dubaiSurroundings(root){
  lawn.rotation.x=-Math.PI/2;lawn.position.set(0,-.06,86);g.add(lawn);
  const kerb=new T.Mesh(new T.BoxGeometry(600,.35,1.2),new T.MeshStandardMaterial({color:0xe8dcc6,roughness:.8}));
  kerb.position.set(0,.05,97.4);g.add(kerb);
- // Palms: a curved trunk of rings and seven drooping fronds, instanced.
- const spots=[];
- for(let x=-260;x<=260;x+=13)spots.push([x+rnd()*3,80+rnd()*10,1+rnd()*.35]);
- for(let k=0;k<70;k++){
-   const a=rnd()*Math.PI*2,r=38+rnd()*60,x=Math.cos(a)*r,z=Math.sin(a)*r*.9;
-   if(z>70)continue;spots.push([x,z,.8+rnd()*.5]);
+ // Palms, olives and shrubs: the same models as the townhouse garden.
+ const plan=[];
+ for(let x=-230;x<=230;x+=12)plan.push([x+rnd()*3,84+rnd()*6,rnd()<.75?'palm':'olive',1+rnd()*.3]);
+ for(let x=-230;x<=230;x+=7)plan.push([x+rnd()*3,79+rnd()*3,'bush',.9+rnd()*.5]);
+ for(const s of [-1,1])for(let z=34;z<=74;z+=8)plan.push([s*4.6,z,'palm',1.05+rnd()*.2]);
+ for(let k=0;k<40;k++){
+   const a=rnd()*Math.PI*2,r=58+rnd()*40,x=Math.cos(a)*r,z=Math.sin(a)*r*.9;
+   if(z>70||cityBusy(x,z,3))continue;plan.push([x,z,rnd()<.6?'palm':rnd()<.5?'olive':'bush',.9+rnd()*.4]);
  }
- for(const s of [-1,1])for(let z=-60;z<=60;z+=9)spots.push([s*36+rnd(),z,1.05]);
- const trunkGeo=new T.CylinderGeometry(.16,.24,1,7,1);trunkGeo.translate(0,.5,0);
- const frondGeo=new T.ConeGeometry(.42,3.1,4,1,true);frondGeo.translate(0,1.55,0);frondGeo.scale(1,1,.22);
- const coconutGeo=new T.SphereGeometry(.17,6,5);
- const segs=6,fronds=8;
- const trunks=new T.InstancedMesh(trunkGeo,new T.MeshStandardMaterial({color:0x8a6a48,roughness:.95}),spots.length*segs);
- const leaves=new T.InstancedMesh(frondGeo,new T.MeshStandardMaterial({color:0x4f8f3a,roughness:.8,side:T.DoubleSide}),spots.length*fronds);
- const nuts=new T.InstancedMesh(coconutGeo,new T.MeshStandardMaterial({color:0x5a3f22}),spots.length*3);
- const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=new T.Vector3(),sc=new T.Vector3();
- let ti=0,li=0,ni=0;
- for(const [x,z,s] of spots){
-   const h=6.5*s,lean=(rnd()-.5)*.35,dir=rnd()*Math.PI*2;
-   let px=x,py=0,pz=z;
-   for(let k=0;k<segs;k++){
-     const tilt=lean*(k/segs)*1.6;
-     e.set(Math.cos(dir)*tilt,0,Math.sin(dir)*tilt);q.setFromEuler(e);
-     const len=h/segs;sc.set(1-.06*k,len,1-.06*k);p.set(px,py,pz);
-     m.compose(p,q,sc);trunks.setMatrixAt(ti++,m);
-     const up=new T.Vector3(0,len,0).applyQuaternion(q);px+=up.x;py+=up.y;pz+=up.z;
-   }
-   for(let f=0;f<fronds;f++){
-     const yaw=f/fronds*Math.PI*2+rnd()*.3;
-     e.set(1.05+rnd()*.35,yaw,0,'YXZ');q.setFromEuler(e);
-     sc.set(s,s*(.85+rnd()*.3),s);p.set(px,py,pz);m.compose(p,q,sc);leaves.setMatrixAt(li++,m);
-   }
-   for(let n=0;n<3;n++){
-     const a=n*2.1;p.set(px+Math.cos(a)*.2,py-.2,pz+Math.sin(a)*.2);q.identity();sc.setScalar(s);
-     m.compose(p,q,sc);nuts.setMatrixAt(ni++,m);
-   }
- }
- for(const mesh of [trunks,leaves,nuts]){mesh.castShadow=false;mesh.receiveShadow=false;g.add(mesh)}
- // Shrubs along the promenade and around the garden walls.
- const bushGeo=new T.IcosahedronGeometry(.7,0);
- const bushes=new T.InstancedMesh(bushGeo,new T.MeshStandardMaterial({color:0x4c7f34,roughness:.9,flatShading:true}),260);
- for(let k=0;k<260;k++){
-   let x,z;
-   if(k<120){x=-280+rnd()*560;z=77+rnd()*16}
-   else{const a=rnd()*Math.PI*2,r=34+rnd()*30;x=Math.cos(a)*r;z=Math.sin(a)*r;if(z>70)z=60}
-   const s=.6+rnd()*.9;p.set(x,.25*s,z);e.set(0,rnd()*6,0);q.setFromEuler(e);sc.set(s*1.2,s*.8,s*1.1);
-   m.compose(p,q,sc);bushes.setMatrixAt(k,m);
- }
- g.add(bushes);
+ townNursery(g,plan,7187);
  // A few low dunes on the far desert side.
  const duneMat=new T.MeshStandardMaterial({map:sandMap,roughness:1});
  for(let k=0;k<14;k++){
    const dune=new T.Mesh(new T.SphereGeometry(1,16,8,0,Math.PI*2,0,Math.PI/2),duneMat);
    const a=Math.PI*(1.1+rnd()*.8),r=120+rnd()*120;
+   if(cityBusy(Math.cos(a)*r,Math.sin(a)*r,25))continue;
    dune.position.set(Math.cos(a)*r,-.1,Math.sin(a)*r);dune.scale.set(18+rnd()*20,3+rnd()*4,10+rnd()*12);
    dune.rotation.y=rnd()*3;g.add(dune);
  }
- // Distant skyline. Fog would erase it, so it keeps its own haze colour.
+ // The tower keeps its own haze colour: fog would erase it.
  const haze=c=>new T.MeshBasicMaterial({color:c,fog:false});
- const city=new T.Group();g.add(city);
- for(let k=0;k<26;k++){
-   const a=-Math.PI*(.25+rnd()*.5),r=205+rnd()*45,h=25+rnd()*55,w=6+rnd()*9;
-   const b=new T.Mesh(new T.BoxGeometry(w,h,w*(.7+rnd()*.6)),haze(rnd()<.5?0x9aaebe:0xa7b8c6));
-   b.position.set(Math.cos(a)*r,h/2,Math.sin(a)*r);b.rotation.y=rnd()*3;city.add(b);
- }
  // The tallest tower: a Y-plan of three wings round a core, stepping back
  // in a spiral, finished with a long spire.
  const tower=new T.Group();tower.position.set(-115,0,-175);tower.scale.setScalar(.85);tower.name='Башня';g.add(tower);
@@ -7224,6 +7195,173 @@ function dubaiSurroundings(root){
  const beacon=new T.Mesh(new T.SphereGeometry(.9,8,6),haze(0xff6a4a));beacon.position.y=y+44;tower.add(beacon);
  g.traverse(o=>{if(o.isMesh)o.raycast=()=>{}});
  return g;
+}
+// 18.7 · One Dubai map around the HQ. Gates in the garden walls lead out to
+// a boulevard and the sea promenade, a park with a fountain, a market with
+// shop windows, and the "Dusty Quarter" (an original desert street) with a
+// hatch down to the bunker. One instanced mesh per material keeps it cheap.
+const CITY={bound:{x:105,z0:-60,z1:96},
+  zones:{shop:[58,82,-19,-1],quarter:[-100,-56,-28,40],park:[58,100,12,50],road:[-3,3,29.5,77]},
+  points:[
+    {id:'hq',name:'Штаб',x:8,z:18,yaw:0},
+    {id:'sea',name:'Набережная',x:0,z:82,yaw:Math.PI},
+    {id:'park',name:'Парк',x:56,z:31,yaw:-Math.PI/2},
+    {id:'shop',name:'Магазин',x:54,z:-10,yaw:-Math.PI/2},
+    {id:'dust',name:'Пыльный квартал',x:-52,z:6,yaw:Math.PI/2},
+    {id:'bunker',name:'Люк в бункер',x:-78,z:28,yaw:Math.PI}
+  ]};
+let worldBound=null;
+function cityBusy(x,z,pad=2){
+  for(const [a,b,c,d] of Object.values(CITY.zones))if(x>a-pad&&x<b+pad&&z>c-pad&&z<d+pad)return true;
+  return Math.abs(x)<33&&Math.abs(z)<31;
+}
+function dubaiCity(root){
+  const T=THREE,g=new T.Group();g.name='Город';root.add(g);
+  const walls=townHomeBoxes.map(b=>({...b})),spots=[],boxes=[],stone=[],panes=[],rods=[],balls=[],plan=[];
+  let seed=99;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const solid=(x,z,w,d,top)=>walls.push({x,z,hw:w/2,hd:d/2,height:top,level:0,city:true});
+  const box=(x,y,z,w,h,d,c,hard=false)=>{boxes.push([x,y,z,w,h,d,c]);if(hard)solid(x,z,w,d,y+h/2)};
+  const wall=(x,y,z,w,h,d,c,hard=true)=>{stone.push([x,y,z,w,h,d,c]);if(hard)solid(x,z,w,d,y+h/2)};
+  const rod=(x,y,z,r,h,c,hard=false)=>{rods.push([x,y,z,r,h,c]);if(hard)solid(x,z,r*1.6,r*1.6,y+h/2)};
+  const label=(text,color,x,y,z,s=1)=>{const t=textSprite(text,color);t.position.set(x,y,z);t.scale.set(4.4*s,1.1*s,1);g.add(t)};
+  const paving=townFinish('stone',.9,.6),grass=townFinish('grass',.97,.6);
+  const plane=(x,z,w,d,mat,y=-.03,rep=4)=>{
+    const m=new T.Mesh(new T.PlaneGeometry(w,d),mat.clone());
+    m.material.map=mat.map.clone();m.material.map.needsUpdate=true;m.material.map.repeat.set(w/rep,d/rep);
+    m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;g.add(m);
+  };
+  // Gates: a lit doorway on both sides of the garden wall.
+  function gate(id,x,z,nx,nz){
+    for(const s of [-1,1]){
+      const ox=x+nx*.32*s,oz=z+nz*.32*s,px=nz?2.1:0,pz=nx?2.1:0;
+      wall(ox+px,1.75,oz+pz,nx?.36:.45,3.5,nz?.36:.45,0xd8c9b2,false);wall(ox-px,1.75,oz-pz,nx?.36:.45,3.5,nz?.36:.45,0xd8c9b2,false);
+      wall(ox,3.6,oz,nz?4.8:.55,.45,nx?4.8:.55,0xc9b79c,false);
+      panes.push([ox+nx*.03*s,1.6,oz+nz*.03*s,nz?3.8:.06,3.1,nx?3.8:.06,0x5ef0c0]);
+    }
+    label('ВОРОТА','#b4ffda',x,4.2,z,.8);
+    spots.push({id:id+'in',kind:'gate',label:'Выйти в город',pin:'Город',x:x-nx*1.25,z:z-nz*1.25,y:0,aimY:1.6,
+      to:{x:x+nx*2.2,z:z+nz*2.2,yaw:Math.atan2(-nx,-nz)}});
+    spots.push({id:id+'out',kind:'gate',label:'Войти в Штаб',pin:'Штаб',x:x+nx*1.4,z:z+nz*1.4,y:0,aimY:1.6,
+      to:{x:x-nx*2.2,z:z-nz*2.2,yaw:Math.atan2(nx,nz)}});
+  }
+  gate('gateN',0,29,0,1);gate('gateE',31,0,1,0);gate('gateW',-31,0,-1,0);
+  // Streets: boulevard to the sea, east road to the market and park, west road to the quarter.
+  plane(0,53,7,47,paving,-.02);plane(44,0,26,7,paving,-.02);plane(-44,6,26,7,paving,-.02);
+  for(let z=34;z<76;z+=8)for(const s of [-1,1]){rod(s*3.1,2,z,.07,4,0x2b3338,true);balls.push([s*3.1,4.05,z,.22,0xfff0c8])}
+  for(let x=-40;x<=40;x+=10){box(x,.45,92,2.6,.12,.7,0xb58556);box(x,.8,92.3,2.6,.6,.1,0xb58556);box(x,.22,92,.15,.44,.6,0x2b3338,true)}
+  // Park: lawn, paths, a fountain, garden trees and benches.
+  const P=CITY.zones.park,pc=[(P[0]+P[1])/2,(P[2]+P[3])/2];
+  plane(pc[0],pc[1],P[1]-P[0],P[3]-P[2],grass,-.035,6);
+  plane(pc[0],pc[1],P[1]-P[0],3,paving,-.03);plane(pc[0],pc[1],3,P[3]-P[2],paving,-.03);
+  wall(pc[0],.35,pc[1],6.4,.7,6.4,0xd8ccb8);rod(pc[0],.73,pc[1],2.9,.06,0x3fb4d0);wall(pc[0],1.4,pc[1],.6,2.8,.6,0xd8ccb8,false);
+  balls.push([pc[0],2.9,pc[1],.6,0x7fd8ee]);
+  for(let k=0;k<26;k++){
+    const x=P[0]+2+rnd()*(P[1]-P[0]-4),z=P[2]+2+rnd()*(P[3]-P[2]-4);
+    if(Math.abs(x-pc[0])<4||Math.abs(z-pc[1])<4)continue;
+    plan.push([x,z,rnd()<.55?'olive':rnd()<.5?'palm':'bush',.95+rnd()*.35]);
+    if(plan.at(-1)[2]!=='bush')solid(x,z,.5,.5,4);
+  }
+  for(const [dx,dz] of [[-6,-4],[6,-4],[-6,4],[6,4]]){box(pc[0]+dx,.45,pc[1]+dz,2.4,.12,.7,0xb58556,true);box(pc[0]+dx,.8,pc[1]+dz+.3,2.4,.6,.1,0xb58556)}
+  label('ПАРК','#e8ffd0',P[0]+1,4,P[2]+1,1.2);
+  // Market: glass front facing the HQ, shelves inside.
+  const [X0,X1,Z0,Z1]=CITY.zones.shop,H=5.2,mid=(Z0+Z1)/2,cx=(X0+X1)/2;
+  plane(cx,mid,X1-X0,Z1-Z0,paving,-.01,2);
+  wall(X1,H/2,mid,.4,H,Z1-Z0,0xf1ece2);wall(cx,H/2,Z0,X1-X0,H,.4,0xf1ece2);wall(cx,H/2,Z1,X1-X0,H,.4,0xf1ece2);
+  box(cx,H+.15,mid,X1-X0+.6,.3,Z1-Z0+.6,0x37474f);
+  for(const [a,b] of [[Z0,mid-1.6],[mid+1.6,Z1]]){
+    const zc=(a+b)/2,len=b-a;
+    box(X0,.3,zc,.4,.6,len,0x37474f);panes.push([X0,2.6,zc,.08,4,len,0xbfe8ff]);solid(X0,zc,.4,len,H);
+    box(X0,4.85,zc,.45,.5,len,0x37474f);
+  }
+  box(X0,4.85,mid,.45,.7,3.2,0x37474f);
+  label('МАРКЕТ','#ffd36b',X0-.4,6,mid,1.3);
+  for(const z of [mid-5,mid,mid+5])for(const x of [X0+6,X0+12,X0+18]){
+    if(z===mid&&x===X0+6)continue;
+    box(x,1,z,4.2,2,1,0x8d9aa4,true);
+    for(let k=0;k<6;k++)box(x-1.7+k*.68,1.25+((k%2)*.5),z,.5,.4,1.05,[0xe85d4a,0xf2b94b,0x4caf7a,0x3f8ee8,0xf0f0f0,0xb36ae0][(k+Math.round(x+z))%6]);
+  }
+  box(X0+3,.55,mid-4.5,1.2,1.1,3,0x6b4a2e,true);
+  for(let z=Z0+2;z<=Z1-2;z+=3)panes.push([X1-.4,1.4,z,.1,2.4,2.6,0xd8f6ff]);
+  for(let x=X0+3;x<X1;x+=5)balls.push([x,5,mid,.35,0xffffff]);
+  spots.push({id:'shopTill',kind:'sight',label:'Касса · скоро откроется',pin:'Касса',x:X0+3,z:mid-2.5,y:0,aimY:1.3});
+  // Dusty Quarter: an original sandstone street with alleys and arches.
+  const Q=CITY.zones.quarter,tones=[0xffffff,0xf3e4cc,0xfff2de,0xe9d3b4,0xf7e8d0],street=-78;
+  {const ground=new T.MeshStandardMaterial({map:sandTex().clone(),roughness:.95,color:0x9c8058});ground.map.wrapS=ground.map.wrapT=T.RepeatWrapping;ground.map.needsUpdate=true;
+   plane((Q[0]+Q[1])/2,(Q[2]+Q[3])/2,Q[1]-Q[0],Q[3]-Q[2],ground,-.02,6)}
+  // Houses: stone walls on a darker plinth, framed windows with shutters,
+  // timber beams under the parapet, balconies, awnings, domes and lanterns.
+  const shutters=[0x3f6f78,0x7a4a2a,0x5b7d4a,0x2f4f6f];
+  for(const [x0,x1,dir] of [[-100,-82,1],[-74,-58,-1]])for(let z=Q[2]+1;z<Q[3]-2;){
+    const len=6+rnd()*6,h=4.2+rnd()*4.4,w=x1-x0-rnd()*3,x=dir>0?x0+w/2:x1-w/2,zc=z+len/2,c=tones[Math.floor(rnd()*tones.length)];
+    if(!(dir<0&&zc>-1&&zc<13)){
+      const face=x+dir*w/2,out=face+dir*.12,sh=shutters[Math.floor(rnd()*shutters.length)];
+      wall(x,h/2,zc,w,h,len,c);
+      wall(x+dir*.04,.35,zc,w+.12,.7,len+.12,0xa88a66,false);
+      wall(x,h+.35,zc,w+.25,.7,len+.25,0xe0c9a6,false);
+      box(x,h+.72,zc,w+.35,.08,len+.35,0x8f6c47);
+      for(let k=0;k<Math.floor(len/1.4);k++)box(out+dir*.12,h-.35,z+.7+k*1.4,.5,.16,.16,0x5a3b22);
+      const bays=Math.max(1,Math.floor(len/3.2));
+      for(let k=0;k<bays;k++){
+        const wz=z+len*(k+.5)/bays;
+        for(const fy of h>6.5?[2.4,5.2]:[2.6]){
+          box(out,fy,wz,.16,1.35,1.05,0xf3e7cf);
+          box(out+dir*.05,fy,wz,.12,1.1,.8,0x1f2a2e);
+          for(const s of [-1,1])box(out+dir*.06,fy,wz+s*.68,.08,1.15,.42,sh);
+          box(out+dir*.1,fy-.72,wz,.3,.1,1.2,0xe8d9bb);
+        }
+        if(k===0){
+          box(out,1.25,wz,.18,2.5,1.5,0xf3e7cf);box(out+dir*.04,1.15,wz,.14,2.3,1.2,0x6b4128);
+          box(out+dir*.55,2.65,wz,1.1,.08,1.9,[0xc0392b,0x2e86c1,0xd4ac0d,0x1e8449][Math.floor(rnd()*4)]);
+          balls.push([out+dir*.3,2.3,wz+1,.14,0xffc46b]);
+        }
+      }
+      if(h>6.5&&rnd()<.6){
+        const bz=zc+(rnd()-.5)*(len-4);
+        box(out+dir*.5,3.85,bz,1,.14,2.4,0xd8c3a0);
+        box(out+dir*.98,4.3,bz,.06,.8,2.4,0x3a2a1d);
+      }
+      if(rnd()<.35)balls.push([x+(rnd()-.5)*w*.3,h+.7,zc,Math.min(w,len)*.22,0xe9d2a8]);
+    }
+    z+=len+2+rnd()*2;
+  }
+  for(const z of [-16,6,26]){
+    for(const s of [-1,1])wall(street+s*3.6,3,z,1,6,1.2,0xdcc095);
+    box(street,6.4,z,8.2,1,1.4,0xb88c5c);
+  }
+  for(const s of [-1,1])wall(-56,3.2,6+s*5,1.2,6.4,1.2,0xdcc095);
+  box(-56,6.8,6,1.4,.9,11.4,0xb88c5c);
+  label('ПЫЛЬНЫЙ КВАРТАЛ','#ffe2b0',-55.2,7.9,6,1.5);
+  for(let k=0;k<9;k++){
+    const x=street+(rnd()-.5)*4,z=-24+rnd()*58;if(Math.abs(z-30)<3)continue;
+    if(rnd()<.5)box(x,.5,z,1,1,1,0x8a6a42,true);else rod(x,.55,z,.38,1.1,0x6f7f5a,true);
+  }
+  for(let k=0;k<6;k++)plan.push([street+(k%2?3.1:-3.1),-20+k*9,k%3?'olive':'palm',.9]);
+  // Bunker hatch: steel frame, warning stripes, E to descend.
+  box(street,.06,30,2.6,.12,2.6,0x262c30);box(street,.14,30,2,.08,2,0x59646b);
+  for(let k=0;k<4;k++)box(street-.9+k*.6,.2,30,.25,.03,2.1,k%2?0x1a1a1a:0xf2c230);
+  balls.push([street,.45,28.6,.12,0xff5a3c]);
+  spots.push({id:'bunker',kind:'bunker',label:'Спуститься в бункер',pin:'Люк в бункер',x:street,z:30,y:0,aimY:.4});
+  townNursery(g,plan,7188);
+  // Instanced meshes: one draw call per material.
+  const m=new T.Matrix4(),q=new T.Quaternion(),p=new T.Vector3(),s=new T.Vector3(),col=new T.Color();
+  function instanced(geo,mat,list,place){
+    if(!list.length)return;
+    const mesh=new T.InstancedMesh(geo,mat,list.length);
+    list.forEach((it,i)=>{place(it);mesh.setMatrixAt(i,m);mesh.setColorAt(i,col.set(it.at(-1)))});
+    mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+    mesh.castShadow=mesh.receiveShadow=true;mesh.raycast=()=>{};g.add(mesh);return mesh;
+  }
+  const cube=([x,y,z,w,h,d])=>m.compose(p.set(x,y,z),q.identity(),s.set(w,h,d));
+  instanced(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({roughness:.8}),boxes,cube);
+  // Sandstone blocks from the Dust arena, tinted per house.
+  const blocks=wallTex().clone();blocks.wrapS=blocks.wrapT=T.RepeatWrapping;blocks.repeat.set(2,2);blocks.needsUpdate=true;
+  const plaster=new T.MeshStandardMaterial({map:blocks,roughness:.92,metalness:.02});
+  instanced(new T.BoxGeometry(1,1,1),plaster,stone,cube);
+  const glass=instanced(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({roughness:.05,metalness:.3,transparent:true,opacity:.32,depthWrite:false}),panes,cube);
+  if(glass)glass.castShadow=false;
+  instanced(new T.CylinderGeometry(1,1,1,14),new T.MeshStandardMaterial({roughness:.6,metalness:.2}),rods,([x,y,z,r,h])=>m.compose(p.set(x,y,z),q.identity(),s.set(r,h,r)));
+  instanced(new T.SphereGeometry(1,14,10),new T.MeshStandardMaterial({roughness:.5,emissive:0x332a10}),balls,([x,y,z,r])=>m.compose(p.set(x,y,z),q.identity(),s.setScalar(r)));
+  return {walls,spots,dispose(){root.remove(g)}};
 }
 function dressMap(){
   const root=new T.Group();scene.add(root);mapMeshes.push(root);
@@ -9794,7 +9932,7 @@ function chasePosition(target,desired,boxes=walls){
   if(length<1e-8)return new T.Vector3(x,y,z);
   const ix=dx?1/dx:0,iy=dy?1/dy:0,iz=dz?1/dz:0;
   // The 1.2 m perimeter walls extend 0.6 m into the playable area.
-  const mx=ARENA_X-.6-pad,mz=ARENA_Z-.6-pad;
+  const mx=(worldBound?worldBound.x:ARENA_X)-.6-pad,mz=(worldBound?Math.max(-worldBound.z0,worldBound.z1):ARENA_Z)-.6-pad;
   const map=typeof selectedMap==='string'?selectedMap:'dust';
   const town=map==='town';
   const ceiling=map==='maze'?4.48:map==='market'?6.20:Infinity;
@@ -11602,11 +11740,19 @@ const townNursery=(()=>{
          if(j%3===0)box(a,0,height+3.5,0,.17,5,.17,0x868485);
        }
      }
+     townHomeBoxes.length=0;
      for(let n=0;n<4;n++){
        const side=group(g,0,0,0,n*PI*.5),edge=n%2?31:29;
        for(let j=-2;j<=2;j++){
-         const idx=n*5+j+2,x=j*14.35+(rnd()-.5)*.65;
+         const idx=n*5+j+2,x=j*14.35+(rnd()-.5)*.65,before=side.children.length;
          home(side,idx,x,edge+8.6+rnd()*3.44);
+         // 18.7: the street opposite each garden gate stays open (north, west, east).
+         const gap=j===0&&n>0;
+         if(!gap){
+           g.updateMatrixWorld(true);
+           const b=new T.Box3().setFromObject(side.children.at(-1));
+           townHomeBoxes.push({x:(b.min.x+b.max.x)/2,z:(b.min.z+b.max.z)/2,hw:(b.max.x-b.min.x)/2-.25,hd:(b.max.z-b.min.z)/2-.25,height:Math.min(9,b.max.y),level:0,city:true});
+         }
          const sign=idx%2===0?1:-1;
          plant(side,x-5.4*sign,-edge-4.93,idx%3===0?'palm':'olive',.96+rnd()*.45,true);
          for(let k=0;k<4;k++)bush(side,x+(1.86+k*1.45)*sign,0,-edge-2.33-rnd()*.49,
@@ -11619,6 +11765,7 @@ const townNursery=(()=>{
              for(let l=0;l<3;l++)spray(side,2,cx,h*.77,cz,.84,h*.52,l*PI/3,0,0,0x8fa184);
            }
          }
+         if(gap)for(const o of side.children.slice(before))side.remove(o);
        }
        if(n===0)city(side,-47,8,109);
        if(n===1)city(side,31,5,101);
@@ -11643,6 +11790,7 @@ const townNursery=(()=>{
  }
  return build;
 })();
+const townHomeBoxes=[];
 function townHorizon(root){return townNursery(root,null)}
 function townPlants(root,plan){return townNursery(root,plan||[])}
 
@@ -14874,7 +15022,7 @@ function backToMenu(){hq.close();story.close();partyRoom.stop();townLift.cancel(
 
 function collide(nx,nz,radius,feet,sliding){
   if(selectedMap==='town')return townCollide(nx,nz,radius,feet);
-  const R=radius||PR;nx=Math.max(-ARENA_X+R+.2,Math.min(ARENA_X-R-.2,nx));nz=Math.max(-ARENA_Z+R+.2,Math.min(ARENA_Z-R-.2,nz));for(const b of walls){if((b.crate&&feet>=b.height-.002)||(sliding&&b.slideGate))continue;if(Math.abs(b.z-nz)>b.hd+R+.5)continue;const dx=nx-b.x,dz=nz-b.z,ox=b.hw+R-Math.abs(dx),oz=b.hd+R-Math.abs(dz);if(ox>0&&oz>0){if(ox<oz)nx=b.x+Math.sign(dx||1)*(b.hw+R);else nz=b.z+Math.sign(dz||1)*(b.hd+R);}}return{x:nx,z:nz};}
+  const R=radius||PR;const bx=worldBound?worldBound.x:ARENA_X,bz0=worldBound?worldBound.z0:-ARENA_Z,bz1=worldBound?worldBound.z1:ARENA_Z;nx=Math.max(-bx+R+.2,Math.min(bx-R-.2,nx));nz=Math.max(bz0+R+.2,Math.min(bz1-R-.2,nz));for(const b of walls){if((b.crate&&feet>=b.height-.002)||(sliding&&b.slideGate))continue;if(Math.abs(b.z-nz)>b.hd+R+.5)continue;const dx=nx-b.x,dz=nz-b.z,ox=b.hw+R-Math.abs(dx),oz=b.hd+R-Math.abs(dz);if(ox>0&&oz>0){if(ox<oz)nx=b.x+Math.sign(dx||1)*(b.hw+R);else nz=b.z+Math.sign(dz||1)*(b.hd+R);}}return{x:nx,z:nz};}
 function setSlot(i,val,got){const el=document.getElementById('s'+i);el.textContent=val;el.classList.toggle('got',got);}
 function updateTimer(){elapsed=(performance.now()-startTime)/1000;const time=fmt(elapsed),node=document.getElementById('timer');if(time!==node.textContent)node.textContent=time;}
 function show(id){document.getElementById(id).classList.add('show');}function hide(id){document.getElementById(id).classList.remove('show');}
@@ -24156,7 +24304,39 @@ const hq=(()=>{
  // Houses their owners opened to every signed-in player: {code,name,n,busy}.
  let openHouses=[];
  let directGame=false,where={};
- let reconnect,voice=null,routes={},voiceSig='',set=null,root,base,lastMap,near=null,lastPose=0,lastRender=0;
+ let reconnect,voice=null,routes={},voiceSig='',set=null,root,base,lastMap,near=null,lastPose=0,lastRender=0,city=null;
+ // 18.7 · Walk out of the HQ through the garden gates, or jump with the map.
+ function cityJump(to){
+   if(!active||!to)return;
+   if(fighting()||seated||carried||townLift.riding||hiding())return notice('Сначала закончи то, чем занят.');
+   Object.assign(player,{x:to.x,z:to.z,yaw:to.yaw??player.yaw});localYaw=player.yaw;
+   grounded=true;velY=yOff=0;clearMovement();resetMotion();near=null;lastPose=0;pose();
+ }
+ function cityMap(open=!$('whyCityMap')?.classList.contains('open')){
+   let el=$('whyCityMap');
+   if(!open){if(el)el.classList.remove('open');return}
+   if(!active||!city)return;
+   if(!el){
+     el=document.createElement('div');el.id='whyCityMap';document.body.appendChild(el);
+     const X=x=>((x+105)/210*100).toFixed(1)+'%',Z=z=>((96-z)/156*100).toFixed(1)+'%';
+     const zone=([a,b,c,d],cls,name)=>'<i class="'+cls+'" style="left:'+X(a)+';top:'+Z(d)+';width:'+((b-a)/210*100)+'%;height:'+((d-c)/156*100)+'%"><span>'+name+'</span></i>';
+     const Zs=CITY.zones;
+     el.innerHTML='<div class="cmBox"><div class="cmHead"><b>Дубай · карта</b><span>M · закрыть</span><button type="button" data-cm="close" aria-label="Закрыть">×</button></div>'+
+       '<div class="cmMap"><i class="sea" style="top:0;height:4%"><span>Море</span></i>'+
+       zone([-31,31,-29,29],'hq','Штаб')+zone(Zs.park,'park','Парк')+zone(Zs.shop,'shop','Магазин')+zone(Zs.quarter,'dust','Пыльный квартал')+zone(Zs.road,'road','')+
+       '<em class="tower" style="left:'+X(-105)+';bottom:2%;top:auto">▼ Башня (юг)</em>'+
+       CITY.points.map(q=>'<button type="button" data-cm="'+q.id+'" style="left:'+X(q.x)+';top:'+Z(q.z)+'">'+q.name+'</button>').join('')+
+       '<b class="me"></b></div><div class="cmFoot">Нажми на точку, чтобы перейти. Пешком — через ворота в стенах сада.</div></div>';
+     el.onclick=e=>{
+       const b=e.target.closest('button');if(!b)return e.target===el&&cityMap(false);
+       const q=CITY.points.find(v=>v.id===b.dataset.cm);
+       cityMap(false);if(q)cityJump(q);
+     };
+   }
+   const me=el.querySelector('.me');
+   me.style.left=((player.x+105)/210*100)+'%';me.style.top=((96-player.z)/156*100)+'%';
+   el.classList.add('open');document.exitPointerLock?.();
+ }
  let md,live=false,nextHome='',alerts,clockTimer,authTab='new',focusID='',taskTab='team',syncStatus='',guestCode='',pendingMark='';
  const level=()=>1+Math.floor(p.xp/100),owns=()=>owner===p.id;
  const nameFor=id=>id===p.id?'Ты':members.find(m=>m.id===id)?.name||p.friends.find(m=>m.id===id)?.name||'Участник '+id.slice(-4);
@@ -24845,7 +25025,7 @@ const radio=(()=>{
    clearMasks();clearImpacts();
    mood?.dispose();mood=null;gate?.();gate=null;speaker?.dispose();speaker=null;
    clearTablePieces();patio?.dispose();patio=atTable=null;
-   set?.dispose();scene.remove(root);root=set=null;
+   set?.dispose();city?.dispose();city=null;worldBound=null;cityMap(false);scene.remove(root);root=set=null;
    walls=base;townResetNav();
  }
  function loadWorld(key){
@@ -24855,6 +25035,8 @@ const radio=(()=>{
      set=hqFurnish(root,base);walls=base.concat(set.walls,patio.walls);townFurniture();townResetNav();
      speaker=clubSpeaker(root);
      set.spots.push({id:'radio',kind:'radio',...speaker});
+     // 18.7: the townhouse sits in one walkable Dubai map.
+     city=dubaiCity(root);walls=walls.concat(city.walls);set.spots.push(...city.spots);worldBound=CITY.bound;
    }else{
      set={spawns:spySpawns[key].map(([x,z])=>({x,z,yaw:Math.PI})),spots:[],dispose(){},update(){},seats(){return []}};
    }
@@ -25879,6 +26061,7 @@ const radio=(()=>{
  async function click(a,id){
    if(loading)return;
    if(a==='duel')return duelCommand(id);
+   if(a==='cityMap')return cityMap();
    if(fighting()&&a!=='exit'&&a!=='interact')return;
    if(page==='wardrobe')return tryOn(a==='close'?'unwear':a,id);
    if(a==='close')return view('');
@@ -26477,7 +26660,7 @@ const radio=(()=>{
    if(!active)return;
    const k=statusNow();lastState=k;
    $('hqLeft').innerHTML=btn('status',dot(k)+(manual?'':' · авто'));
-   $('hqMid').innerHTML=(p.clock?btn('focus',icon('clock')+'<span data-countdown></span>','hqCountdown'):'')+btn('lounge',icon('play')+'<span>Прятки</span>')+btn('travel',icon('arrow')+'<span>Карты</span>');
+   $('hqMid').innerHTML=(p.clock?btn('focus',icon('clock')+'<span data-countdown></span>','hqCountdown'):'')+(city?btn('cityMap',icon('arrow')+'<span>Карта</span>'):'')+btn('lounge',icon('play')+'<span>Прятки</span>')+btn('travel',icon('arrow')+'<span>Карты</span>');
    $('hqRight').innerHTML=btn('friends',icon('people')+(ready?members.length+' / 6':'нет сети')+(flags()?'<i>'+flags()+'</i>':''))+btn('exit',icon('exit')+'<span>Лобби</span>');
    updateTime();
  }
@@ -26625,6 +26808,9 @@ const radio=(()=>{
    }
    if(frameTown()&&!carried&&clubBoost.start(peers))return;
    if(frameTown()&&townLift.use()||carried||!near)return;
+   if(near.kind==='gate')return cityJump(near.to);
+   if(near.kind==='bunker'){if(owns())send({t:'travel',map:'maze'});else notice('В бункер группу ведёт хозяин Штаба.');return}
+   if(near.kind==='sight')return notice(near.label);
    if(near.kind==='table')return tableOpen();
    if(['bed','seat'].includes(near.kind)){
      if(grounded){pose();send({t:'sit',id:near.id})}
@@ -26637,6 +26823,8 @@ const radio=(()=>{
    const code=e.code;
    if(!page&&duelKey(code,down,e.repeat))return true;
    if(actionFor(e)==='slide'){if(!e.repeat)changeStance(down);return true}
+   if(code==='KeyM'&&city&&!page){if(down&&!e.repeat)cityMap();return true}
+   if(code==='Escape'&&$('whyCityMap')?.classList.contains('open')){cityMap(false);return true}
    if(down&&!e.repeat&&code==='KeyH'){
      if(!page&&canFinishHiding())finishHiding();else view('lounge');
      return true;
@@ -27142,7 +27330,7 @@ const radio=(()=>{
      const a=isItem?s.aimY:s.y+.82;
      const shrink=Math.min(1,(isItem?.28:.16)/Math.max(.01,d));
      if(!clubClearLine(player.x,yOff+1.54,player.z,s.x-dx*shrink,a,s.z-dz*shrink))return;
-     if(isItem&&d>.74&&!seated&&!carried&&(!mobile||d<3.2))pin(s.x,s.kind==='board'?3.60:a+.32,s.z,({board:'Канбан',desk:'Компьютер',game:'Игровая',travel:'Другие карты',radio:'Музыка'})[s.kind],'hqPin');
+     if(isItem&&d>.74&&!seated&&!carried&&(!mobile||d<3.2))pin(s.x,s.kind==='board'?3.60:a+.32,s.z,(({board:'Канбан',desk:'Компьютер',game:'Игровая',travel:'Другие карты',radio:'Музыка'})[s.kind]||s.pin||''),'hqPin');
      if(seated||carried||d>(s.kind==='board'?2.54:s.kind==='desk'?2.04:2.3))return;
      if(!isItem&&Object.values(seatMap).includes(s.id))return;
      const weight=d+2.65*(1-facing)+(isItem?-.35:0);
@@ -27166,7 +27354,7 @@ const radio=(()=>{
    }
    for(let i=n;i<parent.children.length;i++)parent.children[i].hidden=true;
    const el=$('hqHint'),lift=frameTown()&&townLift.hint(),desk=near?.kind==='desk',catchable=catchWho(peers);
-   const verb=seated?(desk?'Компьютер':'Встать'):memorySeeking()&&!lift?(run.revealed?.includes(catchable)?'Ударить':'Проверить'):catchable?'Нашёл!':frameTown()&&!carried&&clubBoost.near(peers)?'Подсадка':lift?'Лифт':carried?'':near?({table:'Играть за столом',travel:'Выбрать карту',radio:'Музыка группы',game:'Зал отдыха',desk:'Компьютер',board:'Доска команды',bed:'Лечь',seat:'Сесть'})[near.kind]:'';
+   const verb=seated?(desk?'Компьютер':'Встать'):memorySeeking()&&!lift?(run.revealed?.includes(catchable)?'Ударить':'Проверить'):catchable?'Нашёл!':frameTown()&&!carried&&clubBoost.near(peers)?'Подсадка':lift?'Лифт':carried?'':near?(near.label&&['gate','bunker','sight'].includes(near.kind)?{[near.kind]:near.label}:{table:'Играть за столом',travel:'Выбрать карту',radio:'Музыка группы',game:'Зал отдыха',desk:'Компьютер',board:'Доска команды',bed:'Лечь',seat:'Сесть'})[near.kind]:'';
    useLabel=verb;
    const canPlay=!memorySeeking()&&!carried&&!catchable&&!lift&&(!!atTable||near?.kind==='game');
    const hint=carried&&!lift?(carryPose?.text||'Место свободно')+(mobile?'':'   ·   K поставить   R повернуть   X отменить'):
