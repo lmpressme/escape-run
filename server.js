@@ -7,6 +7,13 @@ const compression = require('compression');
 const { ExpressPeerServer } = require('peer');
 const { WebSocket, WebSocketServer } = require('ws');
 
+const RELEASE = Object.freeze({
+  web: '18.6',
+  version: '18.6.0',
+  download: 'https://github.com/lmpressme/escape-run/releases/latest',
+  notes: 'Браузер на игровом компьютере и исправленный вход в WhatsApp.'
+});
+
 function createServer() {
   const app = express();
   const server = http.createServer(app);
@@ -20,6 +27,9 @@ function createServer() {
   });
 
   app.get('/health', (_req, res) => res.set('Cache-Control', 'no-store').json({ ok: true }));
+  // The current release. The Mac app reads it to offer its own download, and
+  // open game pages compare `web` with their build to offer a reload.
+  app.get('/desktop.json', (_req, res) => res.set('Cache-Control', 'no-store').json(RELEASE));
   app.use(compression({ level: 4 }));
   app.use(express.static(path.join(__dirname, 'client'), {
     index: 'index.html',
@@ -892,10 +902,14 @@ const clubPlan = (() => {
     [10.14,0.668,5.301,"seat"],
     [11.29,0.668,5.301,"seat"]
   ];
-  const defaults = () => [
-    {id:'desk1',x:11.965,z:.694,y:0,r:0},
-    {id:'desk2',x:13.325,z:.694,y:0,r:0}
+  // One workstation per member of a group of six. Desks 3–6 stand in a row
+  // in the next room until someone moves them. Older profiles saved two.
+  const DESKS=['desk1','desk2','desk3','desk4','desk5','desk6'];
+  const homes = [
+    {x:11.965,z:.694,r:0},{x:13.325,z:.694,r:0},
+    {x:9.05,z:-6.2,r:2},{x:10.45,z:-6.2,r:2},{x:11.85,z:-6.2,r:2},{x:13.25,z:-6.2,r:2}
   ];
+  const defaults = () => DESKS.map((id,i)=>({id,x:homes[i].x,z:homes[i].z,y:0,r:homes[i].r}));
   const facing = [[0,1],[1,0],[0,-1],[-1,0]];
   function parts({x,z,y,r}) {
     const [dx,dz]=facing[r];
@@ -913,24 +927,33 @@ const clubPlan = (() => {
       !(x+hw>11.31 && z+hd>-4.96 && z-hd<-.005) &&
       !clear.some(b=>overlaps(piece,b)) && !solid.some(b=>overlaps(piece,b,.027));
   }
+  const clash=(p,q)=>{const a=parts(p),b=parts(q);return a.some(u=>b.some(v=>overlaps(u,v,.01)))};
   function check(input) {
-    if (!Array.isArray(input)||input.length!==2) return null;
-    const result=[];
-    for (const id of ['desk1','desk2']) {
+    if (!Array.isArray(input)||input.length<2||input.length>DESKS.length) return null;
+    const placed=[];
+    for (const id of DESKS) {
       const pose=input.find(a=>a?.id===id);
-      if (!pose) return null;
+      if (!pose) continue;
       const {x,z,y,r}=pose;
       if (!Number.isFinite(x)||!Number.isFinite(z)||(y!==0&&y!==5)||
           !Number.isInteger(r)||r<0||r>3||!parts(pose).every(allowed)) return null;
-      result.push({id,x,z,y,r});
+      const next={id,x,z,y,r};
+      if (placed.some(q=>clash(next,q))) return null;
+      placed.push(next);
     }
-    const second=parts(result[1]);
-    if (parts(result[0]).some(a=>second.some(b=>overlaps(a,b,.01)))) return null;
-    return result;
+    if (!placed.some(q=>q.id==='desk1')||!placed.some(q=>q.id==='desk2')) return null;
+    // Fill missing desks from the free home spots, never on top of a moved one.
+    for (const id of DESKS) {
+      if (placed.some(q=>q.id===id)) continue;
+      const spot=homes.map(h=>({id,x:h.x,z:h.z,y:0,r:h.r})).find(h=>!placed.some(q=>clash(h,q)));
+      if (!spot) return null;
+      placed.push(spot);
+    }
+    return DESKS.map(id=>placed.find(q=>q.id===id));
   }
   function location(id,layout) {
     if(lids.has(id))return lids.get(id);
-    if (id==='desk1'||id==='desk2') {
+    if (DESKS.includes(id)) {
       const p=(check(layout)||defaults()).find(q=>q.id===id);
       const [dx,dz]=facing[p.r];
       return {x:p.x+.738*dx,z:p.z+.738*dz,y:p.y+.624,kind:'seat'};
@@ -942,7 +965,7 @@ const clubPlan = (() => {
     return {x,y,z,kind};
   }
   function move(pose,layout,peers=[]) {
-    if ((pose?.id!=='desk1'&&pose?.id!=='desk2')||!Array.isArray(layout)||layout.length!==2) return null;
+    if (!DESKS.includes(pose?.id)||!Array.isArray(layout)||layout.length!==DESKS.length) return null;
     const next=check(layout.map(q=>q?.id===pose.id?pose:q));
     if (!next) return null;
     const boxes=parts(pose);
@@ -1812,6 +1835,24 @@ function radioMessage(r,p,m){
   };
   const duelMember=(r,p)=>r.duel?.a===p||r.duel?.b===p;
   const duelling=(r,p)=>!!r.duel?.start&&duelMember(r,p);
+  // Lag compensation. A player sees others slightly in the past: the pose
+  // travels to the server, then to the viewer, then waits in a short
+  // playback buffer. Hits are judged against the target's recent poses, so a
+  // swing that connected on the attacker's screen also counts here. The
+  // window is short and the reach unchanged, so a target cannot be hit from
+  // where it never was.
+  const LAG_WINDOW=400;
+  function trace(q){
+    const now=Date.now(),t=q.trail??=[];
+    t.push({at:now,...q.pos});
+    while(t.length>48||t.length&&now-t[0].at>LAG_WINDOW)t.shift();
+  }
+  function pastPoses(q){
+    if(!q?.pos)return [];
+    const now=Date.now(),old=(q.trail||[]).filter(v=>now-v.at<=LAG_WINDOW).reverse();
+    return [q.pos,...old];
+  }
+  const seenAt=(q,test)=>pastPoses(q).find(test)||null;
   function duelReason(r,a,b,range){
     if(r.play!=='hq'||r.hiding&&r.hiding.phase!=='end')return 'mode';
     if(!a||!b||a===b||a.home!==r||b.home!==r||!a.club||!b.club||a.outside||b.outside)return 'leave';
@@ -1827,7 +1868,8 @@ function radioMessage(r,p,m){
     return '';
   }
   function duelContact(r,a,b){
-    if(r.duel||duelReason(r,a,b,2.35))return;
+    // The hit itself was already judged against the target's recent poses.
+    if(r.duel||duelReason(r,a,b,4))return;
     const now=Date.now();
     r.contacts??=new Map();
     if(!r.contacts.has(a))r.contacts.set(a,new Map());
@@ -1918,9 +1960,11 @@ function radioMessage(r,p,m){
     const hit={seat,to,move:m.move,damage:0,blocked:false,miss:false};
     if(m.move==='block')actor.guard=now+760;
     else{
-      const dx=other.pos.x-p.pos.x,dz=other.pos.z-p.pos.z,distance=Math.hypot(dx,dz);
-      const facing=-Math.sin(p.pos.yaw)*dx-Math.cos(p.pos.yaw)*dz;
-      hit.miss=distance>move.reach||facing<distance*.35;
+      const lands=v=>{
+        const dx=v.x-p.pos.x,dz=v.z-p.pos.z,distance=Math.hypot(dx,dz);
+        return distance<=move.reach&&-Math.sin(p.pos.yaw)*dx-Math.cos(p.pos.yaw)*dz>=distance*.35;
+      };
+      hit.miss=!p.pos||!seenAt(other,lands);
       if(!hit.miss){
         hit.blocked=now<defender.guard&&m.move!=='low';
         const points=hit.blocked?Math.floor(move.points*.15):move.points;
@@ -1945,7 +1989,7 @@ function radioMessage(r,p,m){
     clubHideReset(r);durakReset(r);pokerReset(r);chessReset(r);
     clearTimeout(r.sunrise);r.sunrise=null;
     r.play=play;r.spots={};r.locks={};r.night=dark(r);r.dispatched=false;
-    for(const q of r.people)q.pos=null;
+    for(const q of r.people){q.pos=null;q.trail=[]}
     all(r,{t:'stage',club:clubData(r)});
     availabilityChanged(...r.people);
   }
@@ -2008,7 +2052,7 @@ function radioMessage(r,p,m){
       duelFinish(r,'mode');r.contacts?.clear();
       clearTimeout(r.sunrise);r.sunrise=null;
       r.spots={};r.map=m.map;
-      for(const q of r.people)q.pos=null;
+      for(const q of r.people){q.pos=null;q.trail=[]}
       all(r,{t:'travel',club:clubData(r)});return;
     }
     if(r.map!=='town'&&!['hiding','bonk','kick','sit','rise','poker','chess','durak','draw','getSketch'].includes(m.t))return;
@@ -2044,14 +2088,17 @@ function radioMessage(r,p,m){
       const target=[...r.people].find(q=>q.seat===m.to&&q!==p);
       const move={t:'kick',seat,to:'',rear:false,dx:0,dz:0};
       const chase=memoryTarget(r,p,target);
-      if(target&&!duelling(r,target)&&(chase||!r.hiding?.props?.[target.seat])&&!r.spots[target.seat]&&near(target.pos,2)&&now-(target.kicked||0)>=1700){
-        const dx=target.pos.x-p.pos.x,dz=target.pos.z-p.pos.z,d=Math.hypot(dx,dz);
-        const facing=yaw=>-Math.sin(yaw)*dx-Math.cos(yaw)*dz;
-        if(d>=.25&&facing(p.pos.yaw)>=.65*d){
-          target.kicked=now;
-          move.to=target.seat;move.dx=dx/d;move.dz=dz/d;
-          move.rear=facing(target.pos.body)>=.53*d;
-        }
+      const reach=v=>{
+        if(!near(v,2))return false;
+        const dx=v.x-p.pos.x,dz=v.z-p.pos.z,d=Math.hypot(dx,dz);
+        return d>=.25&&-Math.sin(p.pos.yaw)*dx-Math.cos(p.pos.yaw)*dz>=.65*d;
+      };
+      const seen=target&&seenAt(target,reach);
+      if(seen&&!duelling(r,target)&&(chase||!r.hiding?.props?.[target.seat])&&!r.spots[target.seat]&&now-(target.kicked||0)>=1700){
+        const dx=seen.x-p.pos.x,dz=seen.z-p.pos.z,d=Math.hypot(dx,dz);
+        target.kicked=now;
+        move.to=target.seat;move.dx=dx/d;move.dz=dz/d;
+        move.rear=-Math.sin(seen.body)*dx-Math.cos(seen.body)*dz>=.53*d;
       }
       all(r,move);
       if(move.to){
@@ -2063,7 +2110,7 @@ function radioMessage(r,p,m){
     if(m.t==='bonk'){
       if(held||r.spots[seat]||Date.now()-(p.tap||0)<450)return;
       const target=[...r.people].find(v=>v.seat===m.to&&v!==p);
-      if(m.to&&!near(target?.pos,2.35))return;
+      if(m.to&&!seenAt(target,v=>near(v,2.35)))return;
       const chase=memoryTarget(r,p,target);
       const contact=target&&!duelling(r,target)&&(chase||!r.hiding?.props?.[target.seat])?target.seat:'';
       p.tap=Date.now();
@@ -2094,7 +2141,7 @@ function radioMessage(r,p,m){
 
 
   function enter(p,r){
-    p.pos=null;
+    p.pos=null;p.trail=[];
 
     if(p.club){
       const busy=new Set([...r.people].map(x=>x.look));
@@ -2111,6 +2158,7 @@ function radioMessage(r,p,m){
     p.seat=['H','G1','G2','G3','G4','G5'].find(k=>![...r.people].some(q=>q!==p&&q.seat===k));
     send(p,{t:'home',code:r.code,owner:r.owner.id,seat:p.seat,board:r.board,pairs:r.pairs,...(p.club?{club:clubData(r)}:{})});
     roster(r);
+    if(r.open)openChanged();
     if(r.duel?.start)send(p,duelPacket(r.duel,'state'));
   }
   function own(p){
@@ -2120,6 +2168,7 @@ function radioMessage(r,p,m){
   }
   function leave(p){
     const r=p.home;if(!r)return;
+    if(r.open)openChanged();
     r.people.delete(p);p.home=null;
     availabilityChanged(p,...r.people);
     release(r,p);
@@ -2142,7 +2191,29 @@ function radioMessage(r,p,m){
   // Moving between groups changes the host's availability as well as the
   // guest's. Coalesce notifications before reading final membership.
   const changedContacts=new Set();
+  // Open houses: an owner may list the house for every signed-in player.
+  // Only the owner's name, the room code and the head count are shown.
+  let openQueued=false;
+  function openList(){
+    const list=[];
+    for(const r of houses.values()){
+      if(!r.open||r.owner.home!==r||r.owner.outside||!r.owner.club)continue;
+      list.push({code:r.code,name:r.owner.name,n:r.people.size,busy:!['lobby','hq'].includes(r.play)});
+      if(list.length>=20)break;
+    }
+    return list;
+  }
+  function openChanged(){
+    if(openQueued)return;
+    openQueued=true;
+    queueMicrotask(()=>{
+      openQueued=false;
+      const message={t:'openHouses',list:openList()};
+      for(const q of online.values())if(q.club)send(q,message);
+    });
+  }
   function availabilityChanged(...people){
+    if(people.some(q=>q?.home?.open))openChanged();
     for(const q of people)if(q?.club){
       for(const id of q.friends)if(online.get(id)?.friends.has(q.id)){
         if(!changedContacts.size)queueMicrotask(()=>{
@@ -2304,6 +2375,7 @@ function radioMessage(r,p,m){
     if(m.t==='pose'){
       const f=(v,lo,hi)=>Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):0;
       p.pos={body:f(m.body??m.yaw,-7,7),x:f(m.x,-45,45),z:f(m.z,-45,45),h:f(m.h,0,9),yaw:f(m.yaw,-7,7)};
+      trace(p);
       if(duelMember(r,p))duelCheck(r);
       const origin=r.hiding?.origins?.[p.seat];
       if(origin&&(m.point===true||Math.hypot(p.pos.x-origin.x,p.pos.z-origin.z,p.pos.h-origin.h)>.25)){
@@ -2339,6 +2411,11 @@ function radioMessage(r,p,m){
       return;
     }
     if(m.t==='return'&&r.owner!==p){leave(p);own(p);return}
+    if(m.t==='openHouse'){
+      if(!p.club||r.owner!==p)return;
+      r.open=m.on===true;openChanged();
+      return bad(p,r.open?'Дом открыт: его видят все игроки в сети.':'Дом снова только для друзей и по ссылке.');
+    }
     if(m.t==='join'){
       const target=houses.get(m.code);
       if(!target)return bad(p,'Дом не найден. Проверь код и связь с хозяином.');
@@ -2427,6 +2504,7 @@ function radioMessage(r,p,m){
           friends:new Set(Array.isArray(m.friends)?m.friends.filter(valid).slice(0,64):[])};
         if(user.club)wear(user,m);
         ws.club=user.club;user.tab=tab;online.set(id,user);own(user);notify(user);replayOffers(user);
+        if(user.club)send(user,{t:'openHouses',list:openList()});
       }catch{ws.close(1008)}
     });
   });

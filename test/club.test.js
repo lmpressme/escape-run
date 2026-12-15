@@ -53,7 +53,7 @@ async function enter(t,name,k=key(),friends=[]){
   assert.equal(home.owner,id);assert.equal(home.seat,'H');
   assert.equal(home.club.play,'lobby');assert.equal(home.club.choice,'hq');assert.equal(home.club.map,'town');
   assert.equal(typeof home.club.night,'boolean');
-  assert.deepEqual(home.club.layout.map(q=>q.id).sort(),['desk1','desk2']);
+  assert.deepEqual(home.club.layout.map(q=>q.id).sort(),['desk1','desk2','desk3','desk4','desk5','desk6']);
   assert.deepEqual(home.club.locks,{});assert.deepEqual(home.club.spots,{});
   assert.deepEqual(one(events,'roster').members.map(q=>q.id),[id]);one(events,'online');
   return {send,read,home,id,ws};
@@ -948,7 +948,7 @@ test('Club | host moves the same group between maps and back without losing task
    for(const list of changes){
      const c=one(list,'travel').club;
      assert.equal(c.play,'hq');assert.equal(c.map,map);
-     assert.deepEqual(c.spots,{});assert.equal(c.layout.length,2);
+     assert.deepEqual(c.spots,{});assert.equal(c.layout.length,6);
    }
  }
  for(const list of await action(room,1,{t:'task',op:'take',id:task.id})){
