@@ -2210,7 +2210,7 @@ function radioMessage(r,p,m){
       if(online.has(id)||!p.friends.has(id)||until<=Date.now())p.recovering.delete(id);
       else where[id]='recovering';
     }
-    send(p,{t:'online',ids:peers.map(q=>q.id),...(p.club?{where,presence:1}:{})});
+    send(p,{t:'online',ids:peers.map(q=>q.id),...(p.club?{where,presence:1,names:Object.fromEntries(peers.map(q=>[q.id,q.name]))}:{})});
   }
   function notify(p){contacts(p);for(const id of p.friends)if(online.has(id))contacts(online.get(id))}
   const readBoard=tasks=>{
@@ -2252,6 +2252,19 @@ function radioMessage(r,p,m){
     const r=p.home;
     // Standalone play uses its own peer/voice transport. Keep the
     // existing lobby seats while the player uses that transport.
+    if(p.club&&m.t==='rename'){
+      const name=clean(m.name,16);
+      if(!name||p.name===name)return;
+      p.name=name;
+      for(const t of r.board)if(t.author===p.id)t.by=name;
+      for(const game of [r.chess,r.durak]){
+        const player=game?.players?.find(v=>v.seat===p.seat);
+        if(player)player.name=name;
+      }
+      roster(r);notify(p);
+      if(r.play==='hq')all(r,{t:'board',board:r.board});
+      return;
+    }
     if(p.club&&m.t==='presence'){
       const now=Date.now();
       if(now-(p.presenceAt||0)<700)return;
