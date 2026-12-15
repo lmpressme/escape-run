@@ -2502,7 +2502,7 @@ html.phone #menuScreen .soundMenu #clubOpen{grid-column:1/-1;max-width:100%}
 #whyCityMap .cmBox{width:min(760px,94vw);background:#0d1b22;border:1px solid #2f4a55;border-radius:14px;padding:12px;color:#eafff7;font:14px var(--body,system-ui)}
 #whyCityMap .cmHead{display:flex;gap:12px;align-items:center;margin-bottom:8px}#whyCityMap .cmHead span{opacity:.6;font-size:12px;margin-left:auto}
 #whyCityMap .cmHead button{background:none;border:0;color:#eafff7;font-size:22px;cursor:pointer}
-#whyCityMap .cmMap{position:relative;aspect-ratio:210/156;background:#d9bf8f;border-radius:10px;overflow:hidden}
+#whyCityMap .cmMap{position:relative;aspect-ratio:300/256;background:#d9bf8f;border-radius:10px;overflow:hidden}
 #whyCityMap .cmMap i{position:absolute;border-radius:6px;font-style:normal}
 #whyCityMap .cmMap i span{position:absolute;left:6px;top:4px;font:600 11px var(--mono,monospace);color:#1b2a30}
 #whyCityMap .sea{left:0;width:100%;background:#2aa9bd}#whyCityMap .sea span{color:#e9ffff}
@@ -7200,15 +7200,18 @@ function dubaiSurroundings(root){
 // a boulevard and the sea promenade, a park with a fountain, a market with
 // shop windows, and the "Dusty Quarter" (an original desert street) with a
 // hatch down to the bunker. One instanced mesh per material keeps it cheap.
-const CITY={bound:{x:105,z0:-60,z1:96},
-  zones:{shop:[58,82,-19,-1],quarter:[-100,-56,-28,40],park:[58,100,12,50],road:[-3,3,29.5,77]},
+// The real Dust and Market arenas are built by their own code and moved
+// here: Dust is the Dusty Quarter in the west, the Market sits south-east.
+const CITY={bound:{x:150,z0:-160,z1:96},
+  arenas:{dust:{dx:-100,dz:10},market:{dx:75,dz:-110}},
+  zones:{shop:[33,117,-150,-70],quarter:[-142,-58,-30,50],park:[58,100,12,50],road:[-3,3,29.5,77]},
   points:[
     {id:'hq',name:'Штаб',x:8,z:18,yaw:0},
     {id:'sea',name:'Набережная',x:0,z:82,yaw:Math.PI},
     {id:'park',name:'Парк',x:56,z:31,yaw:-Math.PI/2},
-    {id:'shop',name:'Магазин',x:54,z:-10,yaw:-Math.PI/2},
-    {id:'dust',name:'Пыльный квартал',x:-52,z:6,yaw:Math.PI/2},
-    {id:'bunker',name:'Люк в бункер',x:-78,z:28,yaw:Math.PI}
+    {id:'shop',name:'Магазин',x:75,z:-64,yaw:0},
+    {id:'dust',name:'Пыльный квартал',x:-53,z:0,yaw:Math.PI/2},
+    {id:'bunker',name:'Люк в бункер',x:-100,z:-1,yaw:0}
   ]};
 let worldBound=null;
 function cityBusy(x,z,pad=2){
@@ -7263,84 +7266,33 @@ function dubaiCity(root){
   }
   for(const [dx,dz] of [[-6,-4],[6,-4],[-6,4],[6,4]]){box(pc[0]+dx,.45,pc[1]+dz,2.4,.12,.7,0xb58556,true);box(pc[0]+dx,.8,pc[1]+dz+.3,2.4,.6,.1,0xb58556)}
   label('ПАРК','#e8ffd0',P[0]+1,4,P[2]+1,1.2);
-  // Market: glass front facing the HQ, shelves inside.
-  const [X0,X1,Z0,Z1]=CITY.zones.shop,H=5.2,mid=(Z0+Z1)/2,cx=(X0+X1)/2;
-  plane(cx,mid,X1-X0,Z1-Z0,paving,-.01,2);
-  wall(X1,H/2,mid,.4,H,Z1-Z0,0xf1ece2);wall(cx,H/2,Z0,X1-X0,H,.4,0xf1ece2);wall(cx,H/2,Z1,X1-X0,H,.4,0xf1ece2);
-  box(cx,H+.15,mid,X1-X0+.6,.3,Z1-Z0+.6,0x37474f);
-  for(const [a,b] of [[Z0,mid-1.6],[mid+1.6,Z1]]){
-    const zc=(a+b)/2,len=b-a;
-    box(X0,.3,zc,.4,.6,len,0x37474f);panes.push([X0,2.6,zc,.08,4,len,0xbfe8ff]);solid(X0,zc,.4,len,H);
-    box(X0,4.85,zc,.45,.5,len,0x37474f);
+  // Roads to the arenas: west to the Dusty Quarter, east and south to the Market.
+  plane(-44.5,0,27,7,paving,-.02);plane(54,0,40,7,paving,-.021);plane(75,-34,7,72,paving,-.022);
+  // The Market's street face: shop windows and a sign on its north wall.
+  const M=CITY.arenas.market,front=M.dz+CITY.zones.shop[3]-M.dz+.75;
+  for(let k=-5;k<=5;k++){
+    if(Math.abs(k)<1)continue;
+    panes.push([M.dx+k*6.6,2.3,front,5.6,3.4,.12,0xbfe8ff]);
+    box(M.dx+k*6.6,.35,front+.05,6.2,.7,.3,0x37474f);box(M.dx+k*6.6,4.15,front+.05,6.2,.3,.3,0x37474f);
+    for(let j=0;j<3;j++)box(M.dx+k*6.6-1.8+j*1.8,1.2,front-.6,1.2,1.6,.5,[0xe85d4a,0xf2b94b,0x4caf7a,0x3f8ee8][(j+k+8)%4]);
   }
-  box(X0,4.85,mid,.45,.7,3.2,0x37474f);
-  label('МАРКЕТ','#ffd36b',X0-.4,6,mid,1.3);
-  for(const z of [mid-5,mid,mid+5])for(const x of [X0+6,X0+12,X0+18]){
-    if(z===mid&&x===X0+6)continue;
-    box(x,1,z,4.2,2,1,0x8d9aa4,true);
-    for(let k=0;k<6;k++)box(x-1.7+k*.68,1.25+((k%2)*.5),z,.5,.4,1.05,[0xe85d4a,0xf2b94b,0x4caf7a,0x3f8ee8,0xf0f0f0,0xb36ae0][(k+Math.round(x+z))%6]);
-  }
-  box(X0+3,.55,mid-4.5,1.2,1.1,3,0x6b4a2e,true);
-  for(let z=Z0+2;z<=Z1-2;z+=3)panes.push([X1-.4,1.4,z,.1,2.4,2.6,0xd8f6ff]);
-  for(let x=X0+3;x<X1;x+=5)balls.push([x,5,mid,.35,0xffffff]);
-  spots.push({id:'shopTill',kind:'sight',label:'Касса · скоро откроется',pin:'Касса',x:X0+3,z:mid-2.5,y:0,aimY:1.3});
-  // Dusty Quarter: an original sandstone street with alleys and arches.
-  const Q=CITY.zones.quarter,tones=[0xffffff,0xf3e4cc,0xfff2de,0xe9d3b4,0xf7e8d0],street=-78;
-  {const ground=new T.MeshStandardMaterial({map:sandTex().clone(),roughness:.95,color:0x9c8058});ground.map.wrapS=ground.map.wrapT=T.RepeatWrapping;ground.map.needsUpdate=true;
-   plane((Q[0]+Q[1])/2,(Q[2]+Q[3])/2,Q[1]-Q[0],Q[3]-Q[2],ground,-.02,6)}
-  // Houses: stone walls on a darker plinth, framed windows with shutters,
-  // timber beams under the parapet, balconies, awnings, domes and lanterns.
-  const shutters=[0x3f6f78,0x7a4a2a,0x5b7d4a,0x2f4f6f];
-  for(const [x0,x1,dir] of [[-100,-82,1],[-74,-58,-1]])for(let z=Q[2]+1;z<Q[3]-2;){
-    const len=6+rnd()*6,h=4.2+rnd()*4.4,w=x1-x0-rnd()*3,x=dir>0?x0+w/2:x1-w/2,zc=z+len/2,c=tones[Math.floor(rnd()*tones.length)];
-    if(!(dir<0&&zc>-1&&zc<13)){
-      const face=x+dir*w/2,out=face+dir*.12,sh=shutters[Math.floor(rnd()*shutters.length)];
-      wall(x,h/2,zc,w,h,len,c);
-      wall(x+dir*.04,.35,zc,w+.12,.7,len+.12,0xa88a66,false);
-      wall(x,h+.35,zc,w+.25,.7,len+.25,0xe0c9a6,false);
-      box(x,h+.72,zc,w+.35,.08,len+.35,0x8f6c47);
-      for(let k=0;k<Math.floor(len/1.4);k++)box(out+dir*.12,h-.35,z+.7+k*1.4,.5,.16,.16,0x5a3b22);
-      const bays=Math.max(1,Math.floor(len/3.2));
-      for(let k=0;k<bays;k++){
-        const wz=z+len*(k+.5)/bays;
-        for(const fy of h>6.5?[2.4,5.2]:[2.6]){
-          box(out,fy,wz,.16,1.35,1.05,0xf3e7cf);
-          box(out+dir*.05,fy,wz,.12,1.1,.8,0x1f2a2e);
-          for(const s of [-1,1])box(out+dir*.06,fy,wz+s*.68,.08,1.15,.42,sh);
-          box(out+dir*.1,fy-.72,wz,.3,.1,1.2,0xe8d9bb);
-        }
-        if(k===0){
-          box(out,1.25,wz,.18,2.5,1.5,0xf3e7cf);box(out+dir*.04,1.15,wz,.14,2.3,1.2,0x6b4128);
-          box(out+dir*.55,2.65,wz,1.1,.08,1.9,[0xc0392b,0x2e86c1,0xd4ac0d,0x1e8449][Math.floor(rnd()*4)]);
-          balls.push([out+dir*.3,2.3,wz+1,.14,0xffc46b]);
-        }
-      }
-      if(h>6.5&&rnd()<.6){
-        const bz=zc+(rnd()-.5)*(len-4);
-        box(out+dir*.5,3.85,bz,1,.14,2.4,0xd8c3a0);
-        box(out+dir*.98,4.3,bz,.06,.8,2.4,0x3a2a1d);
-      }
-      if(rnd()<.35)balls.push([x+(rnd()-.5)*w*.3,h+.7,zc,Math.min(w,len)*.22,0xe9d2a8]);
-    }
-    z+=len+2+rnd()*2;
-  }
-  for(const z of [-16,6,26]){
-    for(const s of [-1,1])wall(street+s*3.6,3,z,1,6,1.2,0xdcc095);
-    box(street,6.4,z,8.2,1,1.4,0xb88c5c);
-  }
-  for(const s of [-1,1])wall(-56,3.2,6+s*5,1.2,6.4,1.2,0xdcc095);
-  box(-56,6.8,6,1.4,.9,11.4,0xb88c5c);
-  label('ПЫЛЬНЫЙ КВАРТАЛ','#ffe2b0',-55.2,7.9,6,1.5);
-  for(let k=0;k<9;k++){
-    const x=street+(rnd()-.5)*4,z=-24+rnd()*58;if(Math.abs(z-30)<3)continue;
-    if(rnd()<.5)box(x,.5,z,1,1,1,0x8a6a42,true);else rod(x,.55,z,.38,1.1,0x6f7f5a,true);
-  }
-  for(let k=0;k<6;k++)plan.push([street+(k%2?3.1:-3.1),-20+k*9,k%3?'olive':'palm',.9]);
-  // Bunker hatch: steel frame, warning stripes, E to descend.
-  box(street,.06,30,2.6,.12,2.6,0x262c30);box(street,.14,30,2,.08,2,0x59646b);
-  for(let k=0;k<4;k++)box(street-.9+k*.6,.2,30,.25,.03,2.1,k%2?0x1a1a1a:0xf2c230);
-  balls.push([street,.45,28.6,.12,0xff5a3c]);
-  spots.push({id:'bunker',kind:'bunker',label:'Спуститься в бункер',pin:'Люк в бункер',x:street,z:30,y:0,aimY:.4});
+  box(M.dx,4.9,front+.1,30,1.2,.4,0x1f3b4d);
+  label('МАРКЕТ','#ffd36b',M.dx,5.9,front+.4,2.2);
+  label('ПЫЛЬНЫЙ КВАРТАЛ','#ffe2b0',-57,6.2,0,1.5);
+  // Bunker hatch inside the Dusty Quarter.
+  const D=CITY.arenas.dust,hx=D.dx,hz=D.dz-14;
+  box(hx,.06,hz,2.6,.12,2.6,0x262c30);box(hx,.14,hz,2,.08,2,0x59646b);
+  for(let k=0;k<4;k++)box(hx-.9+k*.6,.2,hz,.25,.03,2.1,k%2?0x1a1a1a:0xf2c230);
+  balls.push([hx,.45,hz+1.4,.12,0xff5a3c]);
+  spots.push({id:'bunker',kind:'bunker',label:'Спуститься в бункер',pin:'Люк в бункер',x:hx,z:hz,y:0,aimY:.4});
+  // Doors into the arenas: E outside the wall, E again at the spawn inside.
+  const door=(id,ox,oz,ix,iz,yawIn,yawOut,name)=>{
+    spots.push({id:id+'in',kind:'gate',label:'Войти · '+name,pin:name,x:ox,z:oz,y:0,aimY:1.6,to:{x:ix,z:iz,yaw:yawIn}});
+    spots.push({id:id+'out',kind:'gate',label:'Выйти в город',pin:'Город',x:ix-Math.sin(yawIn)*1.6,z:iz-Math.cos(yawIn)*1.6,y:0,aimY:1.6,to:{x:ox,z:oz,yaw:yawOut}});
+    panes.push([ox+(Math.abs(yawIn)>1&&Math.abs(yawIn)<2?-.7:0),1.6,oz+(Math.abs(yawIn)<.5?-.7:0),Math.abs(yawIn)<.5?3.8:.06,3.1,Math.abs(yawIn)<.5?.06:3.8,0x5ef0c0]);
+  };
+  door('dust',-56.2,0,D.dx+2,D.dz-1,Math.PI/2,-Math.PI/2,'Пыльный квартал');
+  door('market',M.dx,-68.2,M.dx,M.dz+14,0,Math.PI,'Магазин');
   townNursery(g,plan,7188);
   // Instanced meshes: one draw call per material.
   const m=new T.Matrix4(),q=new T.Quaternion(),p=new T.Vector3(),s=new T.Vector3(),col=new T.Color();
@@ -24306,6 +24258,31 @@ const hq=(()=>{
  let directGame=false,where={};
  let reconnect,voice=null,routes={},voiceSig='',set=null,root,base,lastMap,near=null,lastPose=0,lastRender=0,city=null;
  // 18.7 · Walk out of the HQ through the garden gates, or jump with the map.
+ // Build another arena with its own code, then move it into the Dubai map.
+ // Globals the builders write to are saved and restored around the call.
+ function embedArena(key,dx,dz,parent){
+   const keep={mapMeshes,walls,ITEM_SPOTS,WEAPON_SPOTS,selectedMap,wallMat,crateMat,
+     exits:gfx.exits,portals:gfx.portals,blocks:gfx.blocks,floor:gfx.floor,motion:gfx.motion,wet:gfx.wet,cache:gfx.cache.get(key)};
+   const before=new Set(scene.children);
+   mapMeshes=[];walls=[];gfx.exits=[];gfx.portals=[];gfx.blocks=[];selectedMap=key;
+   let moved=[];
+   try{
+     (key==='market'?buildSupermarket:buildDust)();
+     gfx.floor=mapMeshes.find(o=>o.geometry?.parameters?.width===ARENA_X*2&&o.geometry.parameters.height===ARENA_Z*2);
+     dressMap();
+     const group=new THREE.Group();group.name='Арена '+key;group.position.set(dx,0,dz);
+     for(const o of scene.children.filter(o=>!before.has(o))){scene.remove(o);group.add(o)}
+     // Skies and chase exits belong to the arena modes, not to the city.
+     group.traverse(o=>{if(o.isMesh&&o.geometry?.parameters?.radius===225)o.visible=false});
+     parent.add(group);
+     moved=walls.map(w=>({...w,x:w.x+dx,z:w.z+dz}));
+   }finally{
+     ({mapMeshes,walls,ITEM_SPOTS,WEAPON_SPOTS,selectedMap,wallMat,crateMat}=keep);
+     Object.assign(gfx,{exits:keep.exits,portals:keep.portals,blocks:keep.blocks,floor:keep.floor,motion:keep.motion,wet:keep.wet});
+     if(keep.cache)gfx.cache.set(key,keep.cache);else gfx.cache.delete(key);
+   }
+   return moved;
+ }
  function cityJump(to){
    if(!active||!to)return;
    if(fighting()||seated||carried||townLift.riding||hiding())return notice('Сначала закончи то, чем занят.');
@@ -24318,13 +24295,13 @@ const hq=(()=>{
    if(!active||!city)return;
    if(!el){
      el=document.createElement('div');el.id='whyCityMap';document.body.appendChild(el);
-     const X=x=>((x+105)/210*100).toFixed(1)+'%',Z=z=>((96-z)/156*100).toFixed(1)+'%';
-     const zone=([a,b,c,d],cls,name)=>'<i class="'+cls+'" style="left:'+X(a)+';top:'+Z(d)+';width:'+((b-a)/210*100)+'%;height:'+((d-c)/156*100)+'%"><span>'+name+'</span></i>';
+     const X=x=>((x+150)/300*100).toFixed(1)+'%',Z=z=>((96-z)/256*100).toFixed(1)+'%';
+     const zone=([a,b,c,d],cls,name)=>'<i class="'+cls+'" style="left:'+X(a)+';top:'+Z(d)+';width:'+((b-a)/300*100)+'%;height:'+((d-c)/256*100)+'%"><span>'+name+'</span></i>';
      const Zs=CITY.zones;
      el.innerHTML='<div class="cmBox"><div class="cmHead"><b>Дубай · карта</b><span>M · закрыть</span><button type="button" data-cm="close" aria-label="Закрыть">×</button></div>'+
        '<div class="cmMap"><i class="sea" style="top:0;height:4%"><span>Море</span></i>'+
        zone([-31,31,-29,29],'hq','Штаб')+zone(Zs.park,'park','Парк')+zone(Zs.shop,'shop','Магазин')+zone(Zs.quarter,'dust','Пыльный квартал')+zone(Zs.road,'road','')+
-       '<em class="tower" style="left:'+X(-105)+';bottom:2%;top:auto">▼ Башня (юг)</em>'+
+       '<em class="tower" style="left:'+X(-118)+';top:'+Z(-150)+'">▲ Башня</em>'+
        CITY.points.map(q=>'<button type="button" data-cm="'+q.id+'" style="left:'+X(q.x)+';top:'+Z(q.z)+'">'+q.name+'</button>').join('')+
        '<b class="me"></b></div><div class="cmFoot">Нажми на точку, чтобы перейти. Пешком — через ворота в стенах сада.</div></div>';
      el.onclick=e=>{
@@ -24334,7 +24311,7 @@ const hq=(()=>{
      };
    }
    const me=el.querySelector('.me');
-   me.style.left=((player.x+105)/210*100)+'%';me.style.top=((96-player.z)/156*100)+'%';
+   me.style.left=((player.x+150)/300*100)+'%';me.style.top=((96-player.z)/256*100)+'%';
    el.classList.add('open');document.exitPointerLock?.();
  }
  let md,live=false,nextHome='',alerts,clockTimer,authTab='new',focusID='',taskTab='team',syncStatus='',guestCode='',pendingMark='';
@@ -25037,6 +25014,7 @@ const radio=(()=>{
      set.spots.push({id:'radio',kind:'radio',...speaker});
      // 18.7: the townhouse sits in one walkable Dubai map.
      city=dubaiCity(root);walls=walls.concat(city.walls);set.spots.push(...city.spots);worldBound=CITY.bound;
+     for(const [key,at] of Object.entries(CITY.arenas))try{walls=walls.concat(embedArena(key,at.dx,at.dz,root))}catch(e){console.warn('arena',key,e)}
    }else{
      set={spawns:spySpawns[key].map(([x,z])=>({x,z,yaw:Math.PI})),spots:[],dispose(){},update(){},seats(){return []}};
    }
