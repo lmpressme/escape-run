@@ -92,7 +92,8 @@ test('Monster | role pick, invite, AI monster hatches, chases and catches, E aga
   for(let i=0;i<60&&!a.last().caught.includes('H');i++){a.pose(NEST.x+.5,NEST.z);tick(100)}
   assert.ok(a.last().caught.includes('H'));
   assert.ok(a.packets.some(m=>m.op==='caught'&&m.id==='H'&&m.by==='BOT'));
-  assert.ok(a.last().phase==='end','the last runner caught ends the round');
+  for(const bot of a.last().bots.filter(b=>b.id!=='BOT'&&!b.caught))
+    assert.ok(Math.hypot(bot.x-NEST.x,bot.z-NEST.z)>4,'chicks start away from the nest');
 });
 
 test('Monster | one human monster catches with lag compensation; timeout ends the round',t=>{

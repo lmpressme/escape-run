@@ -1394,6 +1394,18 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
   // and the clock; clients only draw. Catches by a human monster use the
   // same lag compensation as duel hits.
   let monsterMap=null;
+  // The arena walls the client sends: [x,z,halfWidth,halfDepth] in world metres.
+  function monsterArena(list){
+    if(!Array.isArray(list)||list.length<4||list.length>800)return null;
+    const A=MONSTER_DUST,out=[];
+    for(const b of list){
+      if(!Array.isArray(b)||b.length!==4||!b.every(Number.isFinite))return null;
+      const [x,z,hw,hd]=b;
+      if(hw<=0||hd<=0||hw>60||hd>60||x<A.x0-45||x>A.x1+45||z<A.z0-45||z>A.z1+45)return null;
+      out.push([x,z,hw,hd,0]);
+    }
+    return out;
+  }
   const monsterBots=['Цыпа','Желток','Скорлупка','Омлет','Пашот'];
   function monsterView(r){
     const g=r.monster;if(!g)return null;
@@ -1431,7 +1443,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     if(g.phase==='hatch'){if(now>=g.start){g.phase='play';monsterPublish(r)}return}
     if(g.phase!=='play')return;
     if(now>=g.until)return monsterEnd(r,'Время вышло. Бегуны продержались!');
-    const grid=monsterMap??=monsterGrid();
+    const grid=g.grid;
     const person=seat=>[...r.people].find(q=>q.seat===seat);
     // Humans are perceived as they were ~0.3 s ago: a human reaction time.
     const late=q=>{const old=(q.trail||[]).filter(v=>now-v.at>=300).at(-1);return old||q.pos};
@@ -1440,8 +1452,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
       if(g.caught.includes(q.seat))continue;
       if(q.bot){const b=g.bots[q.seat];runners.push({id:q.seat,x:b.x,z:b.z,bot:b});continue}
       const p=person(q.seat);if(!p?.pos)continue;
-      const inside=p.pos.h<2&&monsterFree(grid,p.pos.x,p.pos.z)||p.pos.h<2&&monsterSnap(grid,p.pos.x,p.pos.z)>=0&&
-        p.pos.x>MONSTER.x0&&p.pos.x<MONSTER.x1&&p.pos.z>MONSTER.z0&&p.pos.z<MONSTER.z1;
+      const A=grid.area,inside=p.pos.h<2&&p.pos.x>A.x0&&p.pos.x<A.x1&&p.pos.z>A.z0&&p.pos.z<A.z1;
       // Leaving the ground floor counts as caught after five seconds.
       if(!inside){q.away??=now;if(now-q.away>5000){monsterCatch(r,q.seat,'zone');if(!r.monster||g.phase!=='play')return}}
       else q.away=null;
@@ -1472,17 +1483,20 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     // Few people: bots join the runners so nobody runs alone.
     let k=0;
     while(monsterRunners(g).length<3&&k<monsterBots.length){
-      const id='E'+(k+1),start=monsterPoint(monsterMap??=monsterGrid(),monsterSnap(monsterMap,MONSTER.nest.x+[-2.6,2.6,0,-1.6,1.6][k],MONSTER.nest.z+[1.2,1.2,-2.4,-2,-2][k]));
+      // Chicks start spread over the ground floor, at least 8 m from the nest.
+      const grid=g.grid,free=[];
+      for(let c=0;c<grid.open.length;c++)if(grid.open[c]){const q=monsterPoint(grid,c);if(Math.hypot(q.x-g.nest.x,q.z-g.nest.z)>8)free.push(q)}
+      const id='E'+(k+1),start=free.length?free[randomInt(free.length)]:monsterPoint(grid,monsterSnap(grid,g.nest.x+[-2.6,2.6,0,-1.6,1.6][k],g.nest.z+[1.2,1.2,-2.4,-2,-2][k]));
       g.players.push({seat:id,name:monsterBots[k],role:'runner',bot:true});
       g.bots[id]={id,...start,yaw:0,path:[]};k++;
     }
-    if(g.monster==='BOT')g.bots.BOT={id:'BOT',x:MONSTER.nest.x,z:MONSTER.nest.z,yaw:0,path:[]};
+    if(g.monster==='BOT'){const n=monsterPoint(g.grid,monsterSnap(g.grid,g.nest.x,g.nest.z));g.bots.BOT={id:'BOT',x:n.x,z:n.z,yaw:0,path:[]}}
     g.phase='hatch';g.start=Date.now()+3000;g.until=g.start+120000;g.caught=[];g.last=Date.now();
     g.tick=setInterval(()=>monsterTick(r),50);g.tick.unref?.();
     monsterPublish(r);
   }
-  function monsterNear(p){
-    return p.pos&&p.pos.h<2&&Math.hypot(p.pos.x-MONSTER.nest.x,p.pos.z-MONSTER.nest.z)<3.2;
+  function monsterNear(p,nest){
+    return p.pos&&p.pos.h<2&&Math.hypot(p.pos.x-nest.x,p.pos.z-nest.z)<3.2;
   }
   function monsterLeave(r,seat){
     const g=r.monster;if(!g||!g.players.some(q=>q.seat===seat))return;
@@ -1507,10 +1521,13 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
         if(me)return monsterLeave(r,seat);
         return bad(p,'Раунд уже идёт. Дождись следующего.');
       }
-      if(!monsterNear(p)&&m.invite!==true)return bad(p,'Подойди к гнезду.');
+      // The Dust arena when the client sends its walls; the townhouse floor otherwise.
+      const boxes=monsterArena(m.arena),nest=boxes?MONSTER_DUST.nest:(g?.nest||MONSTER.nest);
+      if(!monsterNear(p,g?.nest||nest)&&m.invite!==true)return bad(p,'Подойди к гнезду.');
       if(!g||g.phase==='end'){
         if(g)monsterReset(r);
-        r.monster={phase:'lobby',owner:seat,players:[],bots:{},caught:[],mode:'',monster:'',reason:'',until:0};
+        r.monster={phase:'lobby',owner:seat,players:[],bots:{},caught:[],mode:'',monster:'',reason:'',until:0,nest,
+          grid:boxes?monsterGrid(boxes,MONSTER_DUST):(monsterMap??=monsterGrid())};
       }
       const h=r.monster,q=h.players.find(v=>v.seat===seat);
       if(q)q.role=role;
@@ -3044,14 +3061,17 @@ function pairsBot(r,all){
 // brains. Bots are smarter, not faster: they plan routes, predict, ambush
 // at doorways and lose track of what they cannot see.
 const MONSTER={x0:-14.1,x1:14.3,z0:-11.7,z1:11.95,cell:.35,nest:{x:-9.03,z:5.6},speed:6.6,runner:5.6,reach:1.05,hand:1.7};
-function monsterGrid(boxes=typeof clubPlan==='undefined'?[]:clubPlan.solid){
-  const W=Math.ceil((MONSTER.x1-MONSTER.x0)/MONSTER.cell),H=Math.ceil((MONSTER.z1-MONSTER.z0)/MONSTER.cell);
+// 18.7: the game now runs on the Dust arena of the Dubai map. Its walls come
+// from the client (they are generated there); the area and nest are fixed here.
+const MONSTER_DUST={x0:-141.3,x1:-58.7,z0:-29.3,z1:49.3,nest:{x:-90,z:20}};
+function monsterGrid(boxes=typeof clubPlan==='undefined'?[]:clubPlan.solid,area=MONSTER){
+  const W=Math.ceil((area.x1-area.x0)/MONSTER.cell),H=Math.ceil((area.z1-area.z0)/MONSTER.cell);
   const open=new Uint8Array(W*H),floor=boxes.filter(b=>b[4]===0||b[4]===-1);
   for(let j=0;j<H;j++)for(let i=0;i<W;i++){
-    const x=MONSTER.x0+(i+.5)*MONSTER.cell,z=MONSTER.z0+(j+.5)*MONSTER.cell;
+    const x=area.x0+(i+.5)*MONSTER.cell,z=area.z0+(j+.5)*MONSTER.cell;
     open[j*W+i]=floor.some(b=>Math.abs(x-b[0])<b[2]+.2&&Math.abs(z-b[1])<b[3]+.2)?0:1;
   }
-  const g={W,H,open};
+  const g={W,H,open,x0:area.x0,z0:area.z0,area};
   // Doorways: open cells squeezed between walls on two opposite sides.
   g.doors=[];
   for(let j=2;j<H-2;j++)for(let i=2;i<W-2;i++){
@@ -3062,17 +3082,17 @@ function monsterGrid(boxes=typeof clubPlan==='undefined'?[]:clubPlan.solid){
   return g;
 }
 const monsterCell=(g,x,z)=>{
-  const i=Math.floor((x-MONSTER.x0)/MONSTER.cell),j=Math.floor((z-MONSTER.z0)/MONSTER.cell);
+  const i=Math.floor((x-g.x0)/MONSTER.cell),j=Math.floor((z-g.z0)/MONSTER.cell);
   return i<0||j<0||i>=g.W||j>=g.H?-1:j*g.W+i;
 };
-const monsterPoint=(g,c)=>({x:MONSTER.x0+(c%g.W+.5)*MONSTER.cell,z:MONSTER.z0+(Math.floor(c/g.W)+.5)*MONSTER.cell});
+const monsterPoint=(g,c)=>({x:g.x0+(c%g.W+.5)*MONSTER.cell,z:g.z0+(Math.floor(c/g.W)+.5)*MONSTER.cell});
 function monsterFree(g,x,z){const c=monsterCell(g,x,z);return c>=0&&!!g.open[c]}
 // Nearest walkable cell, so a goal next to furniture still resolves.
 function monsterSnap(g,x,z){
   const c=monsterCell(g,x,z);
   if(c>=0&&g.open[c])return c;
   let best=-1,d=Infinity;
-  const ci=Math.floor((x-MONSTER.x0)/MONSTER.cell),cj=Math.floor((z-MONSTER.z0)/MONSTER.cell);
+  const ci=Math.floor((x-g.x0)/MONSTER.cell),cj=Math.floor((z-g.z0)/MONSTER.cell);
   for(let dj=-4;dj<=4;dj++)for(let di=-4;di<=4;di++){
     const i=ci+di,j=cj+dj;if(i<0||j<0||i>=g.W||j>=g.H||!g.open[j*g.W+i])continue;
     if(di*di+dj*dj<d){d=di*di+dj*dj;best=j*g.W+i}

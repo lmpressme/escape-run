@@ -2497,6 +2497,11 @@ html.phone #menuScreen .soundMenu #clubOpen{grid-column:1/-1;max-width:100%}
 #whyCount{top:18%;font:bold clamp(19px,3.2vw,33px) var(--body);color:#fff;text-shadow:0 2px 5px #000,0 0 15px #0008}
 #whyDuel .whyCombos{bottom:max(18px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1fr) auto;grid-template-rows:auto auto 4px;gap:4px;padding:6px;background:#081115df;border-radius:13px;box-shadow:0 10px 40px #0005}
 #whyDuel .whyCombos i{height:4px;color:var(--lime)}
+#whyMonster{position:absolute;right:14px;top:64px;width:min(300px,80vw);background:#0d1b22ee;border:1px solid #6b8f3a;border-radius:12px;padding:10px 12px;color:#eafff7;font:13px var(--body,system-ui);pointer-events:auto;z-index:5}
+#whyMonster b{color:#ffe066}#whyMonster p{margin:4px 0}#whyMonster ul{margin:4px 0;padding-left:16px;max-height:120px;overflow:auto}
+#whyMonster button{margin:3px 4px 0 0;background:#23343c;color:#eafff7;border:1px solid #ffffff30;border-radius:7px;padding:5px 9px;font:inherit;cursor:pointer}
+#whyMonster button.go{background:#ffbf60;color:#132528;border:0}
+.whyEggHit{animation:whyEggHit .9s ease-out}@keyframes whyEggHit{0%{box-shadow:inset 0 0 0 100vmax #ffe06688}100%{box-shadow:inset 0 0 0 100vmax #ffe06600}}
 #whyCityMap{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:#03090dcc}
 #whyCityMap.open{display:flex}
 #whyCityMap .cmBox{width:min(760px,94vw);background:#0d1b22;border:1px solid #2f4a55;border-radius:14px;padding:12px;color:#eafff7;font:14px var(--body,system-ui)}
@@ -24258,6 +24263,191 @@ const hq=(()=>{
  let directGame=false,where={};
  let reconnect,voice=null,routes={},voiceSig='',set=null,root,base,lastMap,near=null,lastPose=0,lastRender=0,city=null;
  // 18.7 · Walk out of the HQ through the garden gates, or jump with the map.
+ // 18.7 · Games launched in the world. The egg-monster game is run by the
+ // server; this draws the nest, the monster and the chick bots, and sends
+ // role picks, invites and catches.
+ // The nest lies in the Dust arena (the Dusty Quarter), world metres.
+ const NEST={x:-90,z:20};
+ let dustBoxes=[];
+ let monster=null,monsterArt=null,monsterSeen=0;
+ function eggSkin(base,spots){
+   const c=document.createElement('canvas');c.width=c.height=256;
+   const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,256,256);
+   let s=11;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+   for(let i=0;i<170;i++){x.fillStyle=spots[i%spots.length];x.globalAlpha=.35+r()*.5;x.beginPath();
+     x.ellipse(r()*256,r()*256,2+r()*9,2+r()*6,r()*3,0,Math.PI*2);x.fill()}
+   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;
+ }
+ // An egg profile turned on a lathe: wide below, narrow on top.
+ function eggGeometry(h,r,from=0,to=1){
+   const pts=[];
+   for(let i=0;i<=24;i++){
+     const t=from+(to-from)*i/24,a=t*Math.PI,y=(1-Math.cos(a))/2;
+     pts.push(new THREE.Vector2(Math.max(.001,Math.sin(a)*r*(1-.18*y)),y*h));
+   }
+   return new THREE.LatheGeometry(pts,32);
+ }
+ function makeEggMonster(){
+   const T=THREE,g=new T.Group(),body=new T.Group();g.add(body);
+   const shell=new T.MeshStandardMaterial({map:eggSkin('#efe3c6',['#7d9a4a','#5c7a35','#a7b86a']),roughness:.55});
+   const egg=new T.Mesh(eggGeometry(1.9,.78,0,.72),shell);egg.position.y=.32;body.add(egg);
+   // Jagged rim where the top cracked open, and the loose cap.
+   const rim=new T.CylinderGeometry(.62,.62,.16,24,1,true),pos=rim.attributes.position;
+   for(let i=0;i<pos.count;i++)if(pos.getY(i)>0)pos.setY(i,pos.getY(i)+((i%2)?.12:-.04));
+   rim.computeVertexNormals();
+   const edge=new T.Mesh(rim,shell);edge.position.y=1.62;body.add(edge);
+   const cap=new T.Mesh(eggGeometry(1.9,.78,.72,1),shell);cap.position.y=.32;g.userData.cap=cap;body.add(cap);
+   const dark=new T.MeshStandardMaterial({color:0x1b1410,roughness:.4}),white=new T.MeshStandardMaterial({color:0xffffff,roughness:.3});
+   const glow=new T.MeshStandardMaterial({color:0xffe066,emissive:0xff9a1a,emissiveIntensity:.8});
+   for(const s of [-1,1]){
+     const eye=new T.Mesh(new T.SphereGeometry(.17,16,12),white);eye.position.set(s*.24,1.32,.6);body.add(eye);
+     const iris=new T.Mesh(new T.SphereGeometry(.09,12,10),glow);iris.position.set(s*.24,1.32,.75);body.add(iris);
+     const pupil=new T.Mesh(new T.SphereGeometry(.045,10,8),dark);pupil.position.set(s*.24,1.32,.83);body.add(pupil);
+     const brow=new T.Mesh(new T.BoxGeometry(.3,.06,.06),dark);brow.position.set(s*.24,1.55,.66);brow.rotation.z=-s*.42;body.add(brow);
+   }
+   const mouth=new T.Mesh(new T.SphereGeometry(.3,20,10,0,Math.PI*2,Math.PI*.5,Math.PI*.5),dark);
+   mouth.scale.set(1,.55,.45);mouth.position.set(0,1.02,.62);mouth.rotation.x=Math.PI;body.add(mouth);
+   for(let k=-3;k<=3;k++){const tooth=new T.Mesh(new T.ConeGeometry(.035,.09,6),white);tooth.position.set(k*.075,1.03,.71);tooth.rotation.x=Math.PI;body.add(tooth)}
+   const skin=new T.MeshStandardMaterial({color:0xd98b2b,roughness:.6}),legs=[],arms=[];
+   for(const s of [-1,1]){
+     const leg=new T.Group();leg.position.set(s*.3,.42,0);g.add(leg);
+     const shin=new T.Mesh(new T.CylinderGeometry(.07,.09,.42,10),skin);shin.position.y=-.21;leg.add(shin);
+     for(const a of [-.5,0,.5]){const toe=new T.Mesh(new T.CylinderGeometry(.03,.045,.22,8),skin);toe.rotation.x=Math.PI/2;toe.rotation.z=a;toe.position.set(Math.sin(a)*.08,-.41,.1);leg.add(toe)}
+     legs.push(leg);
+     const arm=new T.Group();arm.position.set(s*.72,1.05,0);body.add(arm);
+     const up=new T.Mesh(new T.CylinderGeometry(.06,.07,.5,10),skin);up.position.y=-.22;up.rotation.z=s*.3;arm.add(up);
+     for(const a of [-.4,0,.4]){const claw=new T.Mesh(new T.ConeGeometry(.03,.14,6),white);claw.position.set(s*.08+Math.sin(a)*.05,-.5,.05);claw.rotation.x=Math.PI;arm.add(claw)}
+     arms.push(arm);
+   }
+   g.userData={...g.userData,body,legs,arms,phase:0};
+   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.raycast=()=>{}}});
+   return g;
+ }
+ function makeChick(){
+   const T=THREE,g=new T.Group();
+   const fluff=new T.MeshStandardMaterial({map:eggSkin('#ffd84a',['#ffe98a','#f4c23a']),roughness:.8});
+   const body=new T.Mesh(eggGeometry(.95,.42),fluff);body.position.y=.18;g.add(body);
+   const beak=new T.Mesh(new T.ConeGeometry(.08,.2,10),new T.MeshStandardMaterial({color:0xf08a24}));beak.rotation.x=Math.PI/2;beak.position.set(0,.78,.42);g.add(beak);
+   for(const s of [-1,1]){
+     const eye=new T.Mesh(new T.SphereGeometry(.06,10,8),new T.MeshStandardMaterial({color:0x111111}));eye.position.set(s*.15,.9,.34);g.add(eye);
+     const leg=new T.Mesh(new T.CylinderGeometry(.03,.03,.22,6),new T.MeshStandardMaterial({color:0xf08a24}));leg.position.set(s*.13,.1,0);g.add(leg);
+     const wing=new T.Mesh(new T.SphereGeometry(.16,10,8),fluff);wing.scale.set(.4,1,.8);wing.position.set(s*.4,.55,0);g.add(wing);
+   }
+   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.raycast=()=>{}}});
+   return g;
+ }
+ function makeNest(parent){
+   const T=THREE,g=new T.Group();g.position.set(NEST.x,0,NEST.z);g.name='Гнездо';parent.add(g);
+   const straw=new T.MeshStandardMaterial({color:0x9a7442,roughness:.95});
+   const twig=new T.CylinderGeometry(.025,.03,1,5),n=150,mesh=new T.InstancedMesh(twig,straw,n);
+   const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler();let s=5;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+   for(let i=0;i<n;i++){
+     const a=r()*Math.PI*2,rad=.55+r()*.35,y=.05+r()*.32;
+     e.set((r()-.5)*.6,a+Math.PI/2+(r()-.5)*.8,Math.PI/2+(r()-.5)*.5);q.setFromEuler(e);
+     m.compose(new T.Vector3(Math.cos(a)*rad,y,Math.sin(a)*rad),q,new T.Vector3(1,.5+r()*.6,1));mesh.setMatrixAt(i,m);
+     mesh.setColorAt(i,new T.Color().setHSL(.08+r()*.03,.38,.16+r()*.14));
+   }
+   g.add(mesh);
+   const egg=new T.Mesh(eggGeometry(.9,.36),new T.MeshStandardMaterial({map:eggSkin('#efe3c6',['#7d9a4a','#5c7a35']),roughness:.5}));
+   egg.position.y=.1;g.add(egg);g.userData.egg=egg;
+   const sign=textSprite('МОНСТР-ЯЙЦО','#ffe066');sign.position.set(0,2.2,0);sign.scale.set(3,.75,1);g.add(sign);
+   return g;
+ }
+ const meIn=()=>monster?.players.some(q=>q.seat===seat);
+ const monsterLive=()=>monster&&['hatch','play'].includes(monster.phase);
+ function monsterPanel(){
+   let el=$('whyMonster');
+   if(!el){el=document.createElement('div');el.id='whyMonster';hud.appendChild(el);el.onclick=e=>{const b=e.target.closest('button');if(b)monsterAct(b.dataset.mo)}}
+   const s=monster;
+   if(!s||!active){el.hidden=true;return}
+   const roleName=r=>r==='monster'?'Монстр':'Бегун';
+   const list=s.players.map(q=>'<li>'+esc(q.name)+' · '+(s.monster===q.seat?'Монстр':roleName(q.role))+(q.bot?' · бот':'')+(s.caught.includes(q.seat)?' · пойман':'')+'</li>').join('');
+   if(s.phase==='lobby'){
+     const mine=s.players.find(q=>q.seat===seat);
+     el.innerHTML='<b>Монстр-яйцо</b><p>'+(mine?'Ты: '+roleName(mine.role)+'. Если монстра не выбрал никто, им станет бот.':'Друг собирает игру у гнезда.')+'</p><ul>'+list+'</ul><div>'+
+       (mine?'<button data-mo="runner">Бегун</button><button data-mo="monster">Монстр</button><button data-mo="invite">Позвать в игру</button>'+
+         (s.owner===seat?'<button data-mo="start" class="go">Начать</button>':'')+'<button data-mo="leave">Выйти</button>':
+         '<button data-mo="join" class="go">Присоединиться</button>')+'</div>';
+   }else if(monsterLive()){
+     const left=s.left,run=s.players.filter(q=>q.seat!==s.monster),got=run.filter(q=>s.caught.includes(q.seat)).length;
+     el.innerHTML='<b>'+(s.phase==='hatch'?'Яйцо трескается…':s.monster===seat?'Ты монстр! Лови: E рядом с бегуном':'Беги от монстра!')+'</b><p>'+
+       Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' · пойманы '+got+' / '+run.length+(meIn()?' · E у гнезда — выйти':'')+'</p>';
+   }else el.innerHTML='<b>'+esc(s.reason||'Игра окончена')+'</b><p>У гнезда можно начать снова.</p>';
+   el.hidden=false;
+ }
+ function monsterAct(op){
+   if(op==='runner'||op==='monster')return send({t:'monster',op:'open',role:op,arena:dustBoxes});
+   if(op==='join')return send({t:'monster',op:'open',role:'runner',invite:true,arena:dustBoxes});
+   send({t:'monster',op});
+ }
+ function monsterUse(){
+   if(monsterLive()){if(meIn())send({t:'monster',op:'leave'});else notice('Раунд идёт. Дождись следующего.');return}
+   if(monster?.phase==='lobby'&&meIn())return monsterPanel();
+   // First press: pick a role. The panel stays open for invites and start.
+   send({t:'monster',op:'open',role:'runner',arena:dustBoxes});
+ }
+ function monsterCatch(){
+   if(!monsterLive()||monster.monster!==seat||monster.phase!=='play')return false;
+   let best=null,d=1.75;
+   for(const q of monster.players){
+     if(q.seat===seat||monster.caught.includes(q.seat))continue;
+     const b=q.bot?monster.bots.find(v=>v.id===q.seat):remotes[q.seat]?.pos;
+     if(!b)continue;
+     const k=Math.hypot(b.x-player.x,b.z-player.z);if(k<d){d=k;best=q.seat}
+   }
+   if(best){pose();send({t:'monster',op:'catch',to:best})}else notice('Подойди ближе к бегуну.');
+   return true;
+ }
+ function monsterEvent(m){
+   if(m.op==='invite'){
+     if(!meIn())notice(m.from+' зовёт в «Монстра-яйцо». Подойди к гнезду в гостиной или нажми «Присоединиться».');
+     monsterSeen=performance.now();
+     if(monster?.phase==='lobby')monsterPanel();
+     return;
+   }
+   if(m.op==='caught'){
+     if(m.id===seat){notice('Монстр тебя поймал! Опыт не теряется.');hud.classList.add('whyEggHit');setTimeout(()=>hud.classList.remove('whyEggHit'),900)}
+     else if(m.by===seat)notice('Поймал!');
+     return;
+   }
+   if('state' in m){monster=m.state;monsterPanel()}
+ }
+ function monsterFrame(dt){
+   if(!monsterArt)return;
+   const s=monster,live=monsterLive(),now=performance.now()/1000;
+   monsterArt.nest.userData.egg.visible=!live;
+   const want=new Set();
+   if(live){
+     const bot=s.monster==='BOT'?s.bots.find(b=>b.id==='BOT'):null;
+     const at=bot||(s.monster===seat?null:remotes[s.monster]?.pos);
+     if(at){
+       want.add('M');
+       const g=monsterArt.pool.M??=(()=>{const g=makeEggMonster();monsterArt.layer.add(g);return g})();
+       g.visible=true;
+       const k=1-Math.exp(-12*dt);g.position.x+=(at.x-g.position.x)*k;g.position.z+=(at.z-g.position.z)*k;
+       const moving=bot?bot.run:Math.hypot(at.x-g.position.x,at.z-g.position.z)>.05;
+       g.rotation.y=bot?bot.yaw:(at.yaw??0)+Math.PI;
+       const u=g.userData;u.phase+=dt*(moving?11:2);
+       u.body.position.y=Math.abs(Math.sin(u.phase))*(moving?.12:.02);u.body.rotation.x=moving?.12:0;
+       u.legs.forEach((l,i)=>l.rotation.x=moving?Math.sin(u.phase+i*Math.PI)*.7:0);
+       u.arms.forEach((a,i)=>a.rotation.x=Math.sin(u.phase*.5+i)*.4-(moving?.6:0));
+       // Hatching: grow out of the shell, the cap flies off.
+       const hatch=s.phase==='hatch'?Math.max(0,Math.min(1,1-s.left/3)):1;
+       g.scale.setScalar(.55+.45*hatch);
+       u.cap.position.set(0,.32+hatch*2.2,-hatch*1.2);u.cap.rotation.x=-hatch*2.4;u.cap.visible=hatch<.98;
+     }
+     for(const b of s.bots){
+       if(b.id==='BOT')continue;
+       want.add(b.id);
+       const c=monsterArt.pool[b.id]??=(()=>{const g=makeChick();monsterArt.layer.add(g);return g})();
+       c.visible=true;const k=1-Math.exp(-12*dt);
+       c.position.x+=(b.x-c.position.x)*k;c.position.z+=(b.z-c.position.z)*k;c.rotation.y=b.yaw;
+       c.rotation.z=b.caught?1.4:0;c.position.y=b.caught?.1:Math.abs(Math.sin(now*14))*(b.run?.12:0);
+     }
+   }
+   for(const [id,g] of Object.entries(monsterArt.pool))if(!want.has(id))g.visible=false;
+   if(s&&live&&performance.now()-monsterSeen>1000){monsterSeen=performance.now();monsterPanel()}
+ }
  // Build another arena with its own code, then move it into the Dubai map.
  // Globals the builders write to are saved and restored around the call.
  function embedArena(key,dx,dz,parent){
@@ -25030,7 +25220,7 @@ const radio=(()=>{
    clearMasks();clearImpacts();
    mood?.dispose();mood=null;gate?.();gate=null;speaker?.dispose();speaker=null;
    clearTablePieces();patio?.dispose();patio=atTable=null;
-   cityShow('city');cityZone='';
+   cityShow('city');cityZone='';monsterArt=null;monster=null;$('whyMonster')?.setAttribute('hidden','');
    set?.dispose();city?.dispose();city=null;worldBound=null;cityMap(false);scene.remove(root);root=set=null;
    walls=base;townResetNav();
  }
@@ -25043,7 +25233,26 @@ const radio=(()=>{
      set.spots.push({id:'radio',kind:'radio',...speaker});
      // 18.7: the townhouse sits in one walkable Dubai map.
      city=dubaiCity(root);walls=walls.concat(city.walls);set.spots.push(...city.spots);worldBound=CITY.bound;
-     for(const [key,at] of Object.entries(CITY.arenas))try{walls=walls.concat(embedArena(key,at.dx,at.dz,root))}catch(e){console.warn('arena',key,e)}
+     // Games in the world: E at the nest, the hide-and-seek sign or the spy board.
+     set.spots.push({id:'nest',kind:'nest',label:'Монстр-яйцо',pin:'Гнездо монстра',x:NEST.x,z:NEST.z,y:0,aimY:.5});
+     for(const [id,kind,x,z,text,color,label] of [['hideSign','hideSign',-6.2,33.2,'ПРЯТКИ','#b4ffda','Прятки'],['spyBoard','spyBoard',6.2,33.2,'ШПИОН','#ff9a8a','Шпион']]){
+       const post=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,2.2,8),new THREE.MeshStandardMaterial({color:0x2b3338}));post.position.set(x,1.1,z);root.add(post);
+       const board=new THREE.Mesh(new THREE.BoxGeometry(1.5,.9,.08),new THREE.MeshStandardMaterial({color:kind==='spyBoard'?0x3a1f24:0x1f3a33}));board.position.set(x,2.05,z);root.add(board);
+       const t=textSprite(text,color);t.position.set(x,2.05,z+.06);t.scale.set(1.5,.38,1);root.add(t);
+       walls.push({x,z,hw:.12,hd:.12,height:2.6,level:0,city:true});
+       set.spots.push({id,kind,label,pin:label,x,z,y:0,aimY:2});
+     }
+     for(const [key,at] of Object.entries(CITY.arenas))try{
+       const moved=embedArena(key,at.dx,at.dz,root);walls=walls.concat(moved);
+       if(key==='dust')dustBoxes=moved.map(w=>[w.x,w.z,w.hw,w.hd].map(v=>Math.round(v*100)/100));
+     }catch(e){console.warn('arena',key,e)}
+     // The egg game lives inside the Dust arena, so it is drawn only there.
+     const dustGroup=root.getObjectByName('Арена dust');
+     if(dustGroup){
+       const layer=new THREE.Group();layer.name='Монстр';layer.position.set(-CITY.arenas.dust.dx,0,-CITY.arenas.dust.dz);dustGroup.add(layer);
+       const nest=makeNest(layer);nest.scale.setScalar(.6);
+       monsterArt={nest,pool:{},layer};
+     }
    }else{
      set={spawns:spySpawns[key].map(([x,z])=>({x,z,yaw:Math.PI})),spots:[],dispose(){},update(){},seats(){return []}};
    }
@@ -26502,6 +26711,7 @@ const radio=(()=>{
    case 'choice':choice=m.choice;placeMap=m.map;refreshFront();break;
    case 'radio':if(!directGame&&!inMatch)radio.message(m);break;
    case 'duel':duelEvent(m);break;
+   case 'monster':monsterEvent(m);break;
    case 'kick':kicked(m);break;
    case 'travel':travel(m.club);break;
    case 'stage':launch(m.club);break;
@@ -26805,6 +27015,7 @@ const radio=(()=>{
      if(!desk)return send({t:'rise'});
      near=desk;zone='desk';return view('mine');
    }
+   if(monsterCatch())return;
    const peers=positions(),found=catchWho(peers);
    if(found){
      if(memorySeeking()&&run.revealed?.includes(found))return hit();
@@ -26816,6 +27027,18 @@ const radio=(()=>{
    if(frameTown()&&!carried&&clubBoost.start(peers))return;
    if(frameTown()&&townLift.use()||carried||!near)return;
    if(near.kind==='gate')return cityJump(near.to);
+   if(near.kind==='nest')return monsterUse();
+   if(near.kind==='hideSign'){
+     // One press: invite, join, or start if you invited and someone joined.
+     if(!run||run.phase==='end')return send({t:'hiding',op:'invite'});
+     if(run.phase==='invite'&&!run.players.includes(seat))return send({t:'hiding',op:'join'});
+     if(run.phase==='invite'&&run.owner===seat){if(run.players.length<2)return notice('Ждём ещё игрока: друзья нажимают E у знака.');return send({t:'hiding',op:'start'})}
+     return notice('Прятки уже идут.');
+   }
+   if(near.kind==='spyBoard'){
+     if(!owns())return notice('«Шпиона» запускает хозяин Штаба.');
+     send({t:'back'});send({t:'choose',mode:'spy',map:'town'});send({t:'launch'});return;
+   }
    if(near.kind==='bunker'){if(owns())send({t:'travel',map:'maze'});else notice('В бункер группу ведёт хозяин Штаба.');return}
    if(near.kind==='sight')return notice(near.label);
    if(near.kind==='table')return tableOpen();
@@ -27361,7 +27584,7 @@ const radio=(()=>{
    }
    for(let i=n;i<parent.children.length;i++)parent.children[i].hidden=true;
    const el=$('hqHint'),lift=frameTown()&&townLift.hint(),desk=near?.kind==='desk',catchable=catchWho(peers);
-   const verb=seated?(desk?'Компьютер':'Встать'):memorySeeking()&&!lift?(run.revealed?.includes(catchable)?'Ударить':'Проверить'):catchable?'Нашёл!':frameTown()&&!carried&&clubBoost.near(peers)?'Подсадка':lift?'Лифт':carried?'':near?(near.label&&['gate','bunker','sight'].includes(near.kind)?{[near.kind]:near.label}:{table:'Играть за столом',travel:'Выбрать карту',radio:'Музыка группы',game:'Зал отдыха',desk:'Компьютер',board:'Доска команды',bed:'Лечь',seat:'Сесть'})[near.kind]:'';
+   const verb=seated?(desk?'Компьютер':'Встать'):memorySeeking()&&!lift?(run.revealed?.includes(catchable)?'Ударить':'Проверить'):catchable?'Нашёл!':frameTown()&&!carried&&clubBoost.near(peers)?'Подсадка':lift?'Лифт':carried?'':near?(near.label&&['gate','bunker','sight','nest','hideSign','spyBoard'].includes(near.kind)?{[near.kind]:near.label}:{table:'Играть за столом',travel:'Выбрать карту',radio:'Музыка группы',game:'Зал отдыха',desk:'Компьютер',board:'Доска команды',bed:'Лечь',seat:'Сесть'})[near.kind]:'';
    useLabel=verb;
    const canPlay=!memorySeeking()&&!carried&&!catchable&&!lift&&(!!atTable||near?.kind==='game');
    const hint=carried&&!lift?(carryPose?.text||'Место свободно')+(mobile?'':'   ·   K поставить   R повернуть   X отменить'):
@@ -27393,7 +27616,7 @@ const radio=(()=>{
  }
  function tick(dt,now){
    const t=now*.001,peers=positions(),still=!!seated||blind()||townLift.riding;
-   duelUI(now);delayTick(dt,now);if(city)cityShow(cityZoneOf(player.x,player.z));
+   duelUI(now);delayTick(dt,now);if(city)cityShow(cityZoneOf(player.x,player.z));monsterFrame(dt);
    if(townLift.riding)townLift.tick(dt);
    else if(!still&&!page&&!prefs.open){
      updatePlayer(dt);updateStamina(dt);updateHeight(dt);bob+=motion.flat*(sprinting?1.88:2.48);
