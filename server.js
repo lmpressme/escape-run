@@ -8,7 +8,7 @@ const { ExpressPeerServer } = require('peer');
 const { WebSocket, WebSocketServer } = require('ws');
 
 const RELEASE = Object.freeze({
-  web: '18.6',
+  web: '18.7',
   version: '18.7.0',
   download: 'https://github.com/lmpressme/escape-run/releases/latest',
   notes: 'Приложение теперь обновляется само: кнопка «Обновить», без скачивания вручную.',
