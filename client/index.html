@@ -7102,11 +7102,135 @@ function doors(root){
   }
   batch(g);
 }
+// 18.7 · Dubai around the townhouse. Own procedural models and textures:
+// sand underfoot, a green promenade by the sea, palms and shrubs, and a
+// distant tower silhouette (a simple stepped Y-plan, not a copy of any asset).
+let dubaiSandMap=null;
+function dubaiSand(){
+ if(dubaiSandMap)return dubaiSandMap;
+ const c=document.createElement('canvas');c.width=c.height=256;
+ const x=c.getContext('2d'),img=x.createImageData(256,256),d=img.data;
+ let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ for(let j=0;j<256;j++)for(let i=0;i<256;i++){
+   const ripple=Math.sin((i*.9+j*.35)*.21+Math.sin(j*.05)*2)*.5+.5;
+   const n=rnd()*.5+ripple*.35,k=4*(j*256+i);
+   d[k]=212+28*n;d[k+1]=178+26*n;d[k+2]=128+22*n;d[k+3]=255;
+ }
+ x.putImageData(img,0,0);
+ const map=dubaiSandMap=new THREE.CanvasTexture(c);
+ map.wrapS=map.wrapT=THREE.RepeatWrapping;map.encoding=THREE.sRGBEncoding;map.anisotropy=4;
+ return map;
+}
+function dubaiSurroundings(root){
+ const T=THREE,g=new T.Group();g.name='Дубай';root.add(g);
+ let seed=1234;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ // Desert floor beyond the garden walls.
+ const sandMap=dubaiSand().clone();sandMap.needsUpdate=true;sandMap.repeat.set(70,70);
+ const sand=new T.Mesh(new T.PlaneGeometry(600,600),new T.MeshStandardMaterial({map:sandMap,roughness:1,color:0xffffff}));
+ sand.rotation.x=-Math.PI/2;sand.position.y=-.08;sand.receiveShadow=true;g.add(sand);
+ // Sea to the north, with a green promenade along the water.
+ const sea=new T.Mesh(new T.PlaneGeometry(600,220),new T.MeshStandardMaterial({color:0x2aa9bd,roughness:.12,metalness:.25}));
+ sea.rotation.x=-Math.PI/2;sea.position.set(0,-.05,98+110);g.add(sea);
+ const lawn=new T.Mesh(new T.PlaneGeometry(600,22),new T.MeshStandardMaterial({color:0x5f9a3c,roughness:.95}));
+ lawn.rotation.x=-Math.PI/2;lawn.position.set(0,-.06,86);g.add(lawn);
+ const kerb=new T.Mesh(new T.BoxGeometry(600,.35,1.2),new T.MeshStandardMaterial({color:0xe8dcc6,roughness:.8}));
+ kerb.position.set(0,.05,97.4);g.add(kerb);
+ // Palms: a curved trunk of rings and seven drooping fronds, instanced.
+ const spots=[];
+ for(let x=-260;x<=260;x+=13)spots.push([x+rnd()*3,80+rnd()*10,1+rnd()*.35]);
+ for(let k=0;k<70;k++){
+   const a=rnd()*Math.PI*2,r=38+rnd()*60,x=Math.cos(a)*r,z=Math.sin(a)*r*.9;
+   if(z>70)continue;spots.push([x,z,.8+rnd()*.5]);
+ }
+ for(const s of [-1,1])for(let z=-60;z<=60;z+=9)spots.push([s*36+rnd(),z,1.05]);
+ const trunkGeo=new T.CylinderGeometry(.16,.24,1,7,1);trunkGeo.translate(0,.5,0);
+ const frondGeo=new T.ConeGeometry(.42,3.1,4,1,true);frondGeo.translate(0,1.55,0);frondGeo.scale(1,1,.22);
+ const coconutGeo=new T.SphereGeometry(.17,6,5);
+ const segs=6,fronds=8;
+ const trunks=new T.InstancedMesh(trunkGeo,new T.MeshStandardMaterial({color:0x8a6a48,roughness:.95}),spots.length*segs);
+ const leaves=new T.InstancedMesh(frondGeo,new T.MeshStandardMaterial({color:0x4f8f3a,roughness:.8,side:T.DoubleSide}),spots.length*fronds);
+ const nuts=new T.InstancedMesh(coconutGeo,new T.MeshStandardMaterial({color:0x5a3f22}),spots.length*3);
+ const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=new T.Vector3(),sc=new T.Vector3();
+ let ti=0,li=0,ni=0;
+ for(const [x,z,s] of spots){
+   const h=6.5*s,lean=(rnd()-.5)*.35,dir=rnd()*Math.PI*2;
+   let px=x,py=0,pz=z;
+   for(let k=0;k<segs;k++){
+     const tilt=lean*(k/segs)*1.6;
+     e.set(Math.cos(dir)*tilt,0,Math.sin(dir)*tilt);q.setFromEuler(e);
+     const len=h/segs;sc.set(1-.06*k,len,1-.06*k);p.set(px,py,pz);
+     m.compose(p,q,sc);trunks.setMatrixAt(ti++,m);
+     const up=new T.Vector3(0,len,0).applyQuaternion(q);px+=up.x;py+=up.y;pz+=up.z;
+   }
+   for(let f=0;f<fronds;f++){
+     const yaw=f/fronds*Math.PI*2+rnd()*.3;
+     e.set(1.05+rnd()*.35,yaw,0,'YXZ');q.setFromEuler(e);
+     sc.set(s,s*(.85+rnd()*.3),s);p.set(px,py,pz);m.compose(p,q,sc);leaves.setMatrixAt(li++,m);
+   }
+   for(let n=0;n<3;n++){
+     const a=n*2.1;p.set(px+Math.cos(a)*.2,py-.2,pz+Math.sin(a)*.2);q.identity();sc.setScalar(s);
+     m.compose(p,q,sc);nuts.setMatrixAt(ni++,m);
+   }
+ }
+ for(const mesh of [trunks,leaves,nuts]){mesh.castShadow=false;mesh.receiveShadow=false;g.add(mesh)}
+ // Shrubs along the promenade and around the garden walls.
+ const bushGeo=new T.IcosahedronGeometry(.7,0);
+ const bushes=new T.InstancedMesh(bushGeo,new T.MeshStandardMaterial({color:0x4c7f34,roughness:.9,flatShading:true}),260);
+ for(let k=0;k<260;k++){
+   let x,z;
+   if(k<120){x=-280+rnd()*560;z=77+rnd()*16}
+   else{const a=rnd()*Math.PI*2,r=34+rnd()*30;x=Math.cos(a)*r;z=Math.sin(a)*r;if(z>70)z=60}
+   const s=.6+rnd()*.9;p.set(x,.25*s,z);e.set(0,rnd()*6,0);q.setFromEuler(e);sc.set(s*1.2,s*.8,s*1.1);
+   m.compose(p,q,sc);bushes.setMatrixAt(k,m);
+ }
+ g.add(bushes);
+ // A few low dunes on the far desert side.
+ const duneMat=new T.MeshStandardMaterial({map:sandMap,roughness:1});
+ for(let k=0;k<14;k++){
+   const dune=new T.Mesh(new T.SphereGeometry(1,16,8,0,Math.PI*2,0,Math.PI/2),duneMat);
+   const a=Math.PI*(1.1+rnd()*.8),r=120+rnd()*120;
+   dune.position.set(Math.cos(a)*r,-.1,Math.sin(a)*r);dune.scale.set(18+rnd()*20,3+rnd()*4,10+rnd()*12);
+   dune.rotation.y=rnd()*3;g.add(dune);
+ }
+ // Distant skyline. Fog would erase it, so it keeps its own haze colour.
+ const haze=c=>new T.MeshBasicMaterial({color:c,fog:false});
+ const city=new T.Group();g.add(city);
+ for(let k=0;k<26;k++){
+   const a=-Math.PI*(.25+rnd()*.5),r=205+rnd()*45,h=25+rnd()*55,w=6+rnd()*9;
+   const b=new T.Mesh(new T.BoxGeometry(w,h,w*(.7+rnd()*.6)),haze(rnd()<.5?0x9aaebe:0xa7b8c6));
+   b.position.set(Math.cos(a)*r,h/2,Math.sin(a)*r);b.rotation.y=rnd()*3;city.add(b);
+ }
+ // The tallest tower: a Y-plan of three wings round a core, stepping back
+ // in a spiral, finished with a long spire.
+ const tower=new T.Group();tower.position.set(-115,0,-175);tower.scale.setScalar(.85);tower.name='Башня';g.add(tower);
+ const glass=haze(0x7d93a6),edge=haze(0x6c8396);
+ let y=0,len=19,core=7;
+ for(let k=0;k<16;k++){
+   const h=k<4?14:k<10?11:8.5;
+   const c=new T.Mesh(new T.CylinderGeometry(core*.92,core,h,6),edge);c.position.y=y+h/2;tower.add(c);
+   for(let w=0;w<3;w++){
+     if(len<=core*.6)break;
+     // Each wing ends a tier sooner than the previous one, in a spiral.
+     const drop=(w+k)%3===0?.82:1;
+     const wing=new T.Mesh(new T.BoxGeometry(len*drop,h,core*1.05),glass);
+     const a=w*Math.PI*2/3+.3;
+     wing.position.set(Math.cos(a)*len*drop/2,y+h/2,Math.sin(a)*len*drop/2);wing.rotation.y=-a;tower.add(wing);
+   }
+   y+=h;len*=.86;core*=.92;
+ }
+ const spire=new T.Mesh(new T.CylinderGeometry(.35,core*.8,34,6),edge);spire.position.y=y+17;tower.add(spire);
+ const tip=new T.Mesh(new T.CylinderGeometry(.05,.35,10,5),edge);tip.position.y=y+39;tower.add(tip);
+ // Warm aircraft light at the top.
+ const beacon=new T.Mesh(new T.SphereGeometry(.9,8,6),haze(0xff6a4a));beacon.position.y=y+44;tower.add(beacon);
+ g.traverse(o=>{if(o.isMesh)o.raycast=()=>{}});
+ return g;
+}
 function dressMap(){
   const root=new T.Group();scene.add(root);mapMeshes.push(root);
   const floor=gfx.floor,exterior=selectedMap==='dust'||selectedMap==='town',shop=selectedMap==='market';
   const env=selectedMap==='town'?townArt:exterior?oldTown:shop?grocery:bunkerArt;
-  const tick=env(root,gfx.blocks,floor,HIQ),sky=exterior&&!story.active?atlasSky(root):null; if(story.active)story.location=storyLondon(root);
+  const tick=env(root,gfx.blocks,floor,HIQ),sky=exterior&&!story.active?atlasSky(root):null;
+  if(selectedMap==='town'&&!story.active)dubaiSurroundings(root); if(story.active)story.location=storyLondon(root);
   if(!story.active){
     const from=root.children.length;
     doors(root);
@@ -12567,7 +12691,10 @@ function buildTown(){
    const x=v.getX(i),z=-v.getY(i);
    const m=.48+.18*Math.sin(x*.6+z*.4)+.18*Math.cos(x*.55-z*.87)+.12*Math.cos(z*.37+.4*x);
    const f=1-.45*Math.exp(-Math.max(0,Math.max(Math.abs(x)-14.3,Math.abs(z)-12))*.92);
-   cols.set([(.42+m*.29)*f,(.81+m*.25)*f,(.43+m*.22)*f],3*i);
+   // 18.7 Dubai: watered lawn around the house fades into warm sand.
+   const out=Math.max(0,Math.max(Math.abs(x)-14.3,Math.abs(z)-12)),green=story.active?1:Math.exp(-out/4.5);
+   const mix=(a,b)=>a*green+b*(1-green);
+   cols.set([mix(.42+m*.29,1.32+m*.12)*f,mix(.81+m*.25,1.08+m*.1)*f,mix(.43+m*.22,.62+m*.08)*f],3*i);
  }
  lawn.setAttribute('color',new T.BufferAttribute(cols,3));
  const floor=new T.Mesh(lawn,townFinish('grass',.97,.67,{vertexColors:true,envMapIntensity:.11}));
