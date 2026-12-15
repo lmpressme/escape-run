@@ -1673,6 +1673,217 @@ html.phone #menuScreen.bkOpen h1{font-size:clamp(50px,16vw,84px)}
 .caseCredits p{margin:8px 0 12px}.caseCredits a{color:#f2dab0;text-decoration:underline;text-underline-offset:2px}
 
 </style>
+<style>
+/* Штаб */
+#menuScreen #modeSwitch small{display:none}
+#menuScreen #modeSwitch #hqMode{color:#99f2d0;display:flex;align-items:center;justify-content:center;gap:6px}
+#menuScreen #hqMode svg{width:16px;flex-shrink:0}
+body.inHQ :is(#hud,#lockHint,#vig,#hunterFrame,#roleBadge,#pingBadge,#gearNotice,#moveTip,#touch,#spatter){display:none!important}
+body.inHQ #roomVoice{top:max(78px,calc(env(safe-area-inset-top) + 65px));right:max(16px,env(safe-area-inset-right));bottom:auto;z-index:171}
+#hqHud,#hqNotice,#hqPanel{--qh:#80ebc5;--muted:#aec0ca;--hair:#d7f1fa21;--gold:#ffcb7e;position:fixed;inset:0;box-sizing:border-box;color:#f1f7f6;font:500 15px/1.45 var(--body),sans-serif;text-transform:none;letter-spacing:normal;text-align:left;pointer-events:none}
+#hqHud{z-index:160}
+#hqHud [hidden],#hqHud[hidden],#hqPanel[hidden],#hqNotice[hidden]{display:none!important}
+#hqNotice{z-index:50005;inset:auto auto max(13vh,76px) 50%;transform:translateX(-50%);padding:12px 18px;text-align:center;background:#0c211fee;color:#bbffe4;border:1px solid #8de9be6b;box-shadow:0 8px 28px #0005;border-radius:12px;width:max-content;max-width:90vw}
+#hqPanel{display:grid;place-items:center;z-index:50000;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));pointer-events:auto;background:rgba(5,14,21,.57);backdrop-filter:blur(9px);touch-action:pan-y;cursor:auto}
+#hqSheet{box-sizing:border-box;position:relative;min-height:0;max-height:100%;width:min(100%,760px);border-radius:22px;padding:clamp(16px,3vw,32px);background:radial-gradient(ellipse 65% 270px at left top,#21524b80,transparent),linear-gradient(127deg,#182930,#101b24 76%);border:1px solid #d1fff832;box-shadow:0 30px 100px #06080985;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#6b9187 #19292f;outline:0;user-select:text;-webkit-user-select:text;color-scheme:dark}
+#hqSheet[data-view=auth]{max-width:500px}
+#hqSheet *{box-sizing:border-box}
+#hqSheet h2,#hqSheet h3,#hqSheet p{margin:0;color:inherit;text-align:left;letter-spacing:normal;text-transform:none}
+#hqSheet h2{font:700 clamp(26px,4vw,36px)/1.15 var(--body);letter-spacing:-.035em}
+#hqSheet h3{font:700 19px var(--body);margin:16px 0 8px}
+#hqSheet p{font:500 14px/1.5 var(--body);color:var(--muted);margin:9px 0 13px;max-width:69ch}
+#hqSheet header,.hqBetween,#hqSheet footer,.hqCard,.hqWelcome{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#hqSheet header{margin-right:46px}
+#hqSheet footer{margin-top:20px;border-top:1px solid var(--hair);padding-top:14px;color:var(--qh);font:500 12px var(--mono)}
+#hqSheet .hqFine{font-size:12px;margin-bottom:0}
+.hqKicker{color:var(--qh);font:700 11px/1.4 var(--mono);letter-spacing:.10em;margin-bottom:5px}
+.hqWelcome{gap:20px;padding-right:16px}
+.hqArt{width:82px;height:100px;flex-shrink:0;display:grid;place-content:center;transform:rotate(-6deg);border-radius:10px;border:1px solid #80ebc589;box-shadow:inset 0 0 0 5px #1f3c3d,0 5px 18px #061e1f44;background:repeating-linear-gradient(45deg,#9aebd422 0 1px,transparent 1px 5px),#285953;color:var(--qh)}
+.hqArt svg{width:44px;height:44px;stroke-width:1.3;filter:drop-shadow(0 3px 0 #0d403c)}
+#hqSheet button:not(.hqp-tile),#hqHud button{cursor:pointer;pointer-events:auto;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:37px;padding:8px 12px;line-height:1.25;font:700 13px var(--body);color:#ecf5f7;letter-spacing:normal;text-transform:none;background:#d8ebf20b;border:1px solid var(--hair);border-radius:9px;transition:background .15s,border-color .15s;touch-action:manipulation}
+#hqSheet button svg,#hqHud button svg{flex-shrink:0}
+#hqSheet button.solid{color:#09291f;background:var(--qh);border-color:var(--qh)}
+#hqSheet button.big{width:100%;min-height:46px;font-size:16px;margin-top:14px}
+#hqSheet button.accent,#hqSheet button.sel{color:var(--qh);border-color:#8ce8be4d;background:#75e6b414}
+#hqSheet button.subtle{color:var(--muted);background:transparent;border-color:transparent}
+#hqSheet button.hqClose{position:absolute;right:16px;top:16px;width:36px;height:36px;padding:0;border-radius:50%}
+#hqSheet button:disabled{opacity:.47;cursor:default}
+#hqSheet button:not(.hqp-tile):not(:disabled):hover,#hqHud button:hover{background:#254e49;color:#bcffe4;border-color:#89e7c387}
+#hqSheet button:focus-visible,#hqSheet input:focus,#hqSheet select:focus,#hqHud button:focus-visible{outline:2px solid var(--qh);outline-offset:2px}
+#hqSheet input,#hqSheet select{min-width:0;width:100%;height:43px;padding:0 12px;border:1px solid #bcdbe133;border-radius:9px;font:500 15px var(--body);background:#09171fa3;color:white;user-select:text;-webkit-user-select:text;pointer-events:auto}
+#hqSheet input::placeholder{color:#91a6af}
+#hqSheet input[type=file]{padding:8px}
+#hqSheet label{display:grid;gap:6px;color:#ccdfdf;font-size:13px;margin-top:13px}
+#hqSheet .hqAssign{width:auto;height:36px;font-size:13px}
+.hqRow,.hqTabs,.hqBtns{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.hqRow{margin:14px 0}
+#hqSheet .hqRow input{flex:1 0 160px}
+#hqSheet .hqRow select{width:auto;max-width:142px}
+#hqSheet .hqRow button{min-height:43px}
+#hqSheet .hqTabs{margin:20px 0 18px;border-bottom:1px solid var(--hair);padding-bottom:14px}
+#hqSheet .hqTabs button{flex:auto;padding-inline:9px}
+#hqSheet .hqNote{background:#9fc9d309;padding:14px;border:1px solid var(--hair);color:#d0dcde;font-size:14px;border-radius:12px;margin:12px 0}
+#hqSheet .hqNote p:last-child{margin-bottom:0}
+#hqSheet .hqNote button{margin:4px}
+#hqSheet .hqNote strong{color:var(--qh);font-size:16px}
+#hqSheet .hqCard{padding:13px 0;border-bottom:1px solid var(--hair);flex-wrap:wrap}
+#hqSheet .hqText{flex:1 1 190px;min-width:0;overflow-wrap:anywhere}
+#hqSheet strong{font:700 15px/1.42 var(--body);overflow-wrap:anywhere}
+#hqSheet .hqCard small{display:block;color:#95aeb5;font:500 12px/1.5 var(--body);margin-top:4px}
+#hqSheet .finished strong{text-decoration:line-through;color:#a9c3bf}
+#hqSheet summary{cursor:pointer;font-weight:700;font-size:14px;color:#c3dadb;padding:10px 0}
+#hqSheet .hqBetween{color:var(--muted);font-size:13px;margin:18px 0 8px}
+#hqSheet .hqBetween b{color:#edfaf9;font-size:15px}
+#hqSheet .hqTrack{height:5px;border-radius:4px;overflow:hidden;background:#ffffff16;margin:10px 0}
+#hqSheet .hqTrack i{display:block;height:100%;background:linear-gradient(90deg,#60c9ad,#b4f4cb)}
+#hqSheet .hqFocus{text-align:center;padding:12px;overflow-wrap:anywhere}
+#hqSheet .hqFocus strong{display:block;font:700 clamp(48px,9vw,80px) var(--mono);color:var(--gold);margin:18px 0}
+#hqSheet .hqCheck{color:var(--qh)}
+.hqDot{display:inline-block;width:11px;height:11px;border-radius:50%}
+#hqSheet code{display:block;font:13px var(--mono);background:#0a161d;padding:12px;border-radius:6px;overflow-wrap:anywhere;color:var(--gold)}
+#hqLeft,#hqRight,#hqMid,#hqBar,#hqHint{position:absolute;display:flex;gap:5px;top:max(16px,env(safe-area-inset-top));box-shadow:0 6px 20px #020c1633;border-radius:12px}
+#hqLeft{left:max(16px,env(safe-area-inset-left))}
+#hqRight{right:max(16px,env(safe-area-inset-right))}
+#hqMid,#hqBar,#hqHint{left:50%;transform:translateX(-50%);white-space:nowrap}
+#hqHud button,#hqHint{background:#091921e8;color:#f0fafc;border:1px solid #ecfff63d;backdrop-filter:blur(10px);overflow:hidden;font-size:14px;min-height:43px}
+#hqHud .hqTag b{position:absolute;bottom:0;left:0;height:3px;background:var(--qh)}
+#hqRight i{border-radius:10px;background:var(--gold);padding:1px 5px;color:#222;font-style:normal}
+#hqHud .hqCountdown{color:var(--gold)}
+#hqBar{top:auto;bottom:max(18px,env(safe-area-inset-bottom))}
+#hqHint{padding:8px 14px;min-height:0;top:auto;bottom:82px;color:var(--qh)}
+#hqHud .hqPin,#hqHud .hqPlayer{position:absolute;transform:translate(-50%,-100%);color:var(--qh);background:#0a252ae8;border-color:#93efd474;font-size:12px;min-height:30px;border-radius:22px;padding:6px 10px}
+#hqHud .hqPlayer{pointer-events:none}
+#hqSight{position:absolute;left:50%;top:50%;height:6px;width:6px;margin:-3px;border-radius:100%;background:#fff;box-shadow:0 0 4px #000}
+body.hqOpen #hqHud{visibility:hidden}
+@media(max-width:690px),(max-height:530px){
+ #menuScreen #hqMode svg,.hqArt,#hqSheet .hqChip{display:none}
+ #hqSheet{padding:16px;border-radius:15px}
+ #hqSheet .hqTabs{gap:4px;margin:12px 0;padding-bottom:10px}
+ #hqSheet .hqTabs button{font-size:12px;padding:7px 5px}
+ #hqSheet .hqTabs svg{display:none}
+ #hqSheet input,#hqSheet select{font-size:16px}
+ #hqSheet .hqCard{gap:6px}
+ #hqSheet .hqBtns{gap:4px}
+ #hqSheet .hqBtns button{padding-inline:8px}
+ #hqHud button{font-size:11px;min-height:34px;padding:5px 7px}
+ #hqHud button svg{width:15px}
+ #hqLeft,#hqRight,#hqMid{top:max(7px,env(safe-area-inset-top))}
+ #hqLeft{left:max(7px,env(safe-area-inset-left))}
+ #hqRight{right:max(7px,env(safe-area-inset-right))}
+ #hqBar{bottom:max(7px,env(safe-area-inset-bottom))}
+ #hqBar svg,#hqMid svg{display:none}
+ #hqHint{bottom:54px;font-size:12px}
+ body.inHQ #roomVoice{top:max(48px,calc(env(safe-area-inset-top) + 43px))}
+}
+@media(max-width:560px){
+ #hqMid{top:calc(max(7px,env(safe-area-inset-top)) + 43px)}
+ #hqLeft button{max-width:49vw;overflow:hidden}
+ #hqHud .hqPin{font-size:10px;min-height:24px;padding:5px 7px}
+ body.inHQ #roomVoice{top:calc(max(7px,env(safe-area-inset-top)) + 85px)}
+ #hqSheet .hqRow input{flex-basis:100%}
+ #hqSheet .hqRow button{flex:auto}
+ #hqPanel{padding-inline:6px}
+}
+#hqSheet [hidden]{display:none!important}
+#hqSheet .hqSync{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--qh);margin:10px 0}
+#hqSheet .hqSync small{display:block;color:var(--muted);font-size:12px}
+#hqSheet footer{flex-wrap:wrap}
+#hqSheet button.hqVoice{margin-left:auto}
+#hqSheet[data-view=game]{padding-block:18px}
+#hqSheet[data-view=game] .hqTabs{margin-block:12px;padding-bottom:10px}
+#hqSheet[data-view=game] footer{padding-top:8px;margin-top:10px}
+@media(max-width:540px){
+ #hqSheet footer{gap:4px}
+ #hqSheet button.hqVoice{margin:0}
+ #hqSheet footer button:not(.hqp-tile){font-size:12px;padding-inline:6px}
+ #hqSheet footer svg{display:none}
+}
+@media(max-height:510px){
+ #hqSheet[data-view=game] .hqTabs,#hqSheet[data-view=game] header{display:none}
+ #hqSheet[data-view=game]{padding:10px 52px 10px 14px}
+ #hqSheet[data-view=game] .hqp{--pair-gap:4px}
+ #hqSheet[data-view=game] .hqp-grid{grid-auto-rows:minmax(38px,16vh)}
+ #hqSheet[data-view=game] button.big{min-height:35px;margin-top:7px}
+ #hqSheet[data-view=game] .hqp-tile{min-height:0;height:100%}
+}
+
+html.phone body.inHQ #phonePad :is(#p-view,#p-prefs,#p-full,#p-mute){top:calc(var(--pt) + 53px)}
+html.phone body.inHQ #roomVoice.voiceHud{top:calc(var(--pt) + 53px);right:var(--pr)}
+html.phone body.inHQ #hqBar svg{display:none}
+html.phone body.inHQ #hqBar button{font-size:12px;padding:7px}
+@media(max-width:620px){
+ html.phone body.inHQ #hqBar{display:none}
+ html.phone body.inHQ #hqHint{bottom:calc(var(--pb0) + var(--pj) + 65px)}
+ html.phone body.inHQ #phonePad :is(#p-view,#p-prefs,#p-full,#p-mute),html.phone body.inHQ #roomVoice.voiceHud{top:calc(var(--pt) + 90px)}
+}
+@media(max-height:420px) and (orientation:landscape){
+ html.phone body.inHQ #hqHint{bottom:max(54px,calc(var(--pb0) + 32px))}
+ html.phone body.inHQ #hqBar{bottom:var(--pb)}
+ html.phone body.inHQ #hqBar button{padding:4px 6px;font-size:11px}
+}
+@media(max-width:420px){
+ html.phone body.inHQ #hqPanel{padding-top:max(5px,env(safe-area-inset-top))}
+ html.phone #menuScreen #modeSwitch button{font-size:clamp(13px,4.3vw,17px)}
+}
+
+
+.hqp {--pair-gap:clamp(6px,1.2vh,11px);width:min(100%,600px);margin:0 auto;display:grid;gap:var(--pair-gap);font:700 13px/1.35 var(--body,Arial);color:#e5f2ec;letter-spacing:normal;text-transform:none}
+.hqp .hqp-stats,.hqp .hqp-foot {display:flex;align-items:center;gap:clamp(7px,1.7vw,18px);min-width:0;line-height:1.3}
+.hqp .hqp-stats {font-variant-numeric:tabular-nums;white-space:nowrap;height:23px}
+.hqp .hqp-moves {margin-left:auto;color:#c0cfce}
+.hqp .hqp-score {color:#ffc56c;font:500 15px/1.2 var(--mono,monospace)}
+.hqp .hqp-meter {display:flex;gap:3px;width:22%;max-width:100px;min-width:0}
+.hqp .hqp-meter i {flex:1;height:5px;background:#52716e;border-radius:5px;transition:background .24s}
+.hqp .hqp-meter i.lit {background:#95edc9}
+.hqp .hqp-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:clamp(59px,min(14vh,21vw),104px);gap:var(--pair-gap)}
+.hqp .hqp-grid button.hqp-tile {display:block;position:relative;isolation:isolate;perspective:540px;background:transparent;border:0;border-radius:10px;box-shadow:none;touch-action:manipulation;cursor:pointer;min-width:0;min-height:0;line-height:1;padding:0;width:100%;height:100%;margin:0;opacity:1;filter:none;transition:transform .17s ease;color:inherit}
+.hqp .hqp-grid button.hqp-tile:disabled {cursor:default}
+.hqp .hqp-grid button.hqp-tile:enabled:active {transform:scale(.94)}
+.hqp button:focus-visible {outline:2px solid #ffbb59;outline-offset:2px}
+.hqp .hqp-turn,.hqp .hqp-back,.hqp .hqp-front {display:grid;place-items:center;position:absolute;inset:0;overflow:visible;border-radius:inherit}
+.hqp .hqp-turn {transform-style:preserve-3d;transition:transform .31s cubic-bezier(.2,.74,.4,1)}
+.hqp .hqp-back,.hqp .hqp-front {box-shadow:0 3px 4px #010d1252;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.hqp .hqp-back {background:radial-gradient(ellipse at 50% 40%,#326967,#1f4c4b 77%),#1e504f;border:1px solid #609791;transform:translateZ(.1px);transition:filter .18s,border-color .18s}
+.hqp .hqp-back::before {content:'';position:absolute;inset:5px;border-radius:6px;border:1px solid #a2e7ce3b;background:repeating-linear-gradient(120deg,transparent 0 5px,#7ef3cb0c 5px 6px)}
+.hqp .hqp-back svg,.hqp .hqp-front svg {display:block;position:absolute;max-height:none;max-width:none;width:72%;height:72%;pointer-events:none}
+.hqp .hqp-back svg {width:54%;height:54%;filter:drop-shadow(0 3px 2px #03231b55)}
+.hqp .hqp-front {transform:rotateY(180deg);border:2px solid #ffbc56;background:linear-gradient(145deg,#fff9ea,#ffebc1);transition:background-color .2s}
+.hqp .up .hqp-turn {transform:rotateY(180deg)}
+.hqp .hit .hqp-front {background:linear-gradient(140deg,#dbf8e3,#b1e3d1);border-color:#83d9b7}
+.hqp .hit .hqp-front::after {content:'✓';position:absolute;right:4px;top:4px;width:16px;height:16px;text-align:center;border-radius:50%;font:bold 12px/16px Arial;background:#177365;color:#e5fff3;animation:hqpCheck .3s .11s both}
+.hqp .miss .hqp-front {border-color:#ec966c}
+.hqp .hqp-foot {min-height:38px;color:#b9cece;justify-content:space-between}
+.hqp .hqp-foot span {text-align:left;overflow-wrap:anywhere}
+.hqp .hqp-foot bdi,.hqp .hqp-foot strong {color:#ffcb7a}
+.hqp .hqp-foot button.hqp-again {display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;color:#132528;background:#ffbf60;border:0;border-radius:7px;padding:0 16px;min-height:37px;white-space:nowrap;font:700 13px var(--body,Arial);letter-spacing:0;text-transform:none}
+.hqp .hqp-foot button.hqp-again[hidden] {display:none}
+.hqp.won .hqp-foot span {color:#9aebc5;font-size:15px}
+.hqp.won .hit .hqp-front svg {animation:hqpSpark .52s .18s both}
+@keyframes hqpCheck {0%{transform:scale(0)}70%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes hqpSpark {0%,100%{transform:scale(1)}40%{transform:scale(1.12) rotate(-8deg)}70%{transform:scale(1.05) rotate(3deg)}}
+@media(hover:hover){
+  .hqp .hqp-grid button.hqp-tile:enabled:hover .hqp-back {border-color:#8de1c4;filter:brightness(1.25)}
+  .hqp .hqp-foot button.hqp-again:hover {background:#ffcf87}
+}
+@media(max-width:390px),(max-height:500px){
+  .hqp {font-size:12px;--pair-gap:6px}
+  .hqp .hqp-meter {width:14%;gap:2px}
+  .hqp .hqp-score {font-size:13px}
+  .hqp .hit .hqp-front::after {width:12px;height:12px;font:700 10px/12px Arial;top:2px;right:2px}
+  .hqp .hqp-foot bdi {display:inline-block;max-width:8em;vertical-align:bottom;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .hqp {width:min(100%,108vh);--pair-gap:5px}
+  .hqp .hqp-grid {grid-auto-rows:clamp(42px,14.5vh,69px)}
+  .hqp .hqp-foot {min-height:32px}
+  .hqp .hqp-foot button.hqp-again {min-height:32px}
+  .hqp .hqp-stats {height:18px}
+}
+@media(prefers-reduced-motion:reduce){
+  .hqp *,.hqp *::after {animation:none!important;transition:none!important}
+}
+
+</style>
 </head>
 <body>
 <div id="app"></div><div id="grain"></div><div id="vig"></div><div id="hunterFrame"></div><div id="deathFlash"></div><div id="slowFlash"></div>
@@ -1842,7 +2053,7 @@ html.phone #menuScreen.bkOpen h1{font-size:clamp(50px,16vw,84px)}
  </div>
 </section>
 <div class="scrim show" id="menuScreen">
-<div class="eyebrow">Рейс 17 &nbsp; / &nbsp; Сборка 17.7</div>
+<div class="eyebrow">Рейс 17 &nbsp; / &nbsp; Сборка 18.0</div>
 <div class="soundMenu"><button type="button" class="settingsBtn" id="mainGuide">Как играть</button><button type="button" class="settingsBtn" id="mainPrefs"><svg width="18" height="16" viewBox="0 0 18 16" stroke="currentColor" stroke-width="1.6" fill="none"><path d="M0 4h4m4 0h10M0 12h10m4 0h4"/><circle cx="6" cy="4" r="2"/><circle cx="12" cy="12" r="2"/></svg>Настройки</button></div>
   <h1>ПОБЕГ</h1>
 <div id="modeSwitch" role="group" aria-label="Режим">
@@ -1892,7 +2103,7 @@ html.phone #menuScreen.bkOpen h1{font-size:clamp(50px,16vw,84px)}
   <button class="pbtn ghost danger" id="btnHostCancel">Отмена</button>
 </div>
 <div class="scrim" id="joinScreen">
-  <div class="eyebrow">вход по коду · сборка 17.7</div><h1 style="color:#5fb8c4">ВОЙТИ</h1>
+  <div class="eyebrow">вход по коду · сборка 18.0</div><h1 style="color:#5fb8c4">ВОЙТИ</h1>
   <div class="join-row"><input class="join-input" id="joinInput" maxlength="4" placeholder="0000" inputmode="numeric"><button class="pbtn" id="btnJoinGo" style="width:auto">→</button></div>
 <label class="partyRoute"><input type="checkbox" id="relayOnly">Сразу через резервный сервер</label>
 <div class="partyInfo">Автовход сравнит маршруты, если прямое соединение медленное.</div>
@@ -11599,7 +11810,7 @@ function genCode(){return String(Math.floor(1000+Math.random()*9000));}
 // The host owns the roster. A signaling offer, a failed ICE exchange and
 // a click are not players. Only a confirmed data channel occupies a seat.
 const partyRoom=(()=>{
- const by=id=>document.getElementById(id),build='17.7';
+ const by=id=>document.getElementById(id),build='18.0';
  const secure=location.protocol==='https:';
  const peerOptions={
    host:location.hostname,port:Number(location.port)||(secure?443:80),
@@ -12176,6 +12387,7 @@ function animate(){
     return;
   }
   if(frames3D.dirty||frames3D.map!==currentMapBuilt||frames3D.shadows!==video.shadows)prepareVideo();
+  if(hq.active&&state==='play'){hq.tick(dt,frameStart);measureFrame(frameStart);return}
   if(story.active&&state==='play'){story.tick(dt,frameStart);measureFrame(frameStart);return}
  if(state==='play'&&mode==='ai'&&prefs.open)return;
  if(state==='play'&&townLift.riding)townLift.tick(dt);
@@ -12308,7 +12520,7 @@ function updateProximity(){if(elById('door').classList.contains('show')&&!canExi
    if(isTouch)act.style.display=s?'flex':'none';return
  }else if(isTouch&&selectedMap==='town')act.style.display=myRole==='runner'?'flex':'none';
  if(myRole==='hunter'||spectating){if(act.dataset.mode!==(''))act.dataset.mode='';act.classList.remove('ready');if(act.textContent!==('—'))act.textContent='—';hint.classList.remove('on');nearItem=null;return;}nearItem=null;let best=INTERACT;items.forEach(it=>{if(it.taken||selectedMap==='town'&&(Math.abs(yOff-it.group.userData.floor)>1.92||!townTrace(player,it.group.position,yOff)))return;const d=Math.hypot(it.group.position.x-player.x,it.group.position.z-player.z);if(d<best){best=d;nearItem=it;}});let dDoor=999;exits.forEach(e=>dDoor=Math.min(dDoor,Math.hypot(e.x-player.x,e.z-player.z)));if(nearItem){if(act.textContent!==('взять'))act.textContent='взять';act.classList.add('ready');if(act.dataset.mode!==('grab'))act.dataset.mode='grab';if(hint.textContent!==((isTouch?'':bindLabel(binds.use)+' — ')+'взять часть кода'))hint.textContent=(isTouch?'':bindLabel(binds.use)+' — ')+'взять часть кода';hint.classList.add('on');}else if(dDoor<4.0&&!items.every(v=>v.taken)){if(act.textContent!==('—'))act.textContent='—';if(act.dataset.mode!==(''))act.dataset.mode='';act.classList.remove('ready');if(hint.textContent!==('Собери все четыре части кода'))hint.textContent='Собери все четыре части кода';hint.classList.add('on');}else if(dDoor<4.0){if(act.textContent!==('код'))act.textContent='код';act.classList.add('ready');if(act.dataset.mode!==('door'))act.dataset.mode='door';if(hint.textContent!==((isTouch?'':bindLabel(binds.use)+' — ')+'ввести код'))hint.textContent=(isTouch?'':bindLabel(binds.use)+' — ')+'ввести код';hint.classList.add('on');}else{if(act.textContent!==('—'))act.textContent='—';act.classList.remove('ready');if(act.dataset.mode!==(''))act.dataset.mode='';hint.classList.remove('on');}}
-function doAction(){if(story.active){story.action('use');return}
+function doAction(){if(hq.active)return hq.action();if(story.active){story.action('use');return}
  if(spy.active){spy.act('use');return}
  if(townLift.riding||townLift.use())return;
  if(myRole==='hunter'||spectating)return;const m=document.getElementById('act').dataset.mode;if(m==='grab'&&nearItem){const idx=nearItem.pos;nearItem.taken=true;scene.remove(nearItem.group);code[idx]=nearItem.digit;setSlot(idx,nearItem.digit,true);document.getElementById('listCount').textContent=items.filter(i=>i.taken).length;nearItem=null;playGrab();if(mode==='online'){if(myId==='H'){markItemTaken(idx);broadcast({t:'grab',i:idx});}else if(guestConn&&guestConn.open){try{guestConn.send({t:'grab',i:idx});}catch(x){}}}}else if(m==='door')openKeypad();}
@@ -12318,7 +12530,7 @@ function kpPress(n){if(!canExit(myId)||!elById('door').classList.contains('show'
 function endRound(result){townLift.cancel();if(state!=='play')return;state='over';hidePerspective();clearSpectator();endHunterCut();hide('door');document.getElementById('vig').style.background='radial-gradient(130% 100% at 50% 45%,transparent 60%,rgba(40,28,10,.45) 100%)';['bWarn','bVeryClose','bFrozen','bSlow','bCamp','bCloak','spectBanner','hunterFrame'].forEach(i=>document.getElementById(i).classList.remove('on','show'));_bWarnActive=false;_bVeryCloseActive=false;_bCloakActive=false;document.getElementById('actionHint').classList.remove('on');if(document.pointerLockElement)document.exitPointerLock();const eye=document.getElementById('overEye'),title=document.getElementById('overTitle'),text=document.getElementById('overText');const runnerWon=(result==='runner_wins');if(runnerWon){if(myRole==='runner'){eye.textContent='побег засчитан';title.textContent='КОМАНДА УШЛА';title.className='good';text.innerHTML=`Время: <b>${fmt(elapsed)}</b>. Код был <b>${secret.join('')}</b>.`;if(ending.start===null)playWin();}else{eye.textContent='бегуны ушли';title.textContent='УПУСТИЛ';title.className='bad';text.innerHTML=`Бегун добрался до выхода.<br>Код был <b>${secret.join('')}</b>.`;}}else{if(myRole==='hunter'){eye.textContent='зачистка';title.textContent='ВСЕХ ПОЙМАЛИ';title.className='good';text.innerHTML=`Время: <b>${fmt(elapsed)}</b>.`;if(ending.start===null)playWin();}else{eye.textContent='конец';title.textContent='ПОЙМАН';title.className='bad';text.innerHTML=`Охотники всех догнали. Код был <b>${secret.join('')}</b>.`;if(!spectating)startFinish();}}dispatchEpilogue(runnerWon);if(ending.start===null)show('over');}
 function showDisconnect(){story.close();townLift.cancel();spy.clear();state='over';clearSpectator();roomVoice.leave();clearFinish();elById('againBtn').disabled=false;hide('door');elById('dispatchEnd').hidden=true;document.getElementById('overEye').textContent='соединение потеряно';document.getElementById('overTitle').textContent='РАЗРЫВ';document.getElementById('overTitle').className='bad';document.getElementById('overText').innerHTML='Игрок отключился.';show('over');}
 function restart(){if(spy.active){spy.restart();return}if(mode==='online'&&myId!=='H'&&!guestConn?.open){backToMenu();return}if(mode==='ai'){secret=[rnd(0,9),rnd(0,9),rnd(0,9),rnd(0,9)];const spots=genItemSpots();const wspots=genWeaponSpots();beginRound({spots,wspots,starts:{ME:runnerSpawn(0),AI:hunterSpawn(0)}});aiStam=HSTAM_MAX;aiCanSprint=true;aiFrozen=0;aiSlowT=0;aiTarget.set(selectedMap==='town'?-6:0,0,-20);}else if(myId==='H'){if(hostConns.some(e=>e.role!==myRole))hostStart();else{hide('over');show('hostScreen');updateHostRoster()}}else{hide('over');show('teamScreen');document.getElementById('teamStatus').textContent='Ждём новый раунд от охотника…';}}
-function backToMenu(){story.close();partyRoom.stop();townLift.cancel();spy.clear();state='menu';clearSpectator();roomVoice.leave();clearFinish();scoreReset();if(peer){try{peer.destroy();}catch(e){}peer=null;}hostConns=[];guestConn=null;if(document.pointerLockElement)document.exitPointerLock();['hunterFrame','spectBanner'].forEach(i=>document.getElementById(i).classList.remove('show','on'));document.getElementById('roleBadge').style.display='none';document.getElementById('pingBadge').style.display='none';hideAllMenus();show('menuScreen');}
+function backToMenu(){hq.close();story.close();partyRoom.stop();townLift.cancel();spy.clear();state='menu';clearSpectator();roomVoice.leave();clearFinish();scoreReset();if(peer){try{peer.destroy();}catch(e){}peer=null;}hostConns=[];guestConn=null;if(document.pointerLockElement)document.exitPointerLock();['hunterFrame','spectBanner'].forEach(i=>document.getElementById(i).classList.remove('show','on'));document.getElementById('roleBadge').style.display='none';document.getElementById('pingBadge').style.display='none';hideAllMenus();show('menuScreen');}
 
 function collide(nx,nz,radius,feet,sliding){
   if(selectedMap==='town')return townCollide(nx,nz,radius,feet);
@@ -12339,6 +12551,7 @@ function drawRadar(){updateSweep();const cv=document.getElementById('rdCanvas'),
 /* УПРАВЛЕНИЕ */
 const joy={id:null,sx:0,sy:0,vec:{x:0,y:0}};const keys={w:false,a:false,s:false,d:false};
 function requestLock(){
+  if(hq.blocked)return;
   if(!spy.canMove()||isTouch||!renderer||!renderer.domElement.requestPointerLock)return;
   const hint=()=>{if(state==='play'&&!spectating&&!document.pointerLockElement)document.getElementById('lockHint').classList.add('on')};
   try{const request=renderer.domElement.requestPointerLock();if(request&&request.catch)request.catch(hint)}catch(e){hint()}
@@ -12347,7 +12560,12 @@ document.addEventListener('pointerlockerror',()=>{if(state==='play'&&!spectating
 if(!isTouch){
   document.addEventListener('pointerlockchange',()=>{document.getElementById('lockHint').classList.toggle('on',state==='play'&&!spectating&&renderer&&document.pointerLockElement!==renderer.domElement);});
   document.addEventListener('mousemove',e=>{if(spy.canMove()&&!townLift.riding&&renderer&&document.pointerLockElement===renderer.domElement){player.yaw-=e.movementX*0.0022*mouseScale;player.pitch=Math.max(-1.3,Math.min(1.3,player.pitch-e.movementY*0.0022*mouseScale));}});
-  addEventListener('mousedown',e=>{if(!spy.canMove()||townLift.riding||prefs.open||e.target.closest("#gamePrefs")||e.target.closest('.pbtn,.key,.scrim,.join-input'))return;if(state!=='play'||spectating)return;if(document.pointerLockElement===renderer.domElement){if(story.active&&story.role==='w'&&!casePrompt(story.data,'w'))story.action('shoot');else if(hasWeapon)fireWeapon();else doAction();}else requestLock();});
+  addEventListener('mousedown',e=>{if(hq.active){
+    if(!hq.blocked&&!prefs.open&&e.target===renderer.domElement){
+      if(document.pointerLockElement===renderer.domElement)hq.action();else requestLock();
+    }
+    return;
+  }if(!spy.canMove()||townLift.riding||prefs.open||e.target.closest("#gamePrefs")||e.target.closest('.pbtn,.key,.scrim,.join-input'))return;if(state!=='play'||spectating)return;if(document.pointerLockElement===renderer.domElement){if(story.active&&story.role==='w'&&!casePrompt(story.data,'w'))story.action('shoot');else if(hasWeapon)fireWeapon();else doAction();}else requestLock();});
 }
 function updateKeyVec(){if(spectating){joy.vec.x=0;joy.vec.y=0;return;}let x=0,y=0;if(keys.w)y-=1;if(keys.s)y+=1;if(keys.a)x-=1;if(keys.d)x+=1;const l=Math.hypot(x,y)||1;if(!x&&!y){joy.vec.x=0;joy.vec.y=0;}else{joy.vec.x=x/l;joy.vec.y=y/l;}}
 
@@ -12464,7 +12682,9 @@ function installPrefs(){
  },true);
  syncBinds();
 }
-function gameplayKeys(e,down){if(story.active&&story.key(e,down))return;if((!prefs.open&&spy.key(e,down))||townLift.riding)return;
+function gameplayKeys(e,down){
+ if(hq.blocked||hq.active&&['freeze','shoot','echo','cloak'].includes(actionFor(e)))return;
+ if(story.active&&story.key(e,down))return;if((!prefs.open&&spy.key(e,down))||townLift.riding)return;
  if(prefs.open||state!=='play'||spectating||ending.start!==null||e.metaKey||e.altKey)return;
  if(elById('door').classList.contains('show')){
    if(down&&!e.repeat){if(/^[0-9]$/.test(e.key))kpPress(+e.key);if(e.key==='Backspace')kpPress('del');}
@@ -12495,14 +12715,14 @@ const roomVoice=(()=>{
   panel.id='roomVoice';panel.hidden=true;
   panel.innerHTML=`
     <div class="voiceRow">
-      <button id="voiceMic" type="button" title="Голос слышат все в комнате" aria-keyshortcuts="V">
+      <button id="voiceMic" type="button" title="Включённый микрофон слышит вся комната, даже в другой вкладке" aria-keyshortcuts="V">
         <svg width="15" height="17" viewBox="0 0 18 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="6" y="1" width="6" height="11" rx="3"/><path d="M2 9a7 7 0 0 0 14 0M9 16v3m-3 0h6"/><path class="voiceSlash" d="M1 2l16 15"/></svg>
         <span id="voiceStatus" aria-live="polite"></span><kbd>V</kbd>
       </button>
       <button id="voiceStop" type="button" aria-label="Отключить микрофон полностью" title="Отключить микрофон полностью" hidden>×</button>
       <label>Голоса <input id="voiceVolume" type="range" min="0" max="100" value="85" aria-label="Громкость голосов"></label>
     </div>
-    <div class="voiceHelp"><span id="voiceRoute"></span><br>${isTouch?'Коснись микрофона, чтобы включить или выключить голос':'Нажми V для вкл/выкл или удерживай, чтобы говорить'}</div>
+    <div class="voiceHelp"><span id="voiceRoute"></span><br>${isTouch?'Коснись микрофона для вкл/выкл. Включённый микрофон может работать и в фоне.':'V — вкл/выкл, удержание — только пока говоришь. Включённый микрофон работает и в фоне.'}</div>
     <div id="voiceWho"></div><div id="voiceError" role="status"></div>
     <button id="voicePlay" type="button" hidden>Слышать игроков</button>`;
   document.body.appendChild(panel);
@@ -12555,17 +12775,21 @@ const roomVoice=(()=>{
   // Collapse simultaneous downlink talkers into one encrypted datagram per socket.
   // Keep each speaker's latest block when the main thread stalls during map load.
   const batches=new WeakMap();
+  // Background browsers throttle timers. Drain pending batches once and send
+  // future frames directly, including guests relayed through a hidden host.
+  function flushVoice(link,group){
+    if(!group||batches.get(link)!==group)return;
+    batches.delete(link);
+    const audio=Array.from(group.values());
+    dispatchFrame(link,audio.length===1?audio[0]:audio);
+  }
   function pushVoice(link,frame){
     if(!link?.open)return;
-    if(!link.viaRelay||hostLink||!link.netV){dispatchFrame(link,frame);return}
+    if(!link.viaRelay||hostLink||!link.netV||document.hidden){dispatchFrame(link,frame);return}
     let group=batches.get(link);
     if(!group){
       group=new Map();batches.set(link,group);
-      setTimeout(()=>{
-        batches.delete(link);
-        const audio=Array.from(group.values());
-        dispatchFrame(link,audio.length===1?audio[0]:audio);
-      },19);
+      setTimeout(()=>flushVoice(link,group),19);
     }
     group.set(frame.id,frame);
   }
@@ -12705,6 +12929,7 @@ const roomVoice=(()=>{
   // receive mono companded samples instead. Neither path records a file.
   function encodeBlock(cap,pcm){
     if(capture!==cap||!enabled||!local||!wireOn)return;
+    cap.lastBlock=performance.now(); // silent samples are still a healthy input
     let peak=0;
     for(let j=0;j<pcm.length;j++)peak=Math.max(peak,Math.abs(pcm[j]));
     if(peak>.003)cap.tail=10;
@@ -12750,7 +12975,7 @@ const roomVoice=(()=>{
     if(capture&&capture.canOpus===opus)return;
     stopCapture(false);
     const ac=ctx;
-    const cap=capture={input:local.source,time:0,parts:[],tail:1,opus,canOpus:opus};
+    const cap=capture={input:local.source,lastBlock:performance.now(),time:0,parts:[],tail:1,opus,canOpus:opus};
     try{
       if(!ac.audioWorklet)throw Error();
       if(!worklets.has(ac)){
@@ -12811,7 +13036,7 @@ const roomVoice=(()=>{
     label(byId('voiceStatus'),{off:'Микрофон',pending:'Доступ…',muted:'Без звука',live:'В эфире'}[state]);
     mic.setAttribute('aria-label',{off:'Включить микрофон для всей комнаты',pending:'Отменить запрос микрофона',muted:'Включить передачу голоса',live:'Заглушить микрофон'}[state]);
     stop.hidden=state==='off';play.hidden=!blocked&&(!ctx||ctx.state==='running');
-    label(byId('voiceError'),problem||(!wireOn&&hostLink||[...members.values()].some(m=>!m.voice)?'Для общего голоса всем нужна сборка 17.7':''));
+    label(byId('voiceError'),problem||(!wireOn&&hostLink||[...members.values()].some(m=>!m.voice)?'Для общего голоса всем нужна сборка 18.0':''));
     label(byId('voiceRoute'),wireOn?'Голос комнаты · '+(members.size+1)+' из 6':'Прямой голос');
     label(byId('voiceWho'),speakers.map(id=>{
       const p=[...members.values()].find(m=>m.id===id);
@@ -12834,7 +13059,18 @@ const roomVoice=(()=>{
       if(!ctx){
         const Context=window.AudioContext||window.webkitAudioContext;
         try{ctx=new Context({latencyHint:'interactive',sampleRate:48000})}catch{ctx=new Context()}
-        ctx.onstatechange=draw;
+        const ac=ctx;
+        let ran=ac.state==='running';
+        ac.onstatechange=()=>{
+          if(ac!==ctx)return;
+          draw();
+          if(ac.state==='running')ran=true;
+          else if(ran&&token&&(ac.state==='suspended'||ac.state==='interrupted')){
+            // Retry once per OS interruption. A blocked browser still has
+            // the explicit "Слышать игроков" button and gesture handlers.
+            ran=false;ac.resume().catch(()=>{});
+          }
+        };
       }
       if(ctx.state==='suspended'||ctx.state==='interrupted')ctx.resume().catch(()=>{});
       if(local)monitor(local);
@@ -12969,6 +13205,7 @@ const roomVoice=(()=>{
       if(!track||track.readyState==='ended'){release(stream);shutdown('Нет сигнала микрофона');return}
       local={stream,id:owner.selfVoiceId};
       track.onended=()=>{if(local?.stream===stream)shutdown('Микрофон отключён. Подключи заново.')};
+      track.onunmute=()=>{if(local?.stream===stream&&enabled)wakeVoice()};
       monitor(local);setLive(true);
     }catch(e){
       if(key!==request)return;
@@ -13063,8 +13300,30 @@ const roomVoice=(()=>{
     const was=pressed;pressed=null;
     if(was.wasLive||performance.now()-was.at>=230)stopTalking();
   },true);
-  addEventListener('blur',()=>{if(pressed){pressed=null;stopTalking()}});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&owner){pressed=null;stopTalking()}});
+  // V tap / mic click latches the mic. Only an unfinished key press
+  // needs a synthetic release when the page loses the matching keyup.
+  function releaseHeld(){
+    if(pressed){pressed=null;stopTalking()}
+  }
+  function wakeVoice(){
+    if(!owner||!token||!connected())return;
+    sound();
+    for(const r of incoming.values())if(r.audio?.paused&&!r.blocked)listen(r);
+    if(!enabled||silenced||!local||local.stream.getAudioTracks()[0]?.readyState!=='live')return;
+    // A frozen worklet can outlive the interruption. Rebuild its branch
+    // only when no audio blocks arrived, without requesting another mic.
+    if(capture?.node&&performance.now()-capture.lastBlock>900)stopCapture(false);
+    startCapture();
+  }
+  addEventListener('blur',releaseHeld);
+  addEventListener('focus',wakeVoice);
+  addEventListener('pageshow',wakeVoice);
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden){wakeVoice();return}
+    releaseHeld();
+    if(pending)shutdown(); // never start a newly granted mic in the background
+    for(const e of routes)flushVoice(e.conn,batches.get(e.conn));
+  });
   addEventListener('pagehide',leave);
   return {bind,host,guest,leave,status,packet,capability,silence};
 })();
@@ -13075,7 +13334,7 @@ installGraphics();
 ;(()=>{
   const fieldLocked=()=>!!renderer&&document.pointerLockElement===renderer.domElement;
   const playing=()=>state==='play'&&!spectating&&ending.start===null;
-  const inField=()=>playing()&&spy.canMove()&&!townLift.riding&&!elById('door').classList.contains('show');
+  const inField=()=>playing()&&!hq.blocked&&spy.canMove()&&!townLift.riding&&!elById('door').classList.contains('show');
   const focused=()=>!document.hidden&&document.hasFocus();
   let armed=false,pending=0,ignoreCancelUntil=0,openedByRelease=0,protectClickUntil=0;
   const disarm=()=>{
@@ -15234,7 +15493,7 @@ const phonePad=(()=>{
    }catch{toast('Полный экран недоступен')}
  });
  function usable(){
-  return state==='play'&&!spectating&&!prefs.open&&!townLift.riding&&spy.canMove()&&ending.start===null&&
+  return !hq.blocked&&state==='play'&&!spectating&&!prefs.open&&!townLift.riding&&spy.canMove()&&ending.start===null&&
    !by('door').classList.contains('show')&&!document.body.classList.contains('inBite');
  }
  function resetStick(){
@@ -15333,6 +15592,10 @@ const phonePad=(()=>{
    energy.style.background=!canSprint?'#ff805f':sprinting?'#ffc36d':'#7befdb';
    info('mute',escapeTrack.playing);
    info('slide',true,'Подкат',motion.rest>0?'…':'',motion.rest>0);
+   if(hq.active){
+     for(const k of ['fire','skill','echo','kill','sab'])info(k,false);
+     info('use',true,'Открыть');return;
+   }
    if(story.active){
      const glyph={skill:story.role==='h'?glyphs.cloak:'M19 4l-8 7H6a5 5 0 1 0 5 5l10-9z M6 14a2 2 0 1 0 .01 0M9 4l1 2M5 7 3 6M14 4l1-2',
        echo:'M10 3a7 7 0 1 0 .01 0 M15 15l6 6M6 10a4 4 0 0 1 4-4',
@@ -18392,6 +18655,1418 @@ const story=(()=>{
 ;addEventListener('load',()=>{
  if(new URLSearchParams(location.search).get('case')==='1'&&state==='menu')story.cmd('menu')
 },{once:true});
+// Local HQ profiles. Only the display name and public ID are visible in the
+// browser's account list. A backup contains neither the PIN nor a clear name.
+function hqVault(){
+  const prefix='escape.hq.v1.',limit=3*1024*1024;
+  const enc=new TextEncoder(),aad=enc.encode('escape-hq-profile/v1');
+  const idOK=s=>typeof s==='string'&&/^[a-f0-9]{12}$/.test(s);
+  const nameOK=s=>typeof s==='string'&&s.length<=16&&!!s.trim()&&!/[<>\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(s);
+  const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+  const invalid=()=>Error('Повреждённый или неподходящий файл профиля.');
+  const tooLarge=()=>Error('Копия профиля превышает 3 МБ.');
+  const inaccessible=()=>Error('Хранилище браузера недоступно. Разреши хранение данных для сайта.');
+  const conflict=()=>Object.assign(Error('Профиль изменился в другой вкладке. Сохрани копию и войди снова.'),{code:'STALE'});
+  const exists=()=>Object.assign(Error('Этот профиль уже есть на устройстве. Заменить его данными из копии?'),{code:'EXISTS'});
+  let current=null,tail=Promise.resolve();
+  function queue(job){
+    const result=tail.then(job);
+    tail=result.catch(()=>{}); // A failed write must not poison subsequent saves.
+    return result;
+  }
+  function checkPIN(pin){
+    if(typeof pin==='number'&&Number.isSafeInteger(pin))pin=String(pin);
+    if(typeof pin!=='string'||pin.trim().length<6||pin.length>256)throw Error('Введи PIN от 6 до 256 символов.');
+    if(!globalThis.crypto?.subtle)throw Error('Для профиля открой игру по HTTPS или на localhost.');
+    return pin;
+  }
+  function hex(bytes){return Array.from(bytes,v=>v.toString(16).padStart(2,'0')).join('')}
+  function random(n){return crypto.getRandomValues(new Uint8Array(n))}
+  function base64(bytes){
+    let s='';
+    for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));
+    return btoa(s);
+  }
+  function unpack(s,length){
+    if(typeof s!=='string'||s.length>limit||s.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(s))throw invalid();
+    let bytes;
+    try{bytes=Uint8Array.from(atob(s),ch=>ch.charCodeAt(0))}catch{throw invalid()}
+    if(length?bytes.length!==length:bytes.length<17)throw invalid();
+    return bytes;
+  }
+  async function identify(key){
+    const digest=await crypto.subtle.digest('SHA-256',enc.encode(key));
+    return hex(new Uint8Array(digest,0,6));
+  }
+  async function derive(pin,salt){
+    const raw=enc.encode(pin);
+    try{
+      const material=await crypto.subtle.importKey('raw',raw,'PBKDF2',false,['deriveKey']);
+      return await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:210000,hash:'SHA-256'},material,
+        {name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+    }finally{raw.fill(0)}
+  }
+  function parseJSON(text){
+    if(typeof text!=='string'||text.length>limit)throw invalid();
+    let data;
+    try{data=JSON.parse(text)}catch{throw invalid()}
+    const scan=(v,d)=>{
+      if(d>24)throw invalid();
+      if(!v||typeof v!=='object')return;
+      for(const k of Object.keys(v)){
+        if(k==='__proto__'||k==='prototype'||k==='constructor')throw invalid();
+        scan(v[k],d+1);
+      }
+    };
+    scan(data,0);return data;
+  }
+  function validate(p){
+    if(!record(p)||!idOK(p.id)||!nameOK(p.name)||typeof p.key!=='string'||!/^[0-9a-f]{64}$/.test(p.key)||
+       !Number.isSafeInteger(p.xp)||p.xp<0||!Number.isInteger(p.look)||p.look<0||p.look>4||
+       !record(p.awards)||(p.clock!==null&&!record(p.clock))||
+       !Array.isArray(p.friends)||p.friends.length>64||p.friends.some(f=>!record(f)||!idOK(f.id)||!nameOK(f.name)))throw invalid();
+    for(const tasks of [p.mine,p.board]){
+      if(!Array.isArray(tasks)||tasks.length>16000)throw invalid();
+      for(const t of tasks){
+        if(!record(t)||typeof t.id!=='string'||!/^[a-zA-Z0-9:_-]{1,128}$/.test(t.id)||
+           typeof t.done!=='boolean'||typeof t.title!=='string'||!t.title.trim()||t.title.length>512)throw invalid();
+        if(t.crew!==undefined&&(!Array.isArray(t.crew)||!t.crew.every(idOK)))throw invalid();
+      }
+    }
+  }
+  function read(id){
+    try{return localStorage.getItem(prefix+id)}catch{throw inaccessible()}
+  }
+  function list(){
+    const profiles=[];
+    try{
+      for(let i=0;i<localStorage.length;i++){
+        const k=localStorage.key(i);
+        if(!k||!k.startsWith(prefix))continue;
+        const id=k.slice(prefix.length);
+        if(!idOK(id))continue;
+        try{
+          const data=JSON.parse(localStorage.getItem(k));
+          if(data?.v===1&&nameOK(data.name))profiles.push({id,name:data.name});
+        }catch{}
+      }
+    }catch{}
+    return profiles;
+  }
+  async function encrypt(session){
+    let json;
+    try{json=JSON.stringify(session.p)}catch{throw invalid()}
+    const p=parseJSON(json);
+    validate(p);
+    if(p.id!==session.id||p.key!==session.secret)throw invalid();
+    const data=enc.encode(json);
+    if(data.length>limit*.75-512)throw tooLarge();
+    const iv=random(12);
+    try{
+      const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad},session.aes,data);
+      return {box:{v:1,salt:base64(session.salt),iv:base64(iv),cipher:base64(new Uint8Array(cipher))},name:p.name};
+    }finally{data.fill(0)}
+  }
+  async function decrypt(text,pin){
+    const box=parseJSON(text);
+    if(!record(box)||box.v!==1)throw invalid();
+    const salt=unpack(box.salt,16),iv=unpack(box.iv,12),cipher=unpack(box.cipher);
+    const aes=await derive(pin,salt);
+    let data;
+    try{
+      data=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:aad},aes,cipher));
+    }catch{throw Error('Неверный PIN или повреждённая копия профиля.')}
+    let p;
+    try{p=parseJSON(new TextDecoder('utf-8',{fatal:true}).decode(data))}catch{throw invalid()}
+    finally{data.fill(0)}
+    validate(p);
+    if(await identify(p.key)!==p.id)throw invalid();
+    return {p,id:p.id,secret:p.key,aes,salt};
+  }
+  async function store(session){
+    const {box,name}=await encrypt(session);
+    const serialized=JSON.stringify({...box,name});
+    if(serialized.length>limit)throw tooLarge();
+    if(read(session.id)!==session.before)throw conflict();
+    try{localStorage.setItem(prefix+session.id,serialized)}
+    catch{throw Error('Не удалось записать профиль. Скачай копию и освободи место в браузере.')}
+    session.before=serialized;
+  }
+  function create(name,pin){
+    return queue(async()=>{
+      pin=checkPIN(pin);
+      if(typeof name==='string')name=name.trim().replace(/ +/g,' ');
+      if(!nameOK(name))throw Error('Введи имя от 1 до 16 символов без угловых скобок.');
+      const key=hex(random(32)),id=await identify(key),salt=random(16);
+      const p={id,key,name,xp:0,look:0,mine:[],board:[],friends:[],awards:{},clock:null};
+      const session={p,id,secret:key,salt,aes:await derive(pin,salt),before:null};
+      await store(session);current=session;return p;
+    });
+  }
+  function open(id,pin){
+    return queue(async()=>{
+      pin=checkPIN(pin);
+      const before=idOK(id)&&read(id);
+      if(!before)throw Error('Профиль не найден в этом браузере.');
+      const session=await decrypt(before,pin);
+      if(session.id!==id)throw invalid();
+      session.before=before;current=session;return session.p;
+    });
+  }
+  function importFile(file,pin,overwrite=false){
+    return queue(async()=>{
+      pin=checkPIN(pin);
+      if(!file||typeof file.name!=='string'||!/[.]json$/i.test(file.name)||
+         (file.type&&!/^(?:application\/(?:json|octet-stream)|text\/(?:json|plain))(?:;.*)?$/i.test(file.type))||
+         !Number.isSafeInteger(file.size)||file.size<=0||typeof file.text!=='function')throw Error('Выбери JSON-копию профиля «Штаба».');
+      if(file.size>limit)throw tooLarge();
+      let text;
+      try{text=await file.text()}catch{throw Error('Не удалось прочитать файл профиля.')}
+      const session=await decrypt(text,pin);
+      session.before=read(session.id);
+      if(session.before!==null&&overwrite!==true)throw exists();
+      await store(session);current=session;return session.p;
+    });
+  }
+  function save(){return queue(async()=>{if(current)await store(current)})}
+  function backup(){
+    return queue(async()=>{
+      if(!current)throw Error('Сначала войди в профиль.');
+      const {box}=await encrypt(current);
+      const blob=new Blob([JSON.stringify(box)],{type:'application/json'});
+      const url=URL.createObjectURL(blob),a=document.createElement('a');
+      a.download='Escape-HQ-'+current.id+'.json';a.href=url;
+      try{document.body.appendChild(a);a.click()}
+      finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+    });
+  }
+  function close(){return queue(()=>{current=null})}
+  return {list,open,create,importFile,save,backup,close};
+}
+
+// A browser may remember a local handle per profile. Neither the handle nor
+// the original note (including links, comments and subtasks) goes to peers.
+function hqMarkdown(profileId){
+  const key=String(profileId??'');
+  let active=null,epoch=0,writing=false;
+  async function remember(op,handle){
+    if(!key||!globalThis.indexedDB)return null;
+    let db;
+    try{
+      db=await new Promise((resolve,reject)=>{
+        const req=indexedDB.open('escape-hq-files',1);
+        req.onupgradeneeded=()=>req.result.createObjectStore('notes');
+        req.onsuccess=()=>resolve(req.result);
+        req.onerror=req.onblocked=()=>reject();
+      });
+      return await new Promise((resolve,reject)=>{
+        const tx=db.transaction('notes',op==='get'?'readonly':'readwrite');
+        const store=tx.objectStore('notes');
+        const req=op==='put'?store.put(handle,key):op==='delete'?store.delete(key):store.get(key);
+        tx.oncomplete=()=>resolve(req.result);
+        tx.onabort=tx.onerror=()=>reject();
+      });
+    }catch{return null}finally{db?.close()}
+  }
+  function titleOf(raw){
+    return raw.slice(0,4096)
+      .replace(/<!--.*?(?:-->|$)/g,'').replace(/!?\[\[([^\[\]]+)\]\]/g,(_,v)=>v.split('|').pop())
+      .replace(/!?\[([^\[\]]+)\]\((?:[^()]|\([^()]*\))*\)/g,'$1')
+      .replace(/<[^<>]*>/g,'').replace(/\*\*|__|~~|\x60/g,'')
+      .replace(/(^|\s)([*_])([^*_]+)\2(?=\s|$)/g,'$1$3')
+      .replace(/\s+\^[\w-]+\s*$/,'').replace(/\s+/g,' ').trim().slice(0,160);
+  }
+  async function decode(file){
+    if(!file||!/[.](md|markdown)$/i.test(file.name))throw Error('Выбери заметку .md из папки «Проекты».');
+    if(file.size>8*1024*1024)throw Error('Выбери отдельную заметку с задачами до 8 МБ.');
+    let bytes;
+    try{bytes=await file.arrayBuffer()}catch{throw Error('Файл изменился или недоступен. Выбери его ещё раз.')}
+    let text;
+    try{text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes)}
+    catch{throw Error('Нужна заметка Markdown в кодировке UTF-8.')}
+    if(text.includes('\0'))throw Error('Нужен текстовый файл Markdown.');
+    return text;
+  }
+  async function parse(name,text){
+    if(!globalThis.crypto?.subtle)throw Error('Для импорта открой игру по HTTPS или на localhost.');
+    const parts=text.split(/(\r\n|\n|\r)/),entries=[],groups=new Map(),encoder=new TextEncoder();
+    let front=false,fence='',comment=false;
+    for(let i=0;i<parts.length;i+=2){
+      const bom=i===0&&parts[i].startsWith('\ufeff')?1:0;
+      const line=parts[i].slice(bom);
+      if(i===0&&/^---\s*$/.test(line)){front=true;continue}
+      if(front){if(/^(---|\.\.\.)\s*$/.test(line))front=false;continue}
+      if(fence){
+        const trimmed=line.trim();
+        if(trimmed.startsWith(fence)&&[...trimmed].every(ch=>ch===fence[0]))fence='';
+        continue;
+      }
+      if(comment){if(line.includes('-->'))comment=false;continue}
+      const block=/^ {0,3}(\x60{3,}|~{3,})/.exec(line);
+      if(block){fence=block[1];continue}
+      comment=line.lastIndexOf('<!--')>line.lastIndexOf('-->');
+      const m=/^( {0,3}(?:[-*+]|\d+[.)])[ \t]+\[)([xX ])\][ \t]+(.*)$/.exec(line);
+      if(!m)continue;
+      const raw=m[3].trim(),title=titleOf(raw);
+      if(!title)continue;
+      const group=groups.get(raw)||[];
+      const item={title,raw,done:m[2]!==' ',line:i,mark:bom+m[1].length,ordinal:group.length};
+      group.push(item);groups.set(raw,group);entries.push(item);
+      if(entries.length>5000)throw Error('Выбери заметку, где не более 5000 задач.');
+    }
+    // Stable across reordering and checkbox changes, even for repeated labels.
+    await Promise.all(entries.map(async row=>{
+      const seed=encoder.encode(JSON.stringify([name,row.raw,row.ordinal]));
+      const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',seed));
+      row.id=Array.from(digest.subarray(0,20),v=>v.toString(16).padStart(2,'0')).join('');
+    }));
+    return {name,parts,entries,groups};
+  }
+  function expose(note){
+    return {name:note.name,rows:note.entries.map(({id,title,done})=>({id,title,done}))};
+  }
+  function fallback(){
+    return new Promise(resolve=>{
+      const input=document.createElement('input');
+      input.type='file';input.accept='.md,.markdown,text/markdown';input.hidden=true;
+      function finish(file){input.remove();resolve(file||null)}
+      input.onchange=()=>finish(input.files?.[0]);
+      input.oncancel=()=>finish(null);
+      document.body.appendChild(input);input.click();
+    });
+  }
+  function idle(){
+    if(writing)throw Error('Дождись записи отметок в заметку.');
+  }
+  async function readFile(handle,mode='read',silent=false){
+    try{
+      const opts={mode};
+      if(handle.queryPermission&&await handle.queryPermission(opts)!=='granted'){
+        if(silent)return null;
+        if(!handle.requestPermission||await handle.requestPermission(opts)!=='granted')
+          throw Error('denied');
+      }
+      return await handle.getFile();
+    }catch{
+      if(silent)return null;
+      throw Error(mode==='readwrite'?'Нет доступа для записи. Скачай копию заметки.':'Нет доступа к заметке. Выбери её снова.');
+    }
+  }
+  async function load(handle,file,tag){
+    const note=await parse(file.name,await decode(file));
+    if(tag!==epoch)return null;
+    active={handle,file,note};
+    return expose(note);
+  }
+  async function pick(){
+    idle();
+    const tag=++epoch;
+    let handle=null;
+    if(typeof globalThis.showOpenFilePicker==='function'){
+      try{
+        [handle]=await globalThis.showOpenFilePicker({multiple:false,types:[
+          {description:'Задачи Markdown',accept:{'text/markdown':['.md','.markdown']}}
+        ]});
+      }catch(err){
+        if(err.name==='AbortError')return null;
+        if(!['SecurityError','TypeError','NotAllowedError'].includes(err.name))throw Error('Не удалось открыть заметку.');
+      }
+    }
+    const file=handle?await readFile(handle):await fallback();
+    if(!file||tag!==epoch)return null;
+    const out=await load(handle,file,tag);
+    if(out)await remember(handle?'put':'delete',handle);
+    return tag===epoch?out:null;
+  }
+  async function restore(){
+    idle();
+    if(active)return expose(active.note);
+    const tag=++epoch,handle=await remember('get');
+    if(!handle||tag!==epoch)return null;
+    const file=await readFile(handle,'read',true);
+    return file?load(handle,file,tag):null;
+  }
+  async function refresh(){
+    idle();
+    if(!active)return null;
+    const {handle}=active,tag=++epoch;
+    if(!handle)return pick();
+    return load(handle,await readFile(handle),tag);
+  }
+  async function forget(){
+    idle();++epoch;active=null;await remember('delete');
+  }
+  function info(){
+    return {name:active?.note.name||'',writable:typeof active?.handle?.createWritable==='function'};
+  }
+  async function patch(snapshot,tasks,mode){
+    const {handle,note}=snapshot;
+    const file=handle?await readFile(handle,mode):snapshot.file;
+    const source=await decode(file),fresh=await parse(file.name,source);
+    const then=new Map(note.entries.map(r=>[r.id,r])),now=new Map(fresh.entries.map(r=>[r.id,r]));
+    const selected=new Set(tasks.filter(t=>t?.done===true).map(t=>t.id));
+    const edited=note.parts.join('')!==source,baseline=note.parts.slice();
+    const mark=(parts,r)=>{
+      const line=parts[r.line];
+      parts[r.line]=line.slice(0,r.mark)+'x'+line.slice(r.mark+1);
+    };
+    let changed=0,skipped=0;
+    for(const id of selected){
+      const a=then.get(id),b=now.get(id);
+      if(!a||!b){skipped++;continue}
+      if(b.done)continue;
+      const prev=note.groups.get(a.raw),curr=fresh.groups.get(b.raw);
+      // An identical label under another heading may have swapped places.
+      // Only map duplicates by occurrence against the exact imported revision.
+      if(a.done||prev.length!==curr.length||(prev.length>1&&edited)){skipped++;continue}
+      mark(fresh.parts,b);mark(baseline,a);
+      changed++;
+    }
+    return {changed,skipped,source,result:fresh.parts.join(''),baseline};
+  }
+  async function write(tasks){
+    idle();
+    if(!info().writable)throw Error('Прямая запись недоступна. Скачай копию заметки.');
+    const snapshot=active,tag=++epoch;
+    writing=true;
+    let writer;
+    try{
+      const {changed,skipped,source,result,baseline}=await patch(snapshot,tasks,'readwrite');
+      if(!changed)return {changed,skipped};
+      const {handle}=snapshot;
+      // Check the original again after opening the temporary file and before
+      // publishing it. A concurrent edit by Obsidian must not be overwritten.
+      writer=await handle.createWritable({mode:'exclusive'});
+      const unchanged=async()=>tag===epoch&&await decode(await handle.getFile())===source;
+      if(await unchanged()){
+        await writer.write(result);
+        if(await unchanged()){
+          await writer.close();writer=null;
+          // Don't implicitly accept an external reordering of duplicate rows.
+          // Only refresh() can replace their imported baseline.
+          active.note=await parse(snapshot.note.name,baseline.join(''));
+          return {changed,skipped};
+        }
+      }
+      return {changed:0,skipped:skipped+changed};
+    }catch{
+      throw Error('Отметки не записаны. Проверь доступ к файлу или скачай копию.');
+    }finally{
+      if(writer)try{await writer.abort()}catch{}
+      writing=false;
+    }
+  }
+  async function download(tasks){
+    idle();
+    if(!active)return null;
+    const snapshot=active,tag=epoch;
+    const {changed,skipped,result}=await patch(snapshot,tasks,'read');
+    if(tag!==epoch)return null;
+    const url=URL.createObjectURL(new Blob([result],{type:'text/markdown;charset=utf-8'}));
+    const a=document.createElement('a');
+    a.href=url;a.download=snapshot.note.name.replace(/\.(md|markdown)$/i,' — Штаб.md');
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    return {changed,skipped};
+  }
+  return {pick,refresh,restore,forget,info,write,download};
+}
+
+// Headquarters is an overlay in the eastern townhouse lounge. All furniture
+// and its collision boxes belong to the mode, never to the cached townhouse.
+function hqFurnish(root){
+ const T=THREE,{group,box,rod,oval,cyl,bevel,shade,mesh,canvas,batch,paint,rubber,PI}=Art;
+ const rig=group(root),walls=[],spots=[],owned=[];
+ const white=0xffffff,ink=0x182833,dark=0x0b131a,brass=0xc69250,cream=0xf6ead1,
+       cedar=0xaf6840,walnut=0x643c2d,teal=0x186260,mint=0x98efcc,amber=0xffb14f;
+ rig.name='Штаб · студия и клуб';
+ const wall=(x,z,hw,hd,height)=>walls.push({x,z,hw,hd,height,level:0,hq:true});
+ const own=a=>(owned.push(a),a);
+ const rb=(g,x,y,z,w,h,d,r,c,mat=paint)=>bevel(g,x,y,z,w,h,d,r,c,mat);
+ const lit=(g,x,y,z,w,h,d,c)=>box(g,x,y,z,w,h,d,c,0,0,0,shade);
+ const texMat=map=>own(new T.MeshBasicMaterial({map:own(map),vertexColors:true,toneMapped:false}));
+ const shadeMat=own(new T.MeshBasicMaterial({map:Art.glowTex,vertexColors:true,transparent:true,opacity:.65,depthWrite:false}));
+ const plane=own(new T.PlaneGeometry());
+ const shadow=(g,x,z,w,d,y=.019)=>mesh(g,plane,x,y,z,w,d,1,0x160e07,-PI/2,0,0,shadeMat);
+ const glint=own(new T.MeshBasicMaterial({map:Art.glowTex,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.46,vertexColors:true}));
+ const shine=(g,x,y,z,w,h,c)=>mesh(g,plane,x,y,z,w,h,1,c,0,0,0,glint);
+
+ function tools(c){
+   const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+   const dot=(x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,2*PI);c.fill()};
+   const text=(s,x,y,px,col,align='left',face='Arial',weight=700)=>{
+     c.textAlign=align;c.textBaseline='middle';c.font=weight+' '+px+'px '+face;
+     c.fillStyle=col;c.fillText(s,x,y);
+   };
+   const poly=(coords,col)=>{
+     c.beginPath();for(let i=0;i<coords.length;i+=2)c.lineTo(coords[i],coords[i+1]);
+     c.closePath();c.fillStyle=col;c.fill();
+   };
+   function jet(x,y,size,angle,col){
+     c.save();c.translate(x,y);c.rotate(angle);c.scale(size,size);
+     poly([-44,3,-31,0,-30,-13,-25,-13,-20,-3,-5,-5,9,-41,16,-41,9,-5,29,-5,44,0,29,5,9,5,16,41,9,41,-5,5,-20,3,-25,13,-30,13,-31,0],col);
+     c.restore();
+   }
+   return {rect,dot,text,poly,jet};
+ }
+ // The wall screen is a live overview. It intentionally displays only counts.
+ const board=group(rig,10.03,0,.245);
+ const paper='#fff4dc',aqua='#81e3c7',gold='#ffbc65';
+ function drawCounts(c,queued,active,done){
+   const {rect,dot,text,jet}=tools(c);
+   const wash=c.createLinearGradient(0,0,1024,620);
+   wash.addColorStop(0,'#132832');wash.addColorStop(1,'#0b1b23');
+   rect(0,0,1024,620,wash);
+   c.save();c.beginPath();c.rect(0,0,1024,240);c.clip();
+   for(let j=0;j<7;j++){
+     c.beginPath();c.arc(957,249,78+j*32,0,PI*2);c.lineWidth=2;c.strokeStyle='#21434c';c.stroke();
+   }
+   c.restore();jet(916,121,1.22,-.47,gold);
+   rect(49,53,15,35,gold);text('ШТАБ    /    РЕЙС  17',84,72,30,gold);
+   text('Задачи команды',44,163,76,paper);
+   rect(51,242,920,2,'#516864');
+   const values=[queued,active,done],captions=['В ОЧЕРЕДИ','В РАБОТЕ','ГОТОВО'];
+   let total=queued+active+done;
+   for(let i=0;i<3;i++){
+     const x=54+i*314,col=[paper,gold,aqua][i];
+     if(i)rect(x-23,278,2,177,'#34474d');
+     dot(x+8,300,8,col);text(captions[i],x+32,301,29,col);
+     text(String(Math.min(values[i],999)).padStart(2,'0'),x,406,113,paper,'left','monospace');
+   }
+   const r=total?done/total:0;
+   rect(51,513,795,15,'#2b444c');rect(51,513,795*r,15,aqua);
+   text(Math.round(r*100)+'%',970,520,35,aqua,'right','monospace');
+   for(let i=0;i<22;i++)rect(51+36.15*i,510,2,23,'#0f212b');
+   text('НАША СМЕНА',50,574,21,'#9dbab9');
+   text('17   /   B',970,574,21,'#9dbab9','right','monospace');
+ }
+ const display=canvas(1024,620,c=>drawCounts(c,0,0,0));
+ const boardMat=texMat(display);
+ let previous='0/0/0';
+ function update({open=0,active=0,done=0}={}){
+   const key=[open,active,done].join('/');
+   if(key===previous)return;
+   previous=key;
+   drawCounts(display.image.getContext('2d'),open,active,done);display.needsUpdate=true;
+ }
+ // Slatted oak panelling, brass reveal, picture light, and low credenza.
+ box(board,0,1.647,-.055,2.42,3.294,.061,walnut);
+ for(let i=-13;i<=13;i++)box(board,i*.089,1.65,-.01,.066,3.29,.062,[0xc28858,0xb3764b,0xc58f5c,0xab7044][(i+14)%4]);
+ rb(board,0,1.858,.059,2.32,1.47,.112,.039,brass);
+ rb(board,0,1.858,.093,2.30,1.45,.111,.035,dark);
+ mesh(board,plane,0,1.858,.151,2.224,1.347,1,white,0,0,0,boardMat);
+ for(const s of [-1,1])rod(board,[s*.725,2.926,.005],[s*.725,2.926,.296],.024,brass);
+ rb(board,0,2.926,.302,1.72,.081,.108,.029,ink);
+ lit(board,0,2.886,.303,1.65,.016,.086,0xffdea9);shine(board,0,2.883,.368,2.6,.44,0xfab36c);
+ box(board,0,.419,.172,2.292,.492,.383,walnut);
+ for(let j=-1;j<=1;j++){
+   box(board,j*.758,.422,.373,.748,.466,.039,cedar);
+   rb(board,j*.758,.566,.408,.16,.019,.035,.008,brass);
+ }
+ for(const x of [-1,1])for(const z of [.062,.322])cyl(board,x,.09,z,.043,.033,.18,ink);
+ rb(board,0,.694,.196,2.36,.071,.467,.018,0xe0c197);
+ shadow(board,0,.234,4.43,1.42);wall(10.03,.467,1.18,.225,2.94);
+ for(let j=0;j<3;j++){
+   const a=group(board,-.756,.764+.065*j,.22,(j-1)*.137);
+   box(a,0,0,0,.41,.062,.273,[teal,cream,0xbd5b3d][j]);
+   box(a,0,0,.009,.4,.046,.263,0xeadabe);
+ }
+ function flora(g,x,y,z,s){
+   const p=group(g,x,y,z);p.scale.setScalar(s);
+   cyl(p,0,.119,0,.163,.125,.235,cream,20);cyl(p,0,.234,0,.166,.166,.034,0xd9aa73,20);
+   cyl(p,0,.254,0,.15,.15,.008,walnut,18);
+   for(let i=0;i<12;i++){
+     const b=group(p,0,0,0,i*2.399),h=.433+.15*Math.sin(i*.81);
+     rod(b,[0,.255,0],[.12,h,0],.006,0x345739);
+     oval(b,.152,h+.04,0,.053,.142,.019,[0x417c50,0x79a263,0x316743][i%3],-.75+i*.025,.45);
+   }
+   shadow(p,0,0,.72,.69,.003);
+ }
+ flora(board,.836,.731,.186,.84);
+ spots.push({id:'board',kind:'board',label:'Задачи команды',x:10.03,z:.53,y:0,aimY:1.86,approach:{x:10.03,z:2.36,yaw:0}});
+ // One atlas for all static monitor and game artwork.
+ const atlasMat=texMat(canvas(1024,1024,c=>{
+   const {rect,dot,text,poly,jet}=tools(c);
+   for(let i=0;i<2;i++){
+     c.save();c.translate(i*512,0);c.beginPath();c.rect(0,0,512,320);c.clip();
+     const p=i?['#202e57','#ac8a9d','#ffe4bc','#795b77','#513b69','#2c2847']:['#125d65','#ffb878','#fff3c2','#b65a42','#684051','#16444c'];
+     const sun=c.createLinearGradient(0,0,0,221);sun.addColorStop(0,p[0]);sun.addColorStop(1,p[1]);
+     rect(0,0,512,320,sun);dot(362,156,66,p[2]);
+     for(let k=0;k<3;k++){
+       const slope=[-2,332];
+       for(let x=-5;x<522;x+=12)slope.push(x,159+38*k+19*Math.cos(x*.027+i+k*3)+26*Math.sin(x*.01+k*3)+5*Math.cos(x*.113));
+       slope.push(523,332);poly(slope,p[k+3]);
+     }
+     jet(242,85,.52,-.42,paper);
+     text('0'+(i+1),34,71,80,paper,'left','monospace');
+     text('СТУДИЯ   /   17',38,272,25,paper);dot(464,271,8,aqua);
+     c.restore();
+   }
+   rect(0,320,1024,704,'#15182a');
+   for(let i=0;i<10;i++)rect(20+i*99,351,54,7,[aqua,gold][i%2]);
+   text('П А Р Ы',512,447,162,gold,'center');
+   for(let i=0;i<10;i++)rect(20+i*99,533,54,7,[gold,aqua][i%2]);
+   rect(0,565,600,459,'#162634');
+   for(let j=0;j<2;j++)for(let i=0;i<4;i++){
+     const x=42+i*133,y=606+j*169,pick=i===2-j;
+     rect(x,y,112,146,pick?aqua:'#38566a');
+     if(pick)jet(x+56,y+73,.91,-.67,'#10494a');
+     else{
+       rect(x+6,y+6,100,134,'#1e3345');
+       text('?',x+56,y+76,68,gold,'center');
+     }
+   }
+   for(let i=0;i<7;i++)rect(49+i*76,962,49,12,i<2?aqua:'#395569');
+ }));
+ function decal(g,x,y,z,w,h,uv,pitch=0){
+   const geo=own(new T.PlaneGeometry()),[u,v,a,b]=uv,coords=geo.attributes.uv;
+   for(let j=0;j<4;j++)coords.setXY(j,(u+a*coords.getX(j))/1024,1-(v+b*(1-coords.getY(j)))/1024);
+   mesh(g,geo,x,y,z,w,h,1,white,pitch,0,0,atlasMat);
+ }
+ const deskZ=.694;
+ for(let i=0;i<2;i++){
+   const X=11.965+1.36*i,a=group(rig,X,0,deskZ),flip=i?1:-1;
+   wall(X,deskZ,.67,.407,1.71);
+   shadow(a,0,.13,2.48,2.14);
+   for(const s of [-1,1]){
+     for(const z of [-.319,.309])box(a,s*.59,.467,z,.055,.925,.054,ink);
+     box(a,s*.59,.036,0,.067,.058,.737,ink);
+   }
+   box(a,0,.818,-.319,1.213,.131,.05,teal);
+   rb(a,0,.929,0,1.344,.078,.81,.022,0xc79565);
+   box(a,0,.917,.405,1.317,.017,.01,walnut);
+   rb(a,0,.979,.105,.902,.014,.47,.006,0x304046,rubber);
+   rb(a,0,.998,-.145,.3,.036,.195,.015,ink);
+   box(a,0,1.175,-.198,.056,.347,.038,ink);
+   rb(a,0,1.382,-.153,.924,.593,.074,.024,ink);
+   decal(a,0,1.384,-.113,.886,.554,[512*i+3,2,506,314]);
+   lit(a,.391,1.10,-.113,.026,.007,.005,mint);
+   rb(a,-.07,1.004,.19,.477,.036,.165,.016,dark,rubber);
+   for(let k=0;k<5;k++)for(let j=0;j<15;j++){
+     if(k===4&&j>3&&j<10)continue;
+     const space=k===4&&j===3;
+     box(a,-.28+.03*j+(space?.09:0),1.029,.132+k*.029,space?.202:.025,.013,.022,
+       j===14?amber:(j===0||k===4?0x8ca29d:0xf6e9d6));
+   }
+   rb(a,.324,1.018,.172,.084,.053,.125,.026,cream);
+   box(a,.324,1.044,.146,.013,.008,.034,walnut);
+   const lamp=group(a,flip*.539,.971,-.304);
+   cyl(lamp,0,.021,0,.109,.12,.041,ink,18);
+   rod(lamp,[0,.02,0],[0,.797,0],.014,brass,9);
+   rod(lamp,[0,.796,0],[-flip*.15,.796,.246],.016,brass,8);
+   cyl(lamp,-flip*.15,.754,.246,.077,.108,.115,i?teal:0xce7338,18);
+   cyl(lamp,-flip*.15,.694,.246,.097,.097,.012,0xffdfaa,18,0,0,shade);
+   shine(lamp,-flip*.15,.69,.364,.69,.75,0xffb36b);
+   cyl(a,-flip*.526,1.051,.146,.076,.057,.162,i?cream:teal,20);
+   cyl(a,-flip*.526,1.135,.146,.068,.068,.006,walnut,20);
+   // Padded swivel chair and castors.
+   const chair=group(a,0,0,.754);
+   wall(X,deskZ+.813,.315,.347,1.18);
+   shadow(chair,0,0,1.58,1.44);
+   for(let j=0;j<5;j++){
+     const spoke=group(chair,0,0,0,j*PI*.4);
+     rod(spoke,[0,.156,0],[0,.091,.282],.028,ink);
+     cyl(spoke,0,.057,.282,.05,.05,.047,dark,12,PI*.5);
+   }
+   cyl(chair,0,.287,0,.052,.06,.426,ink);
+   rb(chair,0,.489,0,.553,.103,.507,.049,ink);
+   rb(chair,0,.565,0,.57,.118,.543,.052,i?0xba6745:teal,rubber);
+   rb(chair,0,.905,.265,.553,.594,.094,.045,ink);
+   rb(chair,0,.901,.218,.513,.545,.078,.04,i?0xba6745:teal,rubber);
+   for(const s of [-1,1]){
+     rod(chair,[s*.257,.499,-.032],[s*.306,.77,0],.024,ink);
+     rb(chair,s*.304,.771,0,.069,.044,.309,.02,ink);
+   }
+   spots.push({id:'desk'+(i+1),kind:'desk',label:'Рабочее место 0'+(i+1),x:X,z:1.45,y:0,aimY:1.38,
+      approach:{x:X,z:2.62,yaw:0},seat:{x:X,z:1.432,yaw:0}});
+ }
+ // Brass-trimmed two-colour arcade cabinet at the entrance to the lounge.
+ const machine=group(rig,6.744,0,2.5,PI*.5);
+ wall(6.755,2.5,.481,.492,2.37);
+ shadow(machine,0,0,2.21,2.18);
+ rb(machine,0,.107,0,.93,.192,.87,.046,dark);
+ rb(machine,0,.658,-.039,.916,1.079,.778,.066,teal);
+ box(machine,0,1.643,-.22,.891,1.262,.46,ink);
+ for(const s of [-1,1]){
+   rb(machine,s*.445,1.2,-.159,.066,2.18,.611,.033,0xd77a35);
+   rb(machine,s*.446,.682,.111,.067,1.151,.564,.033,0xe6a457);
+   box(machine,s*.446,1.682,.138,.05,.807,.035,brass);
+   for(let j=0;j<4;j++)box(machine,s*.481,.734+j*.084,-.07,.008,.036,.676,cream,.18);
+ }
+ rb(machine,0,1.131,.234,.948,.16,.512,.041,ink);
+ lit(machine,0,1.134,.489,.896,.022,.009,amber);
+ for(const s of [-1,1]){
+   cyl(machine,s*.363,1.23,.322,.055,.057,.035,brass);
+   rod(machine,[s*.363,1.238,.322],[s*.349,1.365,.311],.017,ink);
+   oval(machine,s*.349,1.374,.311,.049,.049,.049,s<0?0xd54635:mint);
+   for(let k=0;k<2;k++)cyl(machine,s*(.193-.09*k),1.228,.299+k*.044,.039,.041,.04,k?amber:0x46d2ac,16);
+ }
+ rb(machine,0,1.666,.043,.823,.742,.20,.055,dark);
+ decal(machine,0,1.667,.147,.759,.592,[3,570,591,448]);
+ rb(machine,0,2.221,-.025,.975,.334,.842,.03,ink);
+ decal(machine,0,2.217,.4,.912,.251,[4,323,1016,235]);
+ lit(machine,0,2.377,.398,.91,.017,.014,mint);
+ for(let j=-2;j<=2;j++)box(machine,j*.117,.338,.351,.085,.018,.017,ink);
+ rb(machine,0,.812,.352,.419,.281,.04,.019,ink);
+ for(const s of [-1,1]){
+   box(machine,s*.094,.812,.376,.104,.161,.013,brass);
+   lit(machine,s*.094,.813,.388,.023,.096,.01,0xff754d);
+ }
+ spots.push({id:'game',kind:'game',label:'Автомат «Пары»',x:7.23,z:2.5,y:0,aimY:1.71,approach:{x:8.59,z:2.5,yaw:PI*.5}});
+ const spawns=[[10.03,3.79],[9,3.69],[11.07,3.69],[12.18,3.78],[8,3.78],[13.36,3.78]].map(([x,z])=>({x,z,yaw:Math.atan2(x-10.03,z-.53)}));
+ batch(rig,false);
+ function dispose(){
+   root.remove(rig);
+   for(const m of rig.children)m.geometry.dispose();
+   for(const asset of owned)asset.dispose();
+ }
+ return {spots,walls,spawns,dispose,update};
+}
+
+// Shared cabinet "Пары". Only the room host deals cards and accepts picks.
+// Names and all times are supplied by the host. No player clocks are compared.
+function hqDeal(prev, action, name, now=Date.now()){
+  if(!action || (action.type!=='new' && action.type!=='pick')) return prev;
+  if(action.round!=null && action.round!==(prev?.round||0)) return prev;
+  const fresh=action.type==='new', i=action.index;
+  if(fresh ? prev&&!prev.done : prev?.done||!Number.isInteger(i)||i<0||i>11) return prev;
+  let s=prev;
+  if(!s||fresh){
+    const round=(prev?.round||0)+1;
+    // Seed the shuffle from the round and creation time to allow replay in tests.
+    let seed=(now ^ Math.imul(round,0x9e3779b1))>>>0;
+    const deck=[0,0,1,1,2,2,3,3,4,4,5,5];
+    for(let n=11;n>0;n--){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const j=Math.floor((n+1)*seed/4294967296);
+      [deck[n],deck[j]]=[deck[j],deck[n]];
+    }
+    s={round,deck,seq:0,found:0,score:0,moves:0,matched:0,chain:0,open:[],lock:0,done:false};
+    if(fresh)return s;
+  }
+  if((s.matched & (1<<i)) || now<s.lock) return prev;
+  const by=String(name||'Игрок').slice(0,24),seq=s.seq+1;
+  if(s.open.length!==1)return {...s,seq,by,open:[i],lock:0};
+  const first=s.open[0];
+  if(first===i)return prev;
+  const moves=s.moves+1;
+  if(s.deck[first]!==s.deck[i])return {...s,seq,by,moves,open:[first,i],chain:0,lock:now+870};
+  const found=s.found+1,chain=s.chain+1,gain=100+(chain-1)*25;
+  return {...s,seq,by,moves,open:[],matched:s.matched|(1<<first)|(1<<i),found,chain,gain,
+          score:s.score+gain,done:found===6};
+}
+
+const hqPairArt=[
+  ['Кофе', `<ellipse cx="32" cy="51" rx="25" ry="5" fill="#e3aa65"/>
+    <path d="M47 25Q62 23 56 35Q54 39 46 39" fill="none" stroke="#147e79" stroke-width="5"/>
+    <path d="M12 22H50Q50 50 36 50H27Q12 50 12 22" fill="#198b83"/>
+    <path d="M14 24L34 26Q30 40 37 48Q16 49 14 24" fill="#56cbb3"/>
+    <path d="M18 32L21 39" stroke="#c2f4d9" stroke-width="3"/>
+    <ellipse cx="31" cy="23" rx="18" ry="5" fill="#6e402c" stroke="#f6ce89" stroke-width="2.5"/>
+    <path d="M22 23Q26 18 31 22Q37 18 40 22Q38 24 31 26Z" fill="#ffebc5"/>
+    <path d="M24 14Q26 11 23 8M35 14Q39 10 35 6" stroke="#ce834b" stroke-width="3" fill="none"/>`],
+  ['Лампа', `<path d="M32 27V52M20 55H44" stroke="#24435b" stroke-width="6"/>
+    <path d="M45 26V41" stroke="#6e4950" stroke-width="2"/><circle cx="45" cy="42" r="3" fill="#d15445"/>
+    <circle cx="32" cy="28" r="8" fill="#ff953e"/>
+    <path d="M21 7H43L54 29H10Z" fill="#f4833e"/>
+    <path d="M21 7H35L36 29H10Z" fill="#ffc447"/><path d="M25 7H31L28 29H18Z" fill="#ffdf80"/>
+    <path d="M10 29H54" stroke="#cc5031" stroke-width="3"/>
+    <path d="M12 36L7 39M17 42L14 47M54 36L59 39" stroke="#f79723" stroke-width="3" fill="none"/>`],
+  ['Ракета', `<g transform="rotate(39 32 32)">
+    <path d="M24 40Q24 51 32 60Q40 50 40 40Z" fill="#ff8737"/><path d="M28 41L32 55L36 41" fill="#ffd35c"/>
+    <path d="M24 26Q10 31 13 49L26 41H38L51 49Q54 30 39 26" fill="#d44138"/>
+    <path d="M23 42Q15 15 32 3Q49 15 41 42Z" fill="#e86850"/>
+    <path d="M32 4Q23 16 30 41H23Q15 15 32 4" fill="#ff9a76"/>
+    <path d="M23 42H41" stroke="#333f58" stroke-width="5"/>
+    <circle cx="32" cy="24" r="7" fill="#244f78" stroke="#fff1cf" stroke-width="3"/>
+    <path d="M28 24Q28 21 32 20" stroke="#81d8de" stroke-width="2" fill="none"/></g>
+    <path d="M14 10V20M9 15H19M53 36V43M49.5 39.5H56.5" stroke="#f5ab2f" stroke-width="3"/>`],
+  ['Планета', `<g transform="rotate(-28 32 32)">
+    <circle cx="32" cy="32" r="21" fill="#604eb0"/>
+    <path d="M14 21A21 21 0 0 1 53 31H11Q12 24 14 21" fill="#9181d8"/>
+    <path d="M15 20H49L52 25H12Z" fill="#bcadfa"/>
+    <path d="M15 44H49L46 47H18Z" fill="#8d85e2"/>
+    <path d="M11 28C-21 41 86 41 53 28" fill="none" stroke="#ef933d" stroke-width="5"/>
+    <path d="M5 33Q33 41 59 33" stroke="#ffce77" stroke-width="2" fill="none"/></g>
+    <path d="M11 8V16M7 12H15M52 45V55M47 50H57" stroke="#8275bc" stroke-width="3"/>`],
+  ['Остров', `<circle cx="44" cy="22" r="13" fill="#ffac49"/>
+    <path d="M29 48Q36 30 24 18" stroke="#a86733" stroke-width="5" fill="none"/>
+    <path d="M25 18Q9 6 6 27Q11 21 25 18Q12 18 14 35Q19 24 25 18Q35 25 37 34Q43 18 25 18" fill="#147655"/>
+    <path d="M25 18Q31 1 12 6Q19 9 25 18Q32 15 44 17Q34 4 25 18" fill="#56af62"/>
+    <path d="M9 49Q30 32 56 49" fill="#eaa644"/><path d="M8 50H56M19 56H36M43 56H47" stroke="#278c99" stroke-width="4"/>`],
+  ['Пластинка', `<circle cx="32" cy="32" r="25" fill="#213650"/>
+    <circle cx="32" cy="32" r="20" stroke="#395170" stroke-width="2" fill="none"/>
+    <path d="M32 32L10 27Q13 16 25 11ZM32 32L54 37Q51 48 39 53Z" fill="#6b8aa0"/>
+    <circle cx="32" cy="32" r="14" fill="#fd9876" stroke="#223856" stroke-width="3"/>
+    <path d="M21 33H43Q42 44 32 44Q22 44 21 33" fill="#df5360"/>
+    <circle cx="32" cy="32" r="3" fill="#fff3d8"/><path d="M54 11V30L44 43" stroke="#f8b237" stroke-width="4" fill="none"/>
+    <circle cx="54" cy="11" r="5" fill="#dda348"/><path d="M43 45L47 39" stroke="#ffdf91" stroke-width="6"/>`]
+];
+
+function hqPairsView(container, state, send){
+  const s=state||{round:0,seq:0,moves:0,score:0,found:0,open:[],matched:0};
+  const stamp=s.round+'-'+s.seq;
+  let panel=container.querySelector('.hqp');
+  if(!panel){
+    container.innerHTML=`<section class="hqp" aria-label="Пары">
+      <div class="hqp-stats"><span class="hqp-find"></span><div class="hqp-meter" aria-hidden="true">${'<i></i>'.repeat(6)}</div>
+        <span class="hqp-moves"></span><span class="hqp-score" aria-label="Общий счёт"></span></div>
+      <div class="hqp-grid"></div><div class="hqp-foot"><span role="status"></span>
+        <button type="button" class="hqp-again" hidden>Ещё раз</button></div></section>`;
+    panel=container.querySelector('.hqp');
+    const grid=panel.querySelector('.hqp-grid');
+    for(let i=0;i<12;i++){
+      const btn=document.createElement('button');
+      btn.type='button';btn.className='hqp-tile';
+      btn.innerHTML=`<span class="hqp-turn"><span class="hqp-back">
+        <svg aria-hidden="true" viewBox="0 0 64 64" fill="none"><path d="M32 3L57 32L32 61L7 32Z" stroke="#a0dcc76b" stroke-width="1.5"/>
+          <path fill="#b9efd9" d="M32 11Q34 30 51 32Q34 35 32 53Q30 35 13 32Q30 30 32 11"/>
+          <path fill="#f5b958" d="M32 11Q34 30 51 32H32V53Q30 35 13 32H32Z"/>
+          <circle cx="32" cy="32" r="4.5" fill="#23524f"/></svg>
+        </span><span class="hqp-front"></span></span>`;
+      grid.append(btn);
+    }
+  }
+  panel.send=send;
+  if(panel.dataset.current===stamp)return;
+  panel.dataset.current=stamp;
+  clearTimeout(panel.timer);
+  const tiles=panel.querySelector('.hqp-grid').children, again=panel.querySelector('.hqp-again');
+  const status=panel.querySelector('.hqp-foot span'), who='<bdi>'+hqEscape(String(s.by||''))+'</bdi>';
+  panel.querySelector('.hqp-find').textContent='Пары '+s.found+'/6';
+  panel.querySelectorAll('.hqp-meter i').forEach((pip,i)=>pip.classList.toggle('lit',i<s.found));
+  panel.querySelector('.hqp-score').textContent='★ '+s.score;
+  panel.querySelector('.hqp-moves').textContent='Ходы '+s.moves;
+  again.hidden=!s.done;
+  again.onclick=()=>{if(panel.isConnected&&!again.hidden)panel.send({type:'new',round:s.round})};
+  panel.classList.toggle('won',!!s.done);
+  // A single local reveal clock survives repainting of the outer panel.
+  const miss=s.open.length===2, tag=stamp+'-'+s.lock;
+  if(miss&&hqPairsView.lastMiss!==tag){
+    hqPairsView.lastMiss=tag;hqPairsView.revealUntil=performance.now()+900;
+  }
+  function draw(locked){
+    for(let i=0;i<tiles.length;i++){
+      const el=tiles[i],won=!!(s.matched&(1<<i)),up=won||((!miss||locked)&&s.open.includes(i));
+      const art=up?hqPairArt[s.deck[i]]:null;
+      if(art&&el.dataset.icon!==String(s.deck[i])){
+        el.lastElementChild.lastElementChild.innerHTML='<svg aria-hidden="true" viewBox="0 0 64 64" stroke-linecap="round" stroke-linejoin="round">'+art[1]+'</svg>';
+        el.dataset.icon=String(s.deck[i]);
+      }
+      el.classList.toggle('up',up);
+      el.classList.toggle('hit',won);
+      el.classList.toggle('miss',!won&&up&&locked);
+      el.setAttribute('aria-label','Карта '+(i+1)+(art?', '+art[0]:'')+(won?', пара найдена':''));
+      el.disabled=up||locked;
+      el.onclick=()=>{if(panel.isConnected&&!el.disabled)panel.send({type:'pick',index:i,round:s.round})};
+    }
+    status.innerHTML=s.done?'Все пары собраны!':locked?'Не совпали. Запомните их!':
+      s.open.length===1?who+' · Найдите такую же карту.':
+      s.chain?who+' <strong>+'+s.gain+'</strong>'+(s.chain>1?' · Серия ×'+s.chain:' · Есть пара!'):
+      s.moves?'Пробуйте ещё. Поле общее.':'Открывайте по две карты и ищите пары.';
+  }
+  const delay=miss?hqPairsView.revealUntil-performance.now():0;
+  draw(delay>0);
+  if(delay>0)panel.timer=setTimeout(()=>{
+    if(panel.isConnected&&panel.dataset.current===stamp)draw(false);
+  },delay);
+}
+
+
+/* ШТАБ · 18.0. Profile data never travels on the public room channel. */
+function hqEscape(v){
+ return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+const hq=(()=>{
+ const $=elById,esc=hqEscape,vault=hqVault(),colors=['#74e6c2','#ffc16a','#91baff','#e5a6fc','#ff907d'];
+ const shades=['Мята','Янтарь','Лазурь','Сирень','Коралл'];
+ const paths={house:'M3 11 12 3l9 8v10h-6v-7H9v7H3z',board:'M5 5h14v16H5z M9 3h6v4H9z M9 12h6 M9 16h4',
+ people:'M13 20v-2a5 5 0 0 0-10 0v2 M8 4a3 3 0 1 1 0 6 3 3 0 1 1 0-6 M15 4a3 3 0 1 1 0 6 M16 13q5 0 5 7',
+ play:'M6 6h12q3 0 4 10t-7-1H9q-9 9-7 1T6 6 M6 11h4m-2-2v4 M16 12h.3m2-2h.3',
+ clock:'M12 3a9 9 0 1 0 .01 0 M12 7v5l4 2',arrow:'M4 12h16m-7-7 7 7-7 7',
+ exit:'M10 4H4v16h6 M9 12h12l-5-5m5 5-5 5',sync:'M20 10a8 8 0 0 0-15-2l-2 3 M3 5v6h6 M4 14a8 8 0 0 0 15 2l2-3 M21 19v-6h-6',
+ star:'M12 2l3 7 7 .5-5 5L18 22l-6-4-6 4 1-7.5-5-5L9 9z',close:'M6 6l12 12M6 18 18 6'};
+ const icon=k=>'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
+ const btn=(a,label,cls='',id='',disabled=false)=>'<button type="button" data-hq="'+a+'" data-id="'+esc(id)+'" class="'+cls+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
+ const rand=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('');
+ const address=()=> (location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/hq';
+ const fmtTime=n=>[Math.floor(n/60),n%60].map(v=>String(v).padStart(2,'0')).join(':');
+ const getCode=s=>String(s||'').trim().toLowerCase().replace(/[\s-]/g,'');
+ const day=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+ const link=getCode(new URLSearchParams(location.search).get('hq'));
+ let active=false,loading=false,page='',p=null,ws=null,ready=false,house='',owner='',members=[],online=[],requests=[],invites=[],board=[],pairs=null;
+ let reconnect,voice=null,routes={},voiceSig='',set=null,root,base,lastMap,near=null,lastPose=0,lastRender=0;
+ let md,live=false,nextHome='',alerts,clockTimer,authTab='new',focusID='',taskTab='team',syncStatus='',guestCode='',pendingMark='';
+ const level=()=>1+Math.floor(p.xp/100),owns=()=>owner===p.id;
+ const nameFor=id=>id===p.id?'Ты':members.find(m=>m.id===id)?.name||p.friends.find(m=>m.id===id)?.name||'Участник '+id.slice(-4);
+ const flags=()=>invites.length+requests.length;
+ const mine=()=>[...(p.daily?.rows||[]),...p.mine.filter(x=>!p.daily?.rows.some(y=>y.id===x.id))];
+ const left=()=>!p?.clock?0:Math.max(0,Math.ceil((p.clock.end?p.clock.end-Date.now():p.clock.ms)/1000));
+ const hud=document.createElement('div'),modal=document.createElement('div'),msg=document.createElement('div');
+ $('modeSwitch').insertAdjacentHTML('beforeend','<button type="button" id="hqMode" aria-haspopup="dialog">'+icon('house')+'Штаб</button>');
+ hud.id='hqHud';modal.id='hqPanel';msg.id='hqNotice';msg.setAttribute('role','status');
+ hud.hidden=modal.hidden=msg.hidden=true;
+ document.body.append(hud,modal,msg);
+ modal.innerHTML='<section id="hqSheet" role="dialog" aria-modal="true" aria-labelledby="hqHeading" tabindex="-1"></section>';
+ const sheet=$('hqSheet');
+ function notice(s){msg.textContent=s;msg.hidden=false;clearTimeout(alerts);alerts=setTimeout(()=>msg.hidden=true,4400)}
+ function error(e){notice(e?.message||'Не удалось выполнить действие. Попробуй ещё раз.')}
+ function save(){return vault.save().catch(error)}
+ function send(o){if(!ws||ws.readyState!==1||!ready)return false;ws.send(JSON.stringify(o));return true}
+ function award(id,n){
+   if(p.awards[id])return;
+   const before=level();p.awards[id]=1;p.xp+=n;save();
+   if(level()>before){send({t:'look',level:level(),look:p.look});notice('Уровень '+level()+'!  +'+n+' опыта')}
+   else notice('+'+n+' опыта  ·  '+(100-p.xp%100)+' до уровня '+(level()+1));
+   header();
+ }
+ function view(next){
+   if(loading)return;
+   page=next;
+   if(!next){
+     modal.hidden=true;sheet.replaceChildren();document.body.classList.remove('hqOpen');
+     if(active){clearMovement();requestLock()}else $('hqMode').focus();
+     return;
+   }
+   if(active){clearMovement();if(document.pointerLockElement)document.exitPointerLock()}
+   document.body.classList.add('hqOpen');modal.hidden=false;
+   if(next==='team'||next==='mine')taskTab=next;
+   if(next==='game'&&p.clock?.end)pause();
+   draw();sheet.scrollTop=0;sheet.focus({preventScroll:true});
+ }
+ function auth(){
+   const all=vault.list();
+   const make=authTab==='new',imp=authTab==='import';
+   return '<div class="hqWelcome"><div class="hqArt">'+icon('house')+'</div><div><div class="hqKicker">ТАУНХАУС &nbsp; / &nbsp; 1–6 ИГРОКОВ</div><h2 id="hqHeading">Штаб</h2><p>Работайте вместе, делайте перерывы и получайте опыт за реальные дела.</p></div></div>'+
+    '<div class="hqTabs">'+(all.length?btn('login','Войти',authTab==='login'?'sel':''):'')+btn('new','Создать профиль',make?'sel':'')+btn('import','Из копии',imp?'sel':'')+'</div>'+
+    '<form id="hqAuth">'+(make?'<label>Имя персонажа<input name="nick" placeholder="Как тебя называть?" required maxlength="16" autocomplete="nickname"></label>':imp?
+    '<label>Зашифрованная копия профиля<input type="file" name="backup" accept=".json" required></label>':
+    '<label>Профиль на этом устройстве<select name="user">'+all.map(f=>'<option value="'+esc(f.id)+'">'+esc(f.name)+' · '+esc(f.id)+'</option>').join('')+'</select></label>')+
+    '<label>PIN или пароль<input type="password" name="pin" autocomplete="'+(make?'new':'current')+'" minlength="6" maxlength="256" placeholder="От 6 символов" required></label>'+
+    '<button class="solid big">'+(imp?'Восстановить':make?'Создать и войти':'Войти в дом')+icon('arrow')+'</button></form>'+
+    '<p class="hqFine">Профиль, задачи и опыт сохраняются в этом браузере. Для переноса сохрани копию в профиле. Без пароля восстановить её нельзя.</p>';
+ }
+ function nav(){
+   return '<nav class="hqTabs">'+[['team','board','Команда'],['mine','clock','Мои дела'],['friends','people','Друзья'+(flags()?' · '+flags():'')],['sync','sync','Claude'],['game','play','Пары']].map(([a,i,l])=>btn(a,icon(i)+l,page===a?'sel':'')).join('')+'</nav>';
+ }
+ function draw(){
+   if(!page)return;
+   const x='<button class="hqClose" type="button" aria-label="Закрыть" data-hq="close">'+icon('close')+'</button>';
+   sheet.dataset.view=page;
+   if(page==='auth'){sheet.innerHTML=x+auth();return}
+   const title={team:'Доска команды',mine:'Мои задачи',friends:'Друзья и гости',sync:'Штаб Claude',game:'Перерыв',profile:'Мой персонаж',focus:'Время на задачу'}[page];
+   sheet.innerHTML=x+'<header><div><div class="hqKicker">ШТАБ &nbsp; / &nbsp; '+(ready?(owns()?'МОЙ ДОМ':'В ГОСТЯХ')+' · '+esc(house.toUpperCase()):'НЕТ СВЯЗИ')+'</div><h2 id="hqHeading">'+title+'</h2></div>'+
+     btn('profile','<i class="hqDot" style="background:'+colors[p.look]+'"></i>'+esc(p.name)+' · Ур. '+level(),'hqChip')+'</header>'+nav()+
+     '<div id="hqBody">'+(page==='team'||page==='mine'?tasksPage():page==='friends'?friendsPage():page==='profile'?profilePage():page==='sync'?syncPage():page==='focus'?focusPage():
+     '<div id="hqPairs"></div>'+btn('resumeWork','Вернуться к работе '+icon('arrow'),'solid big'))+'</div>'+
+     '<footer><span id="hqFoot"></span>'+btn('mic','<span id="hqMic"></span>','hqVoice')+btn('exit',icon('exit')+' Выйти в меню','subtle')+'</footer>';
+   if(page==='game')drawPairs();
+   updateTime();
+ }
+ // Do not discard a draft or move focus when a teammate acts.
+ function redraw(...pages){
+   if(!page||!pages.includes(page))return;
+   const old=document.activeElement,el=sheet.contains(old)?old:null,scroll=sheet.scrollTop;
+   const inputs=[...sheet.querySelectorAll('input,select')].map(x=>[x.id,x.value,x===el,x.selectionStart,x.selectionEnd]);
+   draw();
+   for(const [id,v,on,a,b] of inputs){
+     if(!id||!$(id))continue;const x=$(id);
+     if(x.tagName==='SELECT'&&![...x.options].some(o=>o.value===v))continue;
+     x.value=v;if(on){x.focus({preventScroll:true});if(a!=null)x.setSelectionRange(a,b)}
+   }
+   sheet.scrollTop=scroll;
+ }
+ function tasksPage(){
+   const team=page==='team',list=team?board:mine(),todo=list.filter(t=>!t.done),done=list.length-todo.length;
+   const assignees=members.map(m=>'<option value="'+esc(m.id)+'">'+esc(nameFor(m.id))+'</option>').join('');
+   const card=t=>{
+     const crew=t.crew||[],me=crew.includes(p.id),edit=!team||owns()||t.author===p.id;
+     const origin=team?esc(t.by)+' · '+(crew.length?crew.map(id=>esc(nameFor(id))).join(', '):'Свободно'):t.id.length===40?'Claude · '+(t.src?'файл':esc(p.daily?.date)):'Только у тебя';
+     return '<article class="hqCard '+(t.done?'finished':'')+'"><div class="hqText"><strong>'+esc(t.title)+'</strong><small>'+origin+'</small></div><div class="hqBtns">'+
+       (t.done?'<span class="hqCheck">✓ Готово</span>':
+       (team?btn(me?'release':'take',me?'Отпустить':crew.length?'Вместе':'Взять','',t.id,!ready):btn('share','На доску','',t.id,!ready))+
+       btn('time',icon('clock')+' Фокус','',t.id)+
+       ((!team||me||!crew.length)?btn('done','✓ Готово','accent',t.id,team&&!ready):'')+
+       (team&&edit?'<select class="hqAssign" aria-label="Назначить исполнителя" data-assign="'+esc(t.id)+'"><option value="-" selected disabled>Назначить</option><option value="">Освободить</option>'+assignees+'</select>':'')+
+       (edit&&(team||t.id.length!==40)?btn('delete','Убрать','subtle',t.id):''))+'</div></article>';
+   };
+   return '<div class="hqNote">'+(team?'Видят все, кто в этом доме. Присоединись к задаче, чтобы получить опыт вместе.':'Личные задачи видны только тебе. '+btn('sync',icon('sync')+' Штаб Claude','accent'))+'</div>'+
+   (!team&&p.sync?'<div class="hqSync">'+
+     '<div><strong>'+(live?'Claude · в сети':'Claude · нет связи')+'</strong><small>'+
+     (p.daily?(p.daily.date===day()?'Сегодня':esc(p.daily.date))+' · '+new Date(p.daily.at).toLocaleTimeString('ru-RU')+(p.daily.missing?' · нет заметки':''):'Нет данных')+
+     (live&&syncStatus?' · '+esc(syncStatus):' · Последняя копия')+'</small></div>'+
+     btn('refresh',icon('sync')+' Обновить сейчас','accent','',!live)+'</div>':'')+
+   '<form class="hqRow" id="hqAdd"><input id="hqTitle" required maxlength="160" name="title" autocomplete="off" placeholder="'+(team?'Новая задача для команды':'Чем займёшься сегодня?')+'">'+
+   (team?'<select id="hqWho" aria-label="Исполнитель" name="who"><option value="">Для всех</option>'+assignees+'</select>':'')+'<button class="solid" '+(team&&!ready?'disabled':'')+'>Добавить</button></form>'+
+   (p.clock?'<div class="hqNote">'+btn('focus',icon('clock')+' <span data-countdown></span> &nbsp; '+esc(p.clock.title),'accent')+'</div>':'')+
+   '<div class="hqBetween"><b>В работе · '+todo.length+'</b><span>Выполнено '+done+' из '+list.length+'</span></div><div class="hqTrack"><i style="width:'+(100*done/Math.max(1,list.length))+'%"></i></div>'+
+   (todo.map(card).join('')||'<p class="hqEmpty">'+(done?'Все задачи выполнены. Самое время сыграть в «Пары»!':team?'Доска свободна. Добавь первую задачу или позови друзей.':'Добавь задачу вручную или подключи свой Штаб Claude.')+'</p>')+
+   (done?'<details><summary>Выполненные · '+done+'</summary>'+list.filter(t=>t.done).map(card).join('')+((!team||owns())?btn('clear',team?'Убрать выполненные':'Убрать завершённые ручные задачи','subtle'):'')+'</details>':'');
+ }
+
+
+ function friendsPage(){
+   const row=(s,b)=>'<div class="hqCard"><strong>'+s+'</strong><div class="hqBtns">'+b+'</div></div>';
+   const input=(id,len,placeholder,label)=>'<form class="hqRow" id="'+id+'"><input name="code" id="'+id+'Code" autocomplete="off" placeholder="'+placeholder+'" value="'+(id==='hqJoin'?esc(guestCode):'')+'" required maxlength="'+(len+5)+'"><button class="solid" '+(ready?'':'disabled')+'>'+label+'</button></form>';
+   return '<div class="hqNote">Твой ID '+btn('copy',esc(p.id.toUpperCase())+' · Копировать','accent',p.id)+' Для заявки оба игрока должны быть в сети.</div>'+
+   input('hqAsk',12,'ID друга · 12 символов','Добавить')+
+   invites.map(i=>row(esc(i.who.name)+' зовёт в свой дом',btn('join','Войти','solid',i.code)+btn('decline','Позже','',i.who.id))).join('')+
+   requests.map(i=>row(esc(i.name)+' хочет дружить',btn('accept','Принять','solid',i.id)+btn('decline','Отклонить','',i.id))).join('')+
+   p.friends.map(f=>row(esc(f.name)+' <small>'+(online.includes(f.id)?'● В сети':'Не в сети')+'</small>',(owns()?btn('invite','Позвать','accent',f.id,!online.includes(f.id)||!ready):'')+btn('remove','Убрать','subtle',f.id))).join('')+
+   '<div class="hqBetween"><b>В доме · '+members.length+' / 6</b>'+(ready?(owns()?btn('link','Скопировать ссылку','accent'):btn('return','К себе домой','accent')):'')+'</div><p>'+members.map(m=>esc(m.name)+(m.seat==='H'?' ★':'')).join(' &nbsp; · &nbsp; ')+'</p>'+
+   '<p>Все, у кого есть код дома, смогут зайти и увидеть общую доску. Код действует до выхода хозяина.</p>'+input('hqJoin',8,'Код дома · 8 символов','Войти');
+ }
+ function profilePage(){
+   return '<div class="hqNote"><div class="hqKicker">УРОВЕНЬ '+level()+'</div><h3>'+esc(p.name)+' · '+p.xp+' XP</h3><div class="hqTrack"><i style="width:'+(p.xp%100)+'%"></i></div>До следующего уровня '+(100-p.xp%100)+' XP</div>'+
+   '<p>Задача даёт 25 XP каждому участнику в доме. Фокус даёт до 25 XP. Каждый из первых пяти уровней открывает новый цвет знака персонажа.</p>'+
+   '<div class="hqBtns">'+colors.map((c,i)=>btn('look','<i class="hqDot" style="background:'+c+'"></i>'+shades[i]+(i>=level()?' · Ур. '+(i+1):''),i===p.look?'accent':'',i,i>=level())).join('')+'</div>'+
+   '<h3>Сохранение</h3><p>Друзья, опыт, таймер и задачи сохраняются на этом устройстве. Общая доска хранится у хозяина. Для входа на другом устройстве скачай свежую копию и выбери «Из копии» на входе. Одновременно можно войти только на одном устройстве.</p>'+
+   btn('backup','Скачать копию профиля','solid')+' '+btn('friends','Друзья и мой ID')+' '+btn('sync','Подключить Штаб Claude');
+ }
+ function focusPage(){
+   const c=p.clock;
+   if(c)return '<div class="hqFocus"><p>'+esc(c.title)+'</p><strong data-countdown></strong>'+
+    btn('pause',c.end?'Пауза':'Продолжить','solid')+' '+btn('stop','Завершить досрочно')+'</div><p>За полный сеанс ты получишь '+Math.min(25,c.minutes)+' XP. Готовность самой задачи отметь на доске.</p>';
+   const found=[...mine(),...board].find(x=>x.id===focusID&&!x.done);
+   return '<form id="hqTimer"><label>Над чем работаешь?<input id="hqAim" required maxlength="160" name="aim" value="'+esc(found?.title||'')+'" placeholder="Задача на этот сеанс"></label><label>Длительность<select name="duration"><option value="15">15 минут</option><option selected value="25">25 минут</option><option value="50">50 минут</option><option value="5">5 минут</option><option value="1">1 минута</option></select></label><button class="solid big">'+icon('clock')+' Начать фокус</button></form><p>Другие увидят только время. Можно переключиться в рабочее приложение. Перерыв за «Парами» поставит таймер на паузу.</p>';
+ }
+ function syncPage(){
+   const d=p.daily,f=md.info(),sync=p.sync;
+   const last=d?esc(d.date)+' · '+new Date(d.at).toLocaleTimeString('ru-RU')+' · '+d.rows.length+' задач':'Данных пока нет';
+   return '<div class="hqNote"><strong>'+(live?'● Помощник в сети':sync?'Помощник не подключён':'Подключение по желанию')+'</strong><p>'+last+
+   (d?.missing?' · Файл этого дня не найден':'')+(d?.truncated?' · Показана часть задач':'')+'</p><p>'+esc(syncStatus)+'</p>'+
+   (sync?btn('refresh',icon('sync')+' Обновить сейчас','solid','',!live)+btn('mine','Мои задачи'):'')+'</div>'+
+   '<p>На Mac помощник читает галочки из «Задачи — ГГГГ-ММ-ДД.md» в выбранной папке. Он проверяет изменения каждые 15 секунд и меняет день по времени Mac. Через сервер идёт зашифрованный список, доступный твоему профилю.</p>'+
+   btn('bridge',sync?'Скачать помощник снова':'Подключить Штаб Claude','solid')+(sync?btn('unlink','Отключить','subtle'):'')+
+   (sync?'<div class="hqNote"><b>На Mac с Node.js 22+</b><p>Запусти в Терминале, затем укажи папку с ежедневными заметками. Оставь процесс запущенным для обновлений. Если браузер переименовал файл, подставь его новое имя.</p><code>node ~/Downloads/hq-link.cjs</code><p>Файл содержит личный ключ. Никому его не передавай. Для телефона перенеси свежую копию профиля после подключения.</p></div>':'')+
+   '<details '+(f.name?'open':'')+'><summary>Разовый импорт из Markdown</summary><p>Отдельные локальные задачи из файла .md. Галочки записываются только по кнопке.</p><p>'+esc(f.name)+'</p>'+
+   btn('pick','Выбрать заметку')+(f.name?btn('read','Перечитать')+btn('write',f.writable?'Записать галочки':'Скачать с галочками','accent')+btn('forget','Отвязать','subtle'):'')+'</details>';
+ }
+ function downloadBridge(){
+   const config={url:address(),channel:p.sync.channel,secret:p.sync.secret};
+   const a=document.createElement('a');
+   a.href=URL.createObjectURL(new Blob(['const HQ_CONFIG='+JSON.stringify(config)+';\n',un64('OwovLyDQm9C40YfQvdGL0Lkg0LrQu9GO0Ycg0L3QsNGF0L7QtNC40YLRgdGPINCyINC/0LXRgNCy0L7QuSDRgdGC0YDQvtC60LUg0Y3RgtC+0Lkg0L/RgNC+0LPRgNCw0LzQvNGLLiDQndC1INC/0LXRgNC10YHRi9C70LDQudGC0LUg0YTQsNC50LsuCi8vINCX0LDQv9GD0YHQuiDQvdCwIE1hYzogbm9kZSBocS1saW5rLmNqcyAiL9C/0LDQv9C60LAg0YEg0LXQttC10LTQvdC10LLQvdGL0LzQuCDQt9Cw0LzQtdGC0LrQsNC80LgiCi8vINCU0LvRjyDQvtGB0YLQsNC90L7QstC60Lgg0L3QsNC20LzQuNGC0LUgQ3RybCtDLiDQn9C+0LTQtNC10YDQttC40LLQsNC10YLRgdGPIE5vZGUuanMgMjIg0LjQu9C4INC90L7QstC10LUuCid1c2Ugc3RyaWN0JzsKY29uc3QgZnM9cmVxdWlyZSgnbm9kZTpmcycpOwpjb25zdCBwYXRoPXJlcXVpcmUoJ25vZGU6cGF0aCcpOwpjb25zdCB7Y3JlYXRlSGFzaCxjcmVhdGVDaXBoZXJpdixjcmVhdGVEZWNpcGhlcml2LHJhbmRvbUJ5dGVzfT1yZXF1aXJlKCdub2RlOmNyeXB0bycpOwpjb25zdCB7T19OT0ZPTExPVyxPX1JEV1IsT19SRE9OTFksT19OT05CTE9DS309ZnMuY29uc3RhbnRzOwpjb25zdCBMSU1JVD00ODAwMCxNQVhfTk9URT04KjEwMjQqMTAyNDsKY29uc3Qgc2hhPXg9PmNyZWF0ZUhhc2goJ3NoYTI1NicpLnVwZGF0ZSh4KS5kaWdlc3QoJ2hleCcpOwpjb25zdCByZWZ1c2U9KCk9Pnt0aHJvdyBFcnJvcign0J3QtdC00L7RgdGC0YPQv9C90LDRjyDQt9Cw0LzQtdGC0LrQsC4nKX07CmZ1bmN0aW9uIGxvY2FsRGF0ZShub3c9bmV3IERhdGUoKSl7CiAgY29uc3QgdHdvPW49PlN0cmluZyhuKS5wYWRTdGFydCgyLCcwJyk7CiAgcmV0dXJuIG5vdy5nZXRGdWxsWWVhcigpKyctJyt0d28obm93LmdldE1vbnRoKCkrMSkrJy0nK3R3byhub3cuZ2V0RGF0ZSgpKTsKfQpmdW5jdGlvbiBjb25maWcocmF3KXsKICBjb25zdCB1cmw9bmV3IFVSTChyYXcudXJsKTsKICBjb25zdCBsb29wYmFjaz1bJ2xvY2FsaG9zdCcsJzEyNy4wLjAuMScsJ1s6OjFdJ10uaW5jbHVkZXModXJsLmhvc3RuYW1lKTsKICBpZighKHVybC5wcm90b2NvbD09PSd3c3M6J3x8KGxvb3BiYWNrJiZ1cmwucHJvdG9jb2w9PT0nd3M6JykpfHx1cmwucGF0aG5hbWUhPT0nL2hxJ3x8CiAgICAgdXJsLnVzZXJuYW1lfHx1cmwucGFzc3dvcmR8fHVybC5zZWFyY2h8fHVybC5oYXNofHxyYXcuY2hhbm5lbD09PXJhdy5zZWNyZXR8fAogICAgICFbcmF3LmNoYW5uZWwscmF3LnNlY3JldF0uZXZlcnkoaz0+dHlwZW9mIGs9PT0nc3RyaW5nJyYmL15bMC05YS1mXXs2NH0kLy50ZXN0KGspKSlyZWZ1c2UoKTsKICByZXR1cm4ge3VybDp1cmwuaHJlZixjaGFubmVsOnJhdy5jaGFubmVsLGtleTpCdWZmZXIuZnJvbShyYXcuc2VjcmV0LCdoZXgnKX07Cn0KZnVuY3Rpb24gc2VhbChrZXkscGF5bG9hZCl7CiAgY29uc3QgaXY9cmFuZG9tQnl0ZXMoMTIpLGNpcGhlcj1jcmVhdGVDaXBoZXJpdignYWVzLTI1Ni1nY20nLGtleSxpdik7CiAgY29uc3QganNvbj1KU09OLnN0cmluZ2lmeShwYXlsb2FkKTsKICBpZihCdWZmZXIuYnl0ZUxlbmd0aChqc29uKT5MSU1JVClyZWZ1c2UoKTsKICBjb25zdCBkYXRhPUJ1ZmZlci5jb25jYXQoW2NpcGhlci51cGRhdGUoanNvbiwndXRmOCcpLGNpcGhlci5maW5hbCgpLGNpcGhlci5nZXRBdXRoVGFnKCldKTsKICByZXR1cm4ge3Q6J3NuYXBzaG90Jyxpdjppdi50b1N0cmluZygnYmFzZTY0JyksZGF0YTpkYXRhLnRvU3RyaW5nKCdiYXNlNjQnKX07Cn0KZnVuY3Rpb24gbWFya0RhdGEoa2V5LG1zZyl7CiAgaWYoIW1zZ3x8bXNnLnQhPT0nbWFyayd8fHR5cGVvZiBtc2cuaXYhPT0nc3RyaW5nJ3x8IS9eW0EtWmEtejAtOSsvXXsxNn0kLy50ZXN0KG1zZy5pdil8fAogICAgICB0eXBlb2YgbXNnLmRhdGEhPT0nc3RyaW5nJ3x8bXNnLmRhdGEubGVuZ3RoPjUxMnx8IS9eW0EtWmEtejAtOSsvXSs9ezAsMn0kLy50ZXN0KG1zZy5kYXRhKSlyZWZ1c2UoKTsKICBjb25zdCBpdj1CdWZmZXIuZnJvbShtc2cuaXYsJ2Jhc2U2NCcpLGJveD1CdWZmZXIuZnJvbShtc2cuZGF0YSwnYmFzZTY0Jyk7CiAgaWYoYm94Lmxlbmd0aDw9MTYpcmVmdXNlKCk7CiAgY29uc3QgZGVjaXBoZXI9Y3JlYXRlRGVjaXBoZXJpdignYWVzLTI1Ni1nY20nLGtleSxpdik7CiAgZGVjaXBoZXIuc2V0QXV0aFRhZyhib3guc3ViYXJyYXkoLTE2KSk7CiAgY29uc3QgcGxhaW49QnVmZmVyLmNvbmNhdChbZGVjaXBoZXIudXBkYXRlKGJveC5zdWJhcnJheSgwLC0xNikpLGRlY2lwaGVyLmZpbmFsKCldKTsKICBjb25zdCBtPUpTT04ucGFyc2UocGxhaW4udG9TdHJpbmcoJ3V0ZjgnKSk7CiAgaWYoIW18fE9iamVjdC5rZXlzKG0pLmxlbmd0aCE9PTJ8fHR5cGVvZiBtLmRhdGUhPT0nc3RyaW5nJ3x8IS9eXGR7NH0tXGR7Mn0tXGR7Mn0kLy50ZXN0KG0uZGF0ZSl8fAogICAgIHR5cGVvZiBtLmlkIT09J3N0cmluZyd8fCEvXlthLWYwLTldezQwfSQvLnRlc3QobS5pZCkpcmVmdXNlKCk7CiAgcmV0dXJuIG07Cn0KZnVuY3Rpb24gdGl0bGVPZihyYXcpewogIHJldHVybiByYXcuc2xpY2UoMCw0MDk2KQogICAgLnJlcGxhY2UoLzwhLS0uKj8oPzotLT58JCkvZywnJykucmVwbGFjZSgvIT9cW1xbKFteXFtcXV0rKVxdXF0vZywoXyx2KT0+di5zcGxpdCgnfCcpLnBvcCgpKQogICAgLnJlcGxhY2UoLyE/XFsoW15cW1xdXSspXF1cKCg/OlteKCldfFwoW14oKV0qXCkpKlwpL2csJyQxJykKICAgIC5yZXBsYWNlKC88W148Pl0qPi9nLCcnKS5yZXBsYWNlKC9cKlwqfF9ffH5+fFx4NjAvZywnJykKICAgIC5yZXBsYWNlKC8oXnxccykoWypfXSkoW14qX10rKVwyKD89XHN8JCkvZywnJDEkMycpCiAgICAucmVwbGFjZSgvXHMrXF5bXHctXStccyokLywnJykucmVwbGFjZSgvXHMrL2csJyAnKS50cmltKCkuc2xpY2UoMCwxNjApOwp9CmZ1bmN0aW9uIGV4dHJhY3QobmFtZSxieXRlcyl7CiAgY29uc3QgdGV4dD1uZXcgVGV4dERlY29kZXIoJ3V0Zi04Jyx7ZmF0YWw6dHJ1ZSxpZ25vcmVCT006dHJ1ZX0pLmRlY29kZShieXRlcyk7CiAgaWYodGV4dC5pbmNsdWRlcygnXDAnKSlyZWZ1c2UoKTsKICBjb25zdCBlbnRyaWVzPVtdLG9yZGluYWw9bmV3IE1hcCgpLGNvdW50cz1uZXcgTWFwKCk7CiAgbGV0IGZyb250PWZhbHNlLGZlbmNlPScnLGNvbW1lbnQ9ZmFsc2Usb2Zmc2V0PTAsc2l6ZT0wLHRydW5jYXRlZD1mYWxzZTsKICBmb3IoY29uc3QgbWF0Y2ggb2YgdGV4dC5tYXRjaEFsbCgvKFteXHJcbl0qKSg/OlxyXG58XHJ8XG58JCkvZykpewogICAgY29uc3Qgc3RhcnQ9b2Zmc2V0O29mZnNldCs9QnVmZmVyLmJ5dGVMZW5ndGgobWF0Y2hbMF0pOwogICAgY29uc3QgYm9tPXN0YXJ0PT09MCYmbWF0Y2hbMV0uc3RhcnRzV2l0aCgnXHVmZWZmJyk/MTowOwogICAgY29uc3QgbGluZT1tYXRjaFsxXS5zbGljZShib20pOwogICAgaWYoc3RhcnQ9PT0wJiYvXi0tLVxzKiQvLnRlc3QobGluZSkpe2Zyb250PXRydWU7Y29udGludWV9CiAgICBpZihmcm9udCl7aWYoL14oLS0tfFwuXC5cLilccyokLy50ZXN0KGxpbmUpKWZyb250PWZhbHNlO2NvbnRpbnVlfQogICAgaWYoZmVuY2UpewogICAgICBjb25zdCB0cmltbWVkPWxpbmUudHJpbSgpOwogICAgICBpZih0cmltbWVkLnN0YXJ0c1dpdGgoZmVuY2UpJiYhdHJpbW1lZC5zcGxpdChmZW5jZVswXSkuam9pbignJykpZmVuY2U9Jyc7CiAgICAgIGNvbnRpbnVlOwogICAgfQogICAgaWYoY29tbWVudCl7aWYobGluZS5pbmNsdWRlcygnLS0+JykpY29tbWVudD1mYWxzZTtjb250aW51ZX0KICAgIGNvbnN0IGJsb2NrPS9eIHswLDN9KFx4NjB7Myx9fH57Myx9KS8uZXhlYyhsaW5lKTsKICAgIGlmKGJsb2NrKXtmZW5jZT1ibG9ja1sxXTtjb250aW51ZX0KICAgIGNvbW1lbnQ9bGluZS5sYXN0SW5kZXhPZignPCEtLScpPmxpbmUubGFzdEluZGV4T2YoJy0tPicpOwogICAgY29uc3QgbT0vXiggezAsM30oPzpbLSorXXxcZCtbLildKVsgXHRdK1xbKShbeFggXSlcXVsgXHRdKyguKikkLy5leGVjKGxpbmUpOwogICAgaWYoIW0pY29udGludWU7CiAgICBjb25zdCByYXc9bVszXS50cmltKCksdGl0bGU9dGl0bGVPZihyYXcpOwogICAgaWYoIXRpdGxlKWNvbnRpbnVlOwogICAgY29uc3Qga2V5PXRpdGxlLm5vcm1hbGl6ZSgnTkZDJyk7CiAgICBjb3VudHMuc2V0KGtleSwoY291bnRzLmdldChrZXkpfHwwKSsxKTsKICAgIGlmKHRydW5jYXRlZCljb250aW51ZTsKICAgIGNvbnN0IG9yZGVyPW9yZGluYWwuZ2V0KHJhdyl8fDA7b3JkaW5hbC5zZXQocmF3LG9yZGVyKzEpOwogICAgY29uc3QgaWQ9c2hhKEpTT04uc3RyaW5naWZ5KFtuYW1lLHJhdyxvcmRlcl0pKS5zbGljZSgwLDQwKTsKICAgIGNvbnN0IHJvdz17aWQsdGl0bGUsZG9uZTptWzJdIT09JyAnfTsKICAgIHNpemUrPUJ1ZmZlci5ieXRlTGVuZ3RoKEpTT04uc3RyaW5naWZ5KHJvdykpKzE7CiAgICBpZihzaXplPkxJTUlULTUxMil7dHJ1bmNhdGVkPXRydWU7Y29udGludWV9CiAgICBlbnRyaWVzLnB1c2goe3JvdyxvZmZzZXQ6c3RhcnQrKGJvbT8zOjApK0J1ZmZlci5ieXRlTGVuZ3RoKG1bMV0pfSk7CiAgfQogIC8vIEV2ZW4gYSBkdXBsaWNhdGUgb3V0c2lkZSB0aGUgdHJhbnNtaXR0ZWQgc3Vic2V0IG1ha2VzIHRoZSB0aXRsZSBhbWJpZ3VvdXMuCiAgY29uc3QgbWFya3M9bmV3IE1hcCgpOwogIGZvcihjb25zdCBlIG9mIGVudHJpZXMpaWYoIWUucm93LmRvbmUmJmNvdW50cy5nZXQoZS5yb3cudGl0bGUubm9ybWFsaXplKCdORkMnKSk9PT0xKW1hcmtzLnNldChlLnJvdy5pZCxlLm9mZnNldCk7CiAgcmV0dXJuIHtyb3dzOmVudHJpZXMubWFwKGU9PmUucm93KSxtYXJrcyx0cnVuY2F0ZWR9Owp9CmZ1bmN0aW9uIHNhbWUoYSxiKXtyZXR1cm4gYS5kZXY9PT1iLmRldiYmYS5pbm89PT1iLmlub30KZnVuY3Rpb24gZGlyZWN0b3J5KHApewogIGNvbnN0IHN0PWZzLmxzdGF0U3luYyhwKTsKICBpZighc3QuaXNEaXJlY3RvcnkoKXx8c3QuaXNTeW1ib2xpY0xpbmsoKXx8ZnMucmVhbHBhdGhTeW5jLm5hdGl2ZShwKS5ub3JtYWxpemUoJ05GQycpIT09cC5ub3JtYWxpemUoJ05GQycpKXJlZnVzZSgpOwogIHJldHVybiBzdDsKfQpmdW5jdGlvbiBvcmRpbmFyeShzdCl7CiAgaWYoIXN0fHwhc3QuaXNGaWxlKCl8fHN0Lm5saW5rIT09MXx8c3Quc2l6ZT5NQVhfTk9URSlyZWZ1c2UoKTsKICByZXR1cm4gc3Q7Cn0KZnVuY3Rpb24gY29ubmVjdEZvbGRlcihmb2xkZXIsdG9kYXk9bG9jYWxEYXRlKXsKICBpZighZm9sZGVyfHwhT19OT0ZPTExPVylyZWZ1c2UoKTsKICBjb25zdCByb290PXBhdGgucmVzb2x2ZShmb2xkZXIpLGFuY2hvcj1kaXJlY3Rvcnkocm9vdCk7CiAgbGV0IHB1Ymxpc2hlZD1udWxsOwogIGZ1bmN0aW9uIHZlcmlmeShkaXIsZW50cnksZmlsZW5hbWUsbWV0YSl7CiAgICBpZighc2FtZShkaXJlY3Rvcnkocm9vdCksYW5jaG9yKXx8IXNhbWUoZGlyZWN0b3J5KGRpciksZW50cnkpfHwKICAgICAgIXNhbWUob3JkaW5hcnkoZnMubHN0YXRTeW5jKGZpbGVuYW1lKSksbWV0YSkpcmVmdXNlKCk7CiAgfQogIGZ1bmN0aW9uIHJlYWQoZGF0ZSxuYW1lLHdyaXRlSWQpewogICAgaWYoIXNhbWUoZGlyZWN0b3J5KHJvb3QpLGFuY2hvcikpcmVmdXNlKCk7CiAgICBmb3IoY29uc3QgZGlyIG9mIFtyb290LHBhdGguam9pbihyb290LCfQn9GA0L7QtdC60YLRiycpXSl7CiAgICAgIGlmKCFmcy5sc3RhdFN5bmMoZGlyLHt0aHJvd0lmTm9FbnRyeTpmYWxzZX0pKWNvbnRpbnVlOwogICAgICBjb25zdCBlbnRyeT1kaXJlY3RvcnkoZGlyKSxmaWxlbmFtZT1wYXRoLmpvaW4oZGlyLG5hbWUpOwogICAgICBjb25zdCBtZXRhPWZzLmxzdGF0U3luYyhmaWxlbmFtZSx7dGhyb3dJZk5vRW50cnk6ZmFsc2V9KTsKICAgICAgaWYoIW1ldGEpY29udGludWU7CiAgICAgIG9yZGluYXJ5KG1ldGEpOwogICAgICBpZihmcy5yZWFscGF0aFN5bmMubmF0aXZlKGZpbGVuYW1lKS5ub3JtYWxpemUoJ05GQycpIT09ZmlsZW5hbWUubm9ybWFsaXplKCdORkMnKSlyZWZ1c2UoKTsKICAgICAgY29uc3QgZmQ9ZnMub3BlblN5bmMoZmlsZW5hbWUsKHdyaXRlSWQ/T19SRFdSOk9fUkRPTkxZKXxPX05PRk9MTE9XfE9fTk9OQkxPQ0spOwogICAgICB0cnl7CiAgICAgICAgY29uc3Qgc3RhdD1vcmRpbmFyeShmcy5mc3RhdFN5bmMoZmQpKTsKICAgICAgICBpZighc2FtZShzdGF0LG1ldGEpKXJlZnVzZSgpOwogICAgICAgIHZlcmlmeShkaXIsZW50cnksZmlsZW5hbWUsbWV0YSk7CiAgICAgICAgY29uc3QgYnVmPUJ1ZmZlci5hbGxvYyhzdGF0LnNpemUpOwogICAgICAgIGxldCBuPTA7CiAgICAgICAgd2hpbGUobjxidWYubGVuZ3RoKXsKICAgICAgICAgIGNvbnN0IGdvdD1mcy5yZWFkU3luYyhmZCxidWYsbixidWYubGVuZ3RoLW4sbik7aWYoIWdvdClyZWZ1c2UoKTtuKz1nb3Q7CiAgICAgICAgfQogICAgICAgIGNvbnN0IGFmdGVyPW9yZGluYXJ5KGZzLmZzdGF0U3luYyhmZCkpOwogICAgICAgIGlmKCFzYW1lKGFmdGVyLHN0YXQpfHxhZnRlci5zaXplIT09c3RhdC5zaXplfHxhZnRlci5tdGltZU1zIT09c3RhdC5tdGltZU1zfHxhZnRlci5jdGltZU1zIT09c3RhdC5jdGltZU1zKXJlZnVzZSgpOwogICAgICAgIGNvbnN0IGhhc2g9c2hhKGJ1Zik7CiAgICAgICAgaWYoIXdyaXRlSWQpcmV0dXJuIHtkaXIsbWV0YSxoYXNoLC4uLmV4dHJhY3QobmFtZSxidWYpfTsKICAgICAgICBjb25zdCBvZmZzZXQ9cHVibGlzaGVkPy5tYXJrcy5nZXQod3JpdGVJZCk7CiAgICAgICAgaWYoIU51bWJlci5pc1NhZmVJbnRlZ2VyKG9mZnNldCl8fHB1Ymxpc2hlZC5kYXRlIT09ZGF0ZXx8cHVibGlzaGVkLmRpciE9PWRpcnx8CiAgICAgICAgICAgIXNhbWUocHVibGlzaGVkLm1ldGEsc3RhdCl8fGhhc2ghPT1wdWJsaXNoZWQuaGFzaHx8YnVmW29mZnNldF0hPT0zMilyZXR1cm4gZmFsc2U7CiAgICAgICAgLy8gVGhlIHNlcnZlciBjYW5ub3QgY2hvb3NlIGEgZmlsZW5hbWUgb3IgYnl0ZSBwb3NpdGlvbi4gQ2hhbmdlIG9uZQogICAgICAgIC8vIHZlcmlmaWVkIHNwYWNlIGluIHRoZSBhbHJlYWR5LW9wZW4gZmlsZSwgd2l0aG91dCByZXdyaXRpbmcgYW55IGxpbmVzLgogICAgICAgIHZlcmlmeShkaXIsZW50cnksZmlsZW5hbWUsbWV0YSk7CiAgICAgICAgY29uc3QgZmluYWw9b3JkaW5hcnkoZnMuZnN0YXRTeW5jKGZkKSksY2hlY2s9QnVmZmVyLmFsbG9jKDMpOwogICAgICAgIGlmKGZpbmFsLnNpemUhPT1zdGF0LnNpemV8fGZpbmFsLm10aW1lTXMhPT1zdGF0Lm10aW1lTXN8fGZpbmFsLmN0aW1lTXMhPT1zdGF0LmN0aW1lTXN8fAogICAgICAgICAgIGZzLnJlYWRTeW5jKGZkLGNoZWNrLDAsMyxvZmZzZXQtMSkhPT0zfHxjaGVjay50b1N0cmluZygpIT09J1sgXSd8fHRvZGF5KCkhPT1kYXRlKXJldHVybiBmYWxzZTsKICAgICAgICBpZihmcy53cml0ZVN5bmMoZmQsQnVmZmVyLmZyb20oJ3gnKSwwLDEsb2Zmc2V0KSE9PTEpcmVmdXNlKCk7CiAgICAgICAgZnMuZnN5bmNTeW5jKGZkKTtyZXR1cm4gdHJ1ZTsKICAgICAgfWZpbmFsbHl7ZnMuY2xvc2VTeW5jKGZkKX0KICAgIH0KICAgIHJldHVybiBudWxsOwogIH0KICBmdW5jdGlvbiBzbmFwc2hvdChmb3JjZT1mYWxzZSl7CiAgICBjb25zdCBkYXRlPXRvZGF5KCksbmFtZT0n0JfQsNC00LDRh9C4IOKAlCAnK2RhdGUrJy5tZCc7CiAgICBsZXQgbm90ZT1udWxsOwogICAgdHJ5e25vdGU9cmVhZChkYXRlLG5hbWUpfWNhdGNoe30KICAgIGNvbnN0IHBheWxvYWQ9e2RhdGUsbmFtZSxyb3dzOm5vdGU/LnJvd3N8fFtdLGF0OkRhdGUubm93KCksbWlzc2luZzohbm90ZX07CiAgICBpZihub3RlPy50cnVuY2F0ZWQpcGF5bG9hZC50cnVuY2F0ZWQ9dHJ1ZTsKICAgIGNvbnN0IHNpZ25hdHVyZT1zaGEoSlNPTi5zdHJpbmdpZnkoey4uLnBheWxvYWQsYXQ6MH0pKTsKICAgIGNvbnN0IGNoYW5nZWQ9cHVibGlzaGVkPy5zaWduYXR1cmUhPT1zaWduYXR1cmU7CiAgICBwdWJsaXNoZWQ9ey4uLm5vdGUsZGF0ZSxzaWduYXR1cmV9OwogICAgcmV0dXJuIGZvcmNlfHxjaGFuZ2VkP3BheWxvYWQ6bnVsbDsKICB9CiAgZnVuY3Rpb24gbWFyayhtKXsKICAgIGNvbnN0IGRhdGU9dG9kYXkoKTsKICAgIGlmKCFtfHxkYXRlIT09bS5kYXRlfHxkYXRlIT09cHVibGlzaGVkPy5kYXRlfHwhcHVibGlzaGVkPy5tYXJrcz8uaGFzKG0uaWQpKXJldHVybiBmYWxzZTsKICAgIHRyeXtyZXR1cm4gISFyZWFkKGRhdGUsJ9CX0LDQtNCw0YfQuCDigJQgJytkYXRlKycubWQnLG0uaWQpfWNhdGNoe3JldHVybiBmYWxzZX0KICB9CiAgcmV0dXJuIHtzbmFwc2hvdCxtYXJrfTsKfQpmdW5jdGlvbiBzZXJ2ZShzZXR0aW5ncyxmb2xkZXIpewogIGNvbnN0IG5vdGU9Y29ubmVjdEZvbGRlcihmb2xkZXIpLHt1cmwsY2hhbm5lbCxrZXl9PXNldHRpbmdzOwogIGxldCB3cz1udWxsLHJldHJ5LGF0dGVtcHQ9MCxxdWl0dGluZz1mYWxzZSxsYXN0UmVmcmVzaD0wLGJsb2NrZWQ9ZmFsc2U7CiAgY29uc3Qgc2Vlbj1uZXcgU2V0KCk7CiAgZnVuY3Rpb24gc2VuZChmb3JjZSl7CiAgICBpZighd3N8fHdzLnJlYWR5U3RhdGUhPT0xfHx3cy5idWZmZXJlZEFtb3VudD4yNTYqMTAyNCl7YmxvY2tlZD10cnVlO3JldHVybn0KICAgIHRyeXsKICAgICAgY29uc3QgcGF5bG9hZD1ub3RlLnNuYXBzaG90KGZvcmNlfHxibG9ja2VkKTsKICAgICAgaWYoIXBheWxvYWQpcmV0dXJuOwogICAgICB3cy5zZW5kKEpTT04uc3RyaW5naWZ5KHNlYWwoa2V5LHBheWxvYWQpKSk7YmxvY2tlZD1mYWxzZTsKICAgICAgY29uc29sZS5sb2cocGF5bG9hZC5taXNzaW5nPyfQodC10LPQvtC00L3Rj9GI0L3Rj9GPINC30LDQvNC10YLQutCwINC/0L7QutCwINC90LXQtNC+0YHRgtGD0L/QvdCwLic6CiAgICAgICAgJ9Ce0LHQvdC+0LLQu9C10L3QviDQt9Cw0LTQsNGHOiAnK3BheWxvYWQucm93cy5sZW5ndGgrKHBheWxvYWQudHJ1bmNhdGVkPycgKNC90LUg0LLRgdC1INC30LDQtNCw0YfQuCDQv9C+0LzQtdGB0YLQuNC70LjRgdGMKSc6JycpKTsKICAgIH1jYXRjaHtibG9ja2VkPXRydWU7Y29uc29sZS53YXJuKCfQndC1INGD0LTQsNC70L7RgdGMINC+0LHQvdC+0LLQuNGC0Ywg0LfQsNC00LDRh9C4LiDQn9C+0LLRgtC+0YAg0YfQtdGA0LXQtyAxNSDRgdC10LrRg9C90LQuJyl9CiAgfQogIGZ1bmN0aW9uIGNvbm5lY3QoKXsKICAgIGlmKHF1aXR0aW5nKXJldHVybjsKICAgIGxldCBzb2NrZXQsdGltZXI7CiAgICBmdW5jdGlvbiBsb3N0KCl7CiAgICAgIGlmKHdzIT09c29ja2V0KXJldHVybjsKICAgICAgd3M9bnVsbDtjbGVhclRpbWVvdXQodGltZXIpOwogICAgICB0cnl7c29ja2V0LmNsb3NlKCl9Y2F0Y2h7fQogICAgICBpZighcXVpdHRpbmcpewogICAgICAgIGNvbnN0IHNlY29uZHM9TWF0aC5taW4oMzAsMioqTWF0aC5taW4oNSxhdHRlbXB0KyspKTsKICAgICAgICBjb25zb2xlLmxvZygn0KHQstGP0LfRjCDQv9GA0LXRgNCy0LDQu9Cw0YHRjC4g0J/QvtCy0YLQvtGAINGH0LXRgNC10LcgJytzZWNvbmRzKycg0YEuJyk7CiAgICAgICAgcmV0cnk9c2V0VGltZW91dChjb25uZWN0LHNlY29uZHMqMTAwMCk7CiAgICAgIH0KICAgIH0KICAgIHRyeXtzb2NrZXQ9d3M9bmV3IFdlYlNvY2tldCh1cmwpfWNhdGNoe3dzPXNvY2tldD1udWxsO2xvc3QoKTtyZXR1cm59CiAgICB0aW1lcj1zZXRUaW1lb3V0KGxvc3QsOTAwMDApOwogICAgc29ja2V0Lm9ub3Blbj0oKT0+ewogICAgICBpZih3cyE9PXNvY2tldClyZXR1cm47CiAgICAgIGNsZWFyVGltZW91dCh0aW1lcik7YXR0ZW1wdD0wOwogICAgICBzb2NrZXQuc2VuZChKU09OLnN0cmluZ2lmeSh7dDonYnJpZGdlJyxjaGFubmVsfSkpOwogICAgICBjb25zb2xlLmxvZygn0KjRgtCw0LEg0L/QvtC00LrQu9GO0YfRkdC9LiDQlNC70Y8g0L7RgdGC0LDQvdC+0LLQutC4INC90LDQttC80LggQ3RybCtDLicpO3NlbmQodHJ1ZSk7CiAgICB9OwogICAgc29ja2V0Lm9uY2xvc2U9c29ja2V0Lm9uZXJyb3I9bG9zdDsKICAgIHNvY2tldC5vbm1lc3NhZ2U9ZT0+ewogICAgICBpZih3cyE9PXNvY2tldHx8dHlwZW9mIGUuZGF0YSE9PSdzdHJpbmcnfHxlLmRhdGEubGVuZ3RoPjEwMjQpcmV0dXJuOwogICAgICBsZXQgcGFja2V0OwogICAgICB0cnl7cGFja2V0PUpTT04ucGFyc2UoZS5kYXRhKX1jYXRjaHtyZXR1cm59CiAgICAgIGlmKHBhY2tldD8udD09PSdyZWZyZXNoJyl7CiAgICAgICAgaWYoRGF0ZS5ub3coKS1sYXN0UmVmcmVzaD49MTAwMCl7bGFzdFJlZnJlc2g9RGF0ZS5ub3coKTtzZW5kKHRydWUpfQogICAgICB9ZWxzZSBpZihwYWNrZXQ/LnQ9PT0nbWFyaycpewogICAgICAgIHRyeXsKICAgICAgICAgIGNvbnN0IG09bWFya0RhdGEoa2V5LHBhY2tldCk7CiAgICAgICAgICBpZighc2Vlbi5oYXMocGFja2V0Lml2KSl7CiAgICAgICAgICAgIGlmKHNlZW4uc2l6ZT49NDA5NilzZWVuLmRlbGV0ZShzZWVuLnZhbHVlcygpLm5leHQoKS52YWx1ZSk7CiAgICAgICAgICAgIHNlZW4uYWRkKHBhY2tldC5pdik7CiAgICAgICAgICAgIGlmKCFub3RlLm1hcmsobSkpY29uc29sZS5sb2coJ9Ce0YLQvNC10YLQutCwINC/0YDQvtC/0YPRidC10L3QsC4g0J/RgNC+0LLQtdGA0Ywg0LTQsNGC0YMg0Lgg0YPQvdC40LrQsNC70YzQvdC+0YHRgtGMINC30LDQtNCw0YfQuC4nKTsKICAgICAgICAgIH0KICAgICAgICAgIHNlbmQodHJ1ZSk7CiAgICAgICAgfWNhdGNoewogICAgICAgICAgaWYoRGF0ZS5ub3coKS1sYXN0UmVmcmVzaD49MTAwMCl7bGFzdFJlZnJlc2g9RGF0ZS5ub3coKTtzZW5kKHRydWUpfQogICAgICAgIH0KICAgICAgfQogICAgfTsKICB9CiAgY29uc3QgcG9sbD1zZXRJbnRlcnZhbCgoKT0+c2VuZChmYWxzZSksMTUwMDApOwogIGZ1bmN0aW9uIHN0b3AoKXtxdWl0dGluZz10cnVlO2NsZWFyVGltZW91dChyZXRyeSk7Y2xlYXJJbnRlcnZhbChwb2xsKTt3cz8uY2xvc2UoKX0KICBwcm9jZXNzLm9uY2UoJ1NJR0lOVCcsc3RvcCk7cHJvY2Vzcy5vbmNlKCdTSUdURVJNJyxzdG9wKTtjb25uZWN0KCk7Cn0KYXN5bmMgZnVuY3Rpb24gbWFpbigpewogIGlmKHR5cGVvZiBXZWJTb2NrZXQhPT0nZnVuY3Rpb24nfHwrcHJvY2Vzcy52ZXJzaW9ucy5ub2RlLnNwbGl0KCcuJylbMF08MjIpewogICAgY29uc29sZS5lcnJvcign0JTQu9GPINGB0LLRj9C30Lgg0YHQviDCq9Co0YLQsNCx0L7QvMK7INC90YPQttC10L0gTm9kZS5qcyAyMiDQuNC70Lgg0L3QvtCy0LXQtS4nKTtwcm9jZXNzLmV4aXRDb2RlPTE7cmV0dXJuOwogIH0KICBjb25zdCBzZXR0aW5ncz1jb25maWcoSFFfQ09ORklHKTsKICBsZXQgZm9sZGVyPXByb2Nlc3MuYXJndi5zbGljZSgyKS5qb2luKCcgJyk7CiAgaWYoIWZvbGRlcil7CiAgICBjb25zdCBybD1yZXF1aXJlKCdub2RlOnJlYWRsaW5lL3Byb21pc2VzJykuY3JlYXRlSW50ZXJmYWNlKHtpbnB1dDpwcm9jZXNzLnN0ZGluLG91dHB1dDpwcm9jZXNzLnN0ZG91dH0pOwogICAgdHJ5e2ZvbGRlcj0oYXdhaXQgcmwucXVlc3Rpb24oJ9Cf0LXRgNC10YLQsNGJ0Lgg0L/QsNC/0LrRgyDCq9Cc0L7Qt9Czwrsg0LjQu9C4IMKr0J/RgNC+0LXQutGC0YvCuyDQsiDQotC10YDQvNC40L3QsNC7INC4INC90LDQttC80LggRW50ZXI6ICcpKS50cmltKCkKICAgICAgLnJlcGxhY2UoL14iKC4qKSIkLywnJDEnKS5yZXBsYWNlKC9eJyguKiknJC8sJyQxJykucmVwbGFjZSgvXFwoWyAoKV0pL2csJyQxJyl9CiAgICBmaW5hbGx5e3JsLmNsb3NlKCl9CiAgfQogIGlmKGZvbGRlci5zdGFydHNXaXRoKCd+LycpKWZvbGRlcj1wYXRoLmpvaW4ocmVxdWlyZSgnbm9kZTpvcycpLmhvbWVkaXIoKSxmb2xkZXIuc2xpY2UoMikpOwogIHNlcnZlKHNldHRpbmdzLGZvbGRlcik7Cn0KaWYocmVxdWlyZS5tYWluPT09bW9kdWxlKW1haW4oKS5jYXRjaCgoKT0+ewogIGNvbnNvbGUuZXJyb3IoJ9Cf0YDQvtCy0LXRgNGMINC/0YPRgtGMINC6INC/0LDQv9C60LUsINC00L7RgdGC0YPQvyDQuiDQt9Cw0LzQtdGC0LrQsNC8INC4INGE0LDQudC7INC/0L7QtNC60LvRjtGH0LXQvdC40Y8uJyk7cHJvY2Vzcy5leGl0Q29kZT0xOwp9KTsKZWxzZSBtb2R1bGUuZXhwb3J0cz17Y29uZmlnLGxvY2FsRGF0ZSxleHRyYWN0LGNvbm5lY3RGb2xkZXIsc2VhbCxtYXJrRGF0YSxzZXJ2ZX07Cg==')],{type:'application/octet-stream'}));
+   a.download='hq-link.cjs';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),15000);
+ }
+ const un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+ const keyFor=sync=>crypto.subtle.importKey('raw',Uint8Array.from(sync.secret.match(/../g),s=>parseInt(s,16)),'AES-GCM',false,['decrypt','encrypt']);
+ let seq=0,checkTimer;
+ async function snapshot(m){
+   const sync=p?.sync;if(!sync)return;const n=++seq;
+   const buf=await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(m.iv)},await keyFor(sync),un64(m.data));
+   if(p?.sync!==sync||n!==seq)return;
+   const d=JSON.parse(new TextDecoder().decode(buf));
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||!Number.isFinite(d.at)||!Array.isArray(d.rows)||d.rows.some(t=>!/^[a-f0-9]{40}$/.test(t.id)||typeof t.title!=='string'||!t.title.trim()||t.title.length>160||typeof t.done!=='boolean'))return;
+   clearTimeout(checkTimer);syncStatus=d.missing?'Проверь папку и название заметки.':'Список актуален';
+   if(pendingMark){
+     const success=d.rows.some(t=>t.id===pendingMark&&t.done);
+     if(success)award('md'+pendingMark,25);else notice('Галочку не удалось подтвердить. Проверь заметку.');
+     pendingMark='';
+   }
+   p.daily=d;save();header();redraw('mine','sync');
+ }
+ async function markDaily(id){
+   if(!live)return notice('Помощник на Mac сейчас не в сети. Подключи его для записи.');
+   if(pendingMark)return notice('Дождись подтверждения предыдущей галочки.');
+   const sync=p.sync,iv=crypto.getRandomValues(new Uint8Array(12));
+   const json=JSON.stringify({date:p.daily.date,id});
+   const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},await keyFor(sync),new TextEncoder().encode(json));
+   if(p?.sync!==sync||!send({t:'mark',iv:b64(iv),data:b64(data)}))return;
+   pendingMark=id;notice('Запрашиваю запись галочки на Mac…');
+   clearTimeout(checkTimer);checkTimer=setTimeout(()=>{pendingMark='';notice('Нет подтверждения с Mac. Обнови задачи.')},10000);
+ }
+ function readNote(note){
+   if(!p||!note)return;
+   const old=new Set(p.mine.filter(t=>t.src&&t.done).map(t=>t.id));
+   p.mine=p.mine.filter(t=>!t.src).concat(note.rows.map(t=>({...t,src:true,done:t.done||old.has(t.id)})));
+   save();draw();notice('Задач из файла · '+note.rows.length);
+ }
+ function pause(){
+   const c=p.clock;if(!c)return;
+   if(c.end){c.ms=Math.max(0,c.end-Date.now());c.end=0}
+   else c.end=Date.now()+c.ms;
+   save();header();
+ }
+ function updateTime(){
+   if(!active)return;
+   const c=p.clock,l=left();
+   if(c&&l<=0){
+     p.clock=null;award('clock'+c.id,Math.min(c.minutes,25));save();
+     focusID='';redraw('team','mine','focus');notice('Фокус завершён! +'+Math.min(c.minutes,25)+' XP. Отметь готовые задачи.');return;
+   }
+   if($('hqMic')){
+     const st=roomVoice.status(),mic=$('hqMic');
+     mic.parentNode.disabled=!st.joined;
+     const stateText={off:'Микрофон выкл.',muted:'Без звука',pending:'Ожидание…',live:'● В эфире'}[st.mic];
+     if(mic.textContent!==stateText)mic.textContent=stateText;
+     mic.parentNode.classList.toggle('accent',st.mic==='live');
+   }
+   if($('hqFoot'))$('hqFoot').textContent=(ready?'● В сети':'○ Без связи')+'  ·  '+p.xp+' XP';
+   const t=c?(c.end?'':'Пауза · ')+fmtTime(l):'Фокус';
+   for(const x of document.querySelectorAll('[data-countdown]'))if(x.textContent!==t)x.textContent=t;
+ }
+ function drawPairs(){
+   const mount=$('hqPairs');if(!mount)return;
+   hqPairsView(mount,pairs,action=>{
+     if(!send({t:'pairs',action}))notice('Для игры нужна связь с сервером.');
+   });
+ }
+
+
+ async function click(a,id){
+   if(loading)return;
+   if(a==='close')return view('');
+   if(['new','import','login'].includes(a)){authTab=a;return draw()}
+   if(!active)return;
+   if(['mine','team','friends','profile','sync','game','focus'].includes(a)){
+     if(a==='focus')focusID='';
+     return view(a);
+   }
+   if(a==='exit'){if(owns()&&members.length>1&&!confirm('Выйти? Гости вернутся в свои дома.'))return;await vault.save();backToMenu();return}
+   if(a==='mic'){$('voiceMic').click();updateTime();return}
+   if(a==='backup'){await vault.backup();return}
+   if(a==='bridge'){
+     if(!p.sync){
+       p.sync={channel:rand(32),secret:rand(32)};
+       await vault.save();if(!p)return;
+       send({t:'watch',channel:p.sync.channel});
+     }
+     downloadBridge();draw();return;
+   }
+   if(a==='unlink'){
+     if(!confirm('Убрать дневной список и отвязать ключ в этом профиле? На Mac останови помощник нажатием Ctrl+C.'))return;
+     send({t:'watch',channel:''});delete p.daily;delete p.sync;live=false;pendingMark=syncStatus='';clearTimeout(checkTimer);
+     save();header();draw();return;
+   }
+   if(a==='refresh'){
+     if(pendingMark)return notice('Идёт запись. Подожди немного.');
+     if(live&&send({t:'refresh'})){
+       syncStatus='Обновляю…';redraw('mine','sync');
+       clearTimeout(checkTimer);checkTimer=setTimeout(()=>{syncStatus='Помощник не ответил. Проверь Mac.';redraw('sync','mine')},9000);
+     }else notice('Сначала запусти помощник на Mac.');
+     return;
+   }
+   if(a==='pick'||a==='read'){const u=p,note=await(a==='pick'?md.pick():md.refresh());if(u===p)readNote(note);return}
+   if(a==='forget'){await md.forget();if(!p)return;p.mine=p.mine.filter(t=>!t.src);save();draw();return}
+   if(a==='write'){
+     const rows=p.mine.filter(t=>t.src),res=await(md.info().writable?md.write(rows):md.download(rows));
+     notice('Обновлено · '+res.changed+'    Пропущено · '+res.skipped);return;
+   }
+   if(a==='time'){focusID=id;view('focus');return}
+   if(a==='resumeWork'){if(p.clock&&!p.clock.end)pause();view(taskTab);return}
+   if(a==='pause'){pause();draw();return}
+   if(a==='stop'){p.clock=null;save();header();view(taskTab);return}
+   if(a==='look'){
+     if(+id>=level()||!colors[id])return;
+     p.look=Number(id);save();header();send({t:'look',look:p.look,level:level()});draw();return;
+   }
+   if(a==='link'||a==='copy'){
+     const text=a==='copy'?id:location.origin+location.pathname+'?hq='+house;
+     try{await navigator.clipboard.writeText(text);notice('Скопировано')}catch{prompt('Скопируй текст',text)}
+     return;
+   }
+   if(a==='decline'||a==='accept'){
+     requests=requests.filter(i=>i.id!==id);invites=invites.filter(i=>i.who.id!==id);
+     if(a==='accept')send({t:a,id});header();draw();return;
+   }
+   if(a==='invite'||a==='return'||a==='remove'){
+     if(a==='remove'){if(!confirm('Убрать из друзей?'))return;p.friends=p.friends.filter(f=>f.id!==id);save();draw()}
+     send({t:a,id});return;
+   }
+   if(a==='join'){send({t:'join',code:id});return}
+   const t=mine().find(x=>x.id===id);
+   if(a==='share'&&t){
+     if(confirm('Все гости этого дома увидят копию задачи «'+t.title+'». Разместить на доске?'))send({t:'task',op:'create',title:t.title,assignee:p.id});
+     return;
+   }
+   if((a==='delete'||a==='clear')&&!confirm(a==='clear'?'Убрать выполненные задачи из списка?':'Убрать задачу?'))return;
+   if(page==='team'){
+     if(!send({t:'task',op:a,id}))notice('Нет связи с домом.');return;
+   }
+   if(page!=='mine')return;
+   if(a==='clear')p.mine=p.mine.filter(q=>!q.done||q.src);
+   else if(a==='delete')p.mine=p.mine.filter(q=>q.id!==id);
+   else if(a==='done'&&t&&!t.done){
+     if(p.daily?.rows.includes(t)){
+       if(confirm('Отметить эту задачу выполненной и в заметке Claude на Mac?'))await markDaily(id);
+       return;
+     }
+     t.done=true;award((t.src?'md':'personal')+id,25);
+   }
+   save();draw();
+ }
+ async function submit(f){
+   if(loading)return;
+   const data=new FormData(f),read=k=>String(data.get(k)??'').trim();
+   if(f.id==='hqAuth'){
+     loading=true;const b=f.querySelector('button');b.disabled=true;b.textContent='Входим…';
+     try{
+       const pin=data.get('pin');
+       if(authTab==='new')p=await vault.create(read('nick'),pin);
+       else if(authTab==='login')p=await vault.open(read('user'),pin);
+       else{
+         try{p=await vault.importFile(data.get('backup'),pin)}
+         catch(e){if(e.code!=='EXISTS'||!confirm(e.message))throw e;p=await vault.importFile(data.get('backup'),pin,true)}
+       }
+       loading=false;view('');loading=true;start();
+     }catch(e){loading=false;draw();error(e)}
+     return;
+   }
+   if(!active)return;
+   if(f.id==='hqAsk'||f.id==='hqJoin'){
+     const s=getCode(read('code')),friend=f.id==='hqAsk';
+     if(!(friend?/^[a-f0-9]{12}$/:/^[a-f0-9]{8}$/).test(s)||s===p.id)return notice('Проверь '+(friend?'ID друга':'код дома')+'.');
+     send(friend?{t:'ask',id:s}:{t:'join',code:s});return;
+   }
+   if(f.id==='hqAdd'){
+     const title=read('title');if(!title)return;
+     if(page==='team'){if(!send({t:'task',op:'create',title,assignee:read('who')}))return notice('Нет связи с домом.');f.reset()}
+     else{p.mine.unshift({title,id:rand(12),done:false});save();draw()}
+     $('hqTitle')?.focus();return;
+   }
+   if(f.id==='hqTimer'&&!p.clock&&read('aim')){
+     const minutes=Number(read('duration'));if(![1,5,15,25,50].includes(minutes))return;
+     p.clock={id:rand(12),title:read('aim'),minutes,end:Date.now()+minutes*60000};save();header();view('');
+     notice('Фокус · '+minutes+' мин. Можно переключиться в рабочее приложение.');
+   }
+ }
+ for(const target of [modal,hud]){
+   target.addEventListener('click',e=>{
+     const b=e.target.closest('[data-hq]');if(b&&!b.disabled)click(b.dataset.hq,b.dataset.id).catch(error);
+     else if(e.target===modal)view('');
+   });
+   for(const type of ['mousedown','pointerdown','touchstart','touchend','touchmove','click'])target.addEventListener(type,e=>e.stopPropagation());
+ }
+ modal.addEventListener('submit',e=>{e.preventDefault();submit(e.target).catch(error)});
+ modal.addEventListener('change',e=>{if(e.target.dataset.assign)send({t:'task',op:'assign',id:e.target.dataset.assign,assignee:e.target.value})});
+ addEventListener('keydown',e=>{
+   if(!page){
+     if(active&&!prefs.open&&e.code==='Tab'&&!e.repeat&&!townLift.riding){e.preventDefault();view(taskTab)}
+     return;
+   }
+   if(e.key==='Escape'){e.preventDefault();view('')}
+   else if(e.key==='Tab'){
+     const nodes=[...sheet.querySelectorAll('button:not(:disabled),input,select,summary')].filter(x=>x.getClientRects().length);
+     if(nodes.length&&(e.shiftKey&&[nodes[0],sheet].includes(document.activeElement)||!e.shiftKey&&nodes.at(-1)===document.activeElement)){
+       e.preventDefault();nodes[e.shiftKey?nodes.length-1:0].focus();
+     }
+   }
+   e.stopImmediatePropagation();
+ },true);
+ function enter(){
+   if(loading||active)return;
+   $('chaseMode').click();
+   try{authTab=vault.list().length?'login':'new';view('auth')}catch(e){error(e)}
+ }
+ $('hqMode').addEventListener('click',enter);
+ if(/^[a-f0-9]{8}$/.test(link)){guestCode=link;setTimeout(()=>{if(state==='menu')enter()},160)}
+ function stopVoice(){
+   for(const e of Object.values(routes))e.conn.open=false;
+   routes={};voiceSig='';voice=null;roomVoice.leave();
+ }
+ function roster(list){
+   members=list;
+   const bySeat=k=>list.find(x=>x.seat===k);
+   for(const id in routes)if(bySeat(id)?.id!==routes[id].conn.peer){routes[id].conn.open=false;delete routes[id]}
+   for(const id in remotes)if(bySeat(id)?.id!==remotes[id].account){
+     scene.remove(remotes[id].group);delete remotes[id];
+   }
+   for(const m of list){
+     if(m.seat===myId)continue;
+     if(!remotes[m.seat]){
+       addRemote(m.seat,'runner');const r=remotes[m.seat];
+       r.group.visible=false;r.account=m.id;
+     }
+     if(!routes[m.seat]&&(owns()||m.seat==='H')){
+       const conn={open:true,viaRelay:true,netV:1,peer:m.id,get dataChannel(){return ws},
+         send:msg=>send({t:'audio',to:m.seat,msg})};
+       routes[m.seat]={conn,id:m.seat,voice:m.voice,role:'runner'};
+     }
+   }
+   const sig=list.map(m=>m.seat+m.id).join(',');
+   if(owns()&&sig!==voiceSig)roomVoice.host(voice,Object.values(routes),'runner');
+   voiceSig=sig;header();redraw('team','friends');
+ }
+ function visualBoard(){
+   const done=board.filter(t=>t.done).length,busy=board.filter(t=>!t.done&&t.crew.length).length;
+   set?.update({done,active:busy,open:board.length-busy-done});
+ }
+ function message(m){
+   switch(m.t){
+   case 'home':{
+     ready=true;stopVoice();clearRemotes();members=[];myId=m.seat;owner=m.owner;house=m.code;
+     voice={id:p.id,gameRoom:owner,on(){},off(){}};roomVoice.bind(voice);
+     if(!owns()){nextHome='';guestCode='';invites=invites.filter(i=>i.code!==house)}
+     board=m.board;pairs=m.pairs;visualBoard();spawn(myId==='H'?0:Number(myId[1]));header();
+     if(p.sync)send({t:'watch',channel:p.sync.channel});
+     if(owns()&&nextHome){send({t:'join',code:nextHome});nextHome=''}
+     else if(guestCode)view('friends');
+     else if(!owns()&&page==='friends')view('team');else redraw('sync','team','game','friends','mine','focus');
+     break;
+   }
+   case 'roster':roster(m.members);break;
+   case 'board':
+     board=m.board;if(owns()){p.board=board;save()}
+     visualBoard();header();redraw('team');break;
+   case 'award':award(m.id,25);break;
+   case 'pose':{
+     const r=remotes[m.seat];if(!r)break;
+     if(!r.group.visible){Object.assign(r.pos,m);r.group.visible=true}
+     r.goal=m;break;
+   }
+   case 'audio':{
+     const e=routes[m.from];if(!e)break;
+     if(m.msg.t==='voiceRoster'&&m.from==='H')roomVoice.guest(voice,e.conn,m.msg);
+     else roomVoice.packet(e.conn,m.msg,owns()?e:null);
+     break;
+   }
+   case 'online':online=m.ids;redraw('friends');break;
+   case 'ask':
+     requests=requests.filter(f=>f.id!==m.who.id).concat(m.who);
+     notice(m.who.name+' хочет дружить · Открой «Друзья»');header();redraw('friends');break;
+   case 'friend':
+     p.friends=p.friends.filter(f=>f.id!==m.who.id).concat({name:m.who.name,id:m.who.id});save();
+     notice('Теперь вы друзья · '+m.who.name);redraw('friends');break;
+   case 'remove':p.friends=p.friends.filter(f=>f.id!==m.id);save();redraw('friends');break;
+   case 'invite':
+     invites=invites.filter(i=>i.who.id!==m.who.id).concat(m);notice(m.who.name+' приглашает в дом · Открой «Друзья»');header();redraw('friends');break;
+   case 'pairs':pairs=m.pairs;drawPairs();break;
+   case 'notice':notice(m.text);break;
+   case 'duplicate':notice('Профиль уже в игре. Сначала выйди на другом устройстве.');backToMenu();break;
+   case 'sync':live=m.connected;if(!live)syncStatus='';redraw('sync','mine');break;
+   case 'snapshot':snapshot(m).catch(()=>notice('Не удалось расшифровать список. Проверь ключ помощника.'));break;
+   }
+ }
+ function connect(){
+   if(!active)return;
+   const s=ws=new WebSocket(address());
+   s.onopen=()=>{
+     if(active&&ws===s)s.send(JSON.stringify({t:'hi',name:p.name,key:p.key,level:level(),look:p.look,
+       board:p.board,friends:p.friends.map(f=>f.id),voice:roomVoice.capability()}));
+   };
+   s.onmessage=e=>{if(active&&s===ws)message(JSON.parse(e.data))};
+   s.onclose=()=>{
+     if(!active||s!==ws)return;
+     if(ready&&!owns())nextHome=house;ready=live=false;stopVoice();clearRemotes();members=[];online=[];house='';header();
+     redraw('team','sync','mine','friends');notice('Связь прервалась. Подключаюсь снова…');
+     reconnect=setTimeout(connect,3200);
+   };
+ }
+
+
+ function header(){
+   if(!active)return;
+   $('hqLeft').innerHTML=btn('profile','<i class="hqDot" style="background:'+colors[p.look]+'"></i>'+esc(p.name)+' · Ур. '+level()+'<b style="width:'+p.xp%100+'%"></b>','hqTag');
+   $('hqMid').innerHTML=btn('team',icon('board')+'<span>Задачи</span> '+board.filter(t=>t.done).length+'/'+board.length)+
+    btn('focus',icon('clock')+'<span data-countdown></span>','hqCountdown');
+   $('hqRight').innerHTML=btn('friends',icon('people')+(ready?esc(house.toUpperCase())+' · '+members.length:'/ офлайн')+(flags()?'<i>'+flags()+'</i>':''));
+   updateTime();
+ }
+ function spawn(i){
+   townLift.cancel();const st=set.spawns[i];Object.assign(player,st,{pitch:-.055});
+   grounded=true;velY=yOff=0;clearMovement();resetMotion();resetFeel();near=null;
+ }
+ function start(){
+   lastMap=selectedMap;selectMap('town');
+   ensureThree(()=>{
+     buildMap();clearRemotes();placeItems([]);placeWeapons([]);
+     base=walls;root=new THREE.Group();scene.add(root);set=hqFurnish(root);
+     walls=base.concat(set.walls);townFurniture();townResetNav();
+     mode='hq';myRole='runner';myId='H';spectating=false;hasWeapon=cloakActive=false;weaponType=null;weaponAmmo=0;
+     frozenT=slowT=cloakT=campT=0;campPenalty=false;stam=STAM_MAX;canSprint=true;sprinting=false;nearestHunterDist=999;
+     clearSpectator();clearFinish();resetPoses();resetSweep();resetEcho();resetDispatch();
+     hideAllMenus();spawn(0);state='play';startTime=performance.now();elapsed=0;resetFrameScene();
+     active=true;loading=false;ready=false;owner=p.id;board=p.board;taskTab='team';
+     md=hqMarkdown(p.id);
+     const mineMD=md;
+     md.restore().then(note=>{if(note&&mineMD===md)redraw('sync')}).catch(()=>{});
+     document.body.classList.add('inHQ');
+     hud.hidden=false;
+     hud.innerHTML='<div id="hqLeft"></div><div id="hqMid"></div><div id="hqRight"></div><div id="hqMarks"></div><i id="hqSight"></i><div id="hqBar">'+
+       btn('mine',icon('board')+' Мои задачи')+btn('game',icon('play')+' Пары')+btn('friends',icon('people')+' Друзья')+btn('exit',icon('exit')+' Меню')+
+       '</div><div id="hqHint"></div>';
+     visualBoard();header();clockTimer=setInterval(updateTime,500);
+     if(location.protocol==='https:'||location.protocol==='http:')connect();
+     notice(isTouch?'Коснись метки или подойди к столу':'WASD · идти     E · открыть     Tab · доска     B · камера');
+   });
+ }
+ function close(){
+   if(!active)return;
+   active=ready=live=loading=false;page='';clearTimeout(reconnect);clearTimeout(checkTimer);clearInterval(clockTimer);
+   ws?.close();ws=null;stopVoice();townLift.cancel();clearRemotes();set.dispose();scene.remove(root);root=set=null;
+   walls=base;townResetNav();hidePerspective();clearMovement();
+   if(lastMap!==selectedMap)selectMap(lastMap);
+   modal.hidden=hud.hidden=true;hud.replaceChildren();sheet.replaceChildren();
+   document.body.classList.remove('inHQ','hqOpen');
+   house=owner=focusID=pendingMark=syncStatus=nextHome='';members=[];requests=[];invites=[];online=[];board=[];pairs=null;md=p=null;
+   vault.close().catch(error);
+ }
+ function action(){
+   if(page||prefs.open||townLift.riding||townLift.use())return;
+   view(near?.kind==='game'?'game':near?.kind==='desk'?'mine':'team');
+ }
+ const point=new T.Vector3();
+ function marks(){
+   const parent=$('hqMarks'),mobile=isTouch||innerWidth<670;
+   let n=0,best=Infinity;near=null;
+   function pin(x,y,z,label,cls,action='',color=''){
+     point.set(x,y,z).project(viewer);
+     if(point.z<-1||point.z>1||Math.abs(point.x)>.94||Math.abs(point.y)>.85)return;
+     let b=parent.children[n++];
+     if(!b){b=document.createElement('button');b.type='button';parent.appendChild(b)}
+     b.hidden=false;b.className=cls;b.style.left=((1+point.x)*50)+'%';b.style.top=((1-point.y)*50)+'%';
+     b.style.color=color;if(action)b.dataset.hq=action;else delete b.dataset.hq;
+     if(b.textContent!==label)b.textContent=label;
+   }
+   for(const s of set.spots){
+     const dx=s.x-player.x,dz=s.z-player.z,d=Math.hypot(dx,dz);
+     if(yOff>2.45||d>7||player.x<6.3||player.z<-.4)continue;
+     const facing=(-Math.sin(player.yaw)*dx-Math.cos(player.yaw)*dz)/Math.max(.04,d);
+     const score=d+4*(1-facing);
+     if(d<=(s.kind==='board'?3.65:2.8)&&facing>.38&&score<best){near=s;best=score}
+     if(d<.6)continue;
+     const act=s.kind==='game'?'game':s.kind==='desk'?'mine':'team';
+     if(s.id==='desk2'&&d>2.4||mobile&&s.kind==='desk'&&d>3.4)continue;
+     pin(s.x,s.aimY+(s.kind==='board'?.75:.31),s.z,s.kind==='game'?'Пары':s.kind==='board'?'Общая доска':'Мои дела','hqPin',act);
+   }
+   for(const m of members){
+     const r=remotes[m.seat];if(!r?.goal)continue;
+     const v=r.group.position,a=r.goal.activity;if(Math.abs(v.y-yOff)>2.7||Math.hypot(v.x-player.x,v.z-player.z)>13)continue;
+     pin(v.x,v.y+2.19,v.z,m.name+' · '+m.level+(a==='work'?' · '+fmtTime(r.goal.left):a==='rest'?' · Пары':a?' · Доска':''),'hqPlayer','',colors[m.look]);
+   }
+   for(let i=n;i<parent.children.length;i++)parent.children[i].hidden=true;
+   const el=$('hqHint'),lift=townLift.hint();
+   const hint=lift||near?.label||(!isTouch&&!document.pointerLockElement?'Кликни для обзора мышью':!mobile?'Tab · доска задач':'');
+   const label=(!mobile&&!lift&&near?bindLabel(binds.use)+' · ':'')+hint;
+   if(el.textContent!==label)el.textContent=label;el.hidden=!label;
+ }
+ function tick(dt,now){
+   const t=now*.001;
+   if(townLift.riding)townLift.tick(dt);
+   else if(!page&&!prefs.open){
+     updatePlayer(dt);updateStamina(dt);updateHeight(dt);bob+=motion.flat*(sprinting?1.88:2.48);
+   }
+   if(now-lastPose>80){
+     lastPose=now;send({t:'pose',x:player.x,z:player.z,h:yOff,yaw:Math.atan2(Math.sin(player.yaw),Math.cos(player.yaw)),
+       activity:page==='game'?'rest':p.clock?.end?'work':page?'board':'',left:left()});
+   }
+   if((page||prefs.open)&&now-lastRender<67)return;
+   lastRender=now;
+   const blend=1-Math.exp(-dt*22);
+   for(const r of Object.values(remotes)){
+     const v=r.pos,q=r.goal;if(!q)continue;
+     for(const k of ['x','z','h'])v[k]+=(q[k]-v[k])*blend;
+     v.yaw+=Math.atan2(Math.sin(q.yaw-v.yaw),Math.cos(q.yaw-v.yaw))*blend;v.height=v.h;
+     r.group.position.set(v.x,v.h,v.z);r.group.rotation.y=v.yaw+Math.PI;
+   }
+   camera.position.set(player.x,1.64+yOff+.025*Math.sin(bob)*feel.walk-.985*(motion.low||0),player.z);
+   camera.rotation.set(player.pitch,player.yaw,0,'YXZ');scoreTick(t,dt);pulseActors(dt,t);renderGame(t,dt,false);
+   if(!page&&!prefs.open&&!townLift.riding)marks();
+ }
+ return {get active(){return active},get blocked(){return !!page},tick,close,action};
+})();
+
+
 document.getElementById('btnAI').addEventListener('click',startAI);
 function selectMap(m){if(selectedMap!==m)currentMapBuilt=null;selectedMap=m;if(m==='town')townPreload();escapeTrack.setMap(m);[['dust','mapDust'],['market','mapMarket'],['maze','mapMaze'],['town','mapTown']].forEach(([k,id])=>document.getElementById(id).classList.toggle('sel',k===m));}
 document.getElementById('mapDust').addEventListener('click',()=>selectMap('dust'));
