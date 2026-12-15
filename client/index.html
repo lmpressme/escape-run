@@ -24274,6 +24274,12 @@ const hq=(()=>{
      for(const o of scene.children.filter(o=>!before.has(o))){scene.remove(o);group.add(o)}
      // Skies and chase exits belong to the arena modes, not to the city.
      group.traverse(o=>{if(o.isMesh&&o.geometry?.parameters?.radius===225)o.visible=false});
+     // The outer walls stay drawn from the street; the rest only inside.
+     for(const o of group.children){
+       const q=o.geometry?.parameters;
+       o.userData.shell=!!(o.isMesh&&q&&(q.width>=ARENA_X*2-.01||q.depth>=ARENA_Z*2-.01)&&Math.min(q.width,q.depth)<2);
+       if(!o.userData.shell)o.visible=false;
+     }
      parent.add(group);
      moved=walls.map(w=>({...w,x:w.x+dx,z:w.z+dz}));
    }finally{
@@ -24282,6 +24288,28 @@ const hq=(()=>{
      if(keep.cache)gfx.cache.set(key,keep.cache);else gfx.cache.delete(key);
    }
    return moved;
+ }
+ // 18.7 · Only the zone you are in is drawn. In the city the arenas show
+ // just their outer walls; inside an arena the city is hidden (the sky stays).
+ let cityZone='';
+ function cityZoneOf(x,z){
+   for(const [k,at] of Object.entries(CITY.arenas))if(Math.abs(x-at.dx)<ARENA_X&&Math.abs(z-at.dz)<ARENA_Z)return k;
+   return 'city';
+ }
+ function cityShow(zone){
+   if(zone===cityZone||!root)return;
+   cityZone=zone;
+   const inCity=zone==='city';
+   for(const m of mapMeshes){
+     if(m.isGroup)for(const c of m.children)c.visible=inCity||c.geometry?.parameters?.radius===225;
+     else m.visible=inCity;
+   }
+   for(const c of root.children){
+     if(c.name.startsWith('Арена ')){
+       const inside=c.name.slice(6)===zone;
+       for(const k of c.children)if(!(k.isMesh&&k.geometry?.parameters?.radius===225))k.visible=inside||!!k.userData.shell;
+     }else c.visible=inCity;
+   }
  }
  function cityJump(to){
    if(!active||!to)return;
@@ -25002,6 +25030,7 @@ const radio=(()=>{
    clearMasks();clearImpacts();
    mood?.dispose();mood=null;gate?.();gate=null;speaker?.dispose();speaker=null;
    clearTablePieces();patio?.dispose();patio=atTable=null;
+   cityShow('city');cityZone='';
    set?.dispose();city?.dispose();city=null;worldBound=null;cityMap(false);scene.remove(root);root=set=null;
    walls=base;townResetNav();
  }
@@ -27364,7 +27393,7 @@ const radio=(()=>{
  }
  function tick(dt,now){
    const t=now*.001,peers=positions(),still=!!seated||blind()||townLift.riding;
-   duelUI(now);delayTick(dt,now);
+   duelUI(now);delayTick(dt,now);if(city)cityShow(cityZoneOf(player.x,player.z));
    if(townLift.riding)townLift.tick(dt);
    else if(!still&&!page&&!prefs.open){
      updatePlayer(dt);updateStamina(dt);updateHeight(dt);bob+=motion.flat*(sprinting?1.88:2.48);
