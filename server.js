@@ -9,9 +9,15 @@ const { WebSocket, WebSocketServer } = require('ws');
 
 const RELEASE = Object.freeze({
   web: '18.6',
-  version: '18.6.0',
+  version: '18.7.0',
   download: 'https://github.com/lmpressme/escape-run/releases/latest',
-  notes: 'Браузер на игровом компьютере и исправленный вход в WhatsApp.'
+  notes: 'Приложение теперь обновляется само: кнопка «Обновить», без скачивания вручную.',
+  // The 18.7+ Mac app replaces itself from this release asset after checking its size and SHA-256.
+  mac: Object.freeze({
+    zip: 'https://github.com/lmpressme/escape-run/releases/download/v18.7.0/Why-Not-Mac.zip',
+    size: 119440511,
+    sha256: '07b751624c4699ccefaa174b15207b138311b43bda11516d7196420a654e9ea5'
+  })
 });
 
 function createServer() {
