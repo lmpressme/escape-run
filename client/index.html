@@ -6018,7 +6018,11 @@ function updateHeight(dt){
  if(grounded&&yOff>floor+(town?.215:.002))grounded=false;
  if(!grounded){
    yOff+=velY*dt-GRAV*dt*dt*.5;velY-=GRAV*dt;
-   const cap=town&&!m.drop&&(m.townFloor===5||m.townFloor===0)&&Math.abs(player.x)<14.5&&Math.abs(player.z)<12.2?m.townFloor+2.36:selectedMap==='maze'?(myRole==='hunter'?1.99:2.42):selectedMap==='market'?3.53:20;
+   let cap=town&&!m.drop&&(m.townFloor===5||m.townFloor===0)&&Math.abs(player.x)<14.5&&Math.abs(player.z)<12.2?m.townFloor+2.36:selectedMap==='maze'?(myRole==='hunter'?1.99:2.42):selectedMap==='market'?3.53:20;
+   if(town&&!m.drop&&m.townFloor===0){
+     const ceiling=townStairCeiling(player.x,player.z);
+     if(ceiling!==null)cap=Math.min(cap,ceiling-2.14);
+   }
    if(yOff>cap){yOff=cap;velY=Math.min(0,velY)}
    const nextFloor=town?floor:supportLevel(player.x,player.z,localRadius(),yOff+Math.abs(velY)*dt+.012);
    if(yOff<=nextFloor&&(town||velY<=0)){
@@ -8179,7 +8183,9 @@ function chasePosition(target,desired,boxes=walls){
       if(px< -15.88-pad||px>15.99+pad||pz< -13.58-pad||pz>13.64+pad)return false;
       if(py>=9.5-pad)return true;
       const surface=townStairHeight(px,pz);
-      return surface!==null?py<surface+pad:py>4.5-pad&&py<5+pad;
+      if(surface===null)return py>4.5-pad&&py<5+pad;
+      const underside=townStairCeiling(px,pz,surface);
+      return py<surface+pad&&(underside===null||py>underside-pad);
     }
     const count=Math.max(1,Math.ceil(length*stop/.08));
     for(let i=1;i<=count;i++){
@@ -8380,7 +8386,7 @@ const townFlights=[
   {x:43.52,z:252.40,dir:-1,back:40.36,span:3.40,first:1.71,middle:.86,last:1.94},
   {x:36.95,z:250.39,dir: 1,back:40.11,span:3.51,first:1.71,middle:.97,last:1.94}
 ];
-function townStairHeight(x,z){
+function townStairHeight(x,z,feet=5){
   const X=x/1.55+39.5,Z=z/1.55+251.7;
   for(const s of townFlights){
     const u=(X-s.x)*s.dir,v=(Z-s.z)*s.dir;
@@ -8389,14 +8395,22 @@ function townStairHeight(x,z){
     // Smooth support under the treads, level at both turns. Nominal slab
     // heights in model space are 0.10, 1.37, 2.83 and 4.10.
     if(v<=.60)return 1.5875*Math.min(1,u/s.first);
-    if(v>=s.span-.60)return 5-1.5875*Math.min(1,u/s.last);
+    if(v>=s.span-.60){
+      // A ground-floor doorway runs under the return flight in both wings.
+      if(feet<2.5&&u<width-1.20)return null;
+      return 5-1.5875*Math.min(1,u/s.last);
+    }
     if(u<width-1.20)return null;
     return 1.5875+1.825*Math.max(0,Math.min(1,(v-s.middle)/(s.span-.60-s.middle)));
   }
   return null;
 }
 function townGround(x,z,feet=0){
-  return townStairHeight(x,z)??(feet>=2.5?5:0);
+  return townStairHeight(x,z,feet)??(feet>=2.5?5:0);
+}
+function townStairCeiling(x,z,surface=townStairHeight(x,z)){
+  // Allow for the tread depth and half a riser below the smooth slope.
+  return surface!==null&&townStairHeight(x,z,0)===null?surface-.46:null;
 }
 function townStairWalls(){
   const boxes=[];
@@ -8408,12 +8422,12 @@ function townStairWalls(){
         stair:true,level});
     }
     rail(0,-.60,width,-.60);rail(width,-.60,width,s.span+.60);
-    rail(width,s.span+.60,0,s.span+.60);
+    rail(width,s.span+.60,inside,s.span+.60);
+    rail(inside,s.span+.60,0,s.span+.60,1);
     rail(0,.60,inside,.60);rail(inside,.60,inside,s.span-.60);
     rail(inside,s.span-.60,0,s.span-.60);
-    // Opposite storeys see a closed end. The same opening is clear for the
-    // actor approaching from the matching floor, including during a jump.
-    rail(0,-.60,0,.60,1);rail(0,s.span-.60,0,s.span+.60,0);
+    // The lower corridor ends at the solid landing behind the doorway.
+    rail(0,-.60,0,.60,1);rail(inside,s.span-.60,inside,s.span+.60,0);
   }
   return boxes;
 }
@@ -8425,7 +8439,7 @@ function townCollide(nx,nz,radius,feet=0,bodyY=null){
   const level=feet>=2.5?1:0,ox0=nx,oz0=nz;
   for(let pass=0;pass<3;pass++){
     let changed=false;
-    const stairs=townStairHeight(nx,nz)!==null;
+    const stairs=townStairHeight(nx,nz,feet)!==null;
     for(const b of obstacles){
       if(b.top!=null&&bodyY>=b.top-.002)continue;
       const rr=b.top==null?r:townFoot;
@@ -8458,7 +8472,7 @@ function townCollide(nx,nz,radius,feet=0,bodyY=null){
     for(const x of xs)for(const z of zs){
       const d=(x-ox0)**2+(z-oz0)**2;
       if(d>best)continue;
-      const stair=townStairHeight(x,z)!==null;
+      const stair=townStairHeight(x,z,feet)!==null;
       if(near.some(b=>(!stair||b.stair||b.level==null)&&
         Math.abs(x-b.x)<b.hw+(b.top==null?r:townFoot)-1e-8&&Math.abs(z-b.z)<b.hd+(b.top==null?r:townFoot)-1e-8))continue;
       nx=x;nz=z;best=d;
@@ -8468,7 +8482,7 @@ function townCollide(nx,nz,radius,feet=0,bodyY=null){
   return {x:nx,z:nz};
 }
 
-// A two-layer grid with one, not two, traversable cells per stair position.
+// Stair turns link the two layers. The corridors below stay independent.
 // The map is rasterized once. A reverse wave from the target stops when it
 // reaches the bot, and can be continued on subsequent ticks.
 let townNav=null;
@@ -8494,6 +8508,11 @@ function townBuildNav(){
     const y=townStairHeight(i*step,j*step);
     if(y===null)continue;
     const k=cx+i+w*(cz+j);
+    if(y>=2.5&&townStairHeight(i*step,j*step,0)===null){
+      // Keep the ground-floor jambs and furniture, open just the upper path.
+      solid[k+n]=0;
+      continue;
+    }
     link[k]=y<2.5?1:2;
     solid[k]=y<2.5?0:1;solid[k+n]=y<2.5?1:0;
   }
@@ -8560,7 +8579,7 @@ function townBuildNav(){
   // Shorten Manhattan paths using a swept segment. Only a segment wholly
   // inside a single stairwell can ignore the planar interior walls.
   function clear(a,b){
-    const sa=townStairHeight(a.x,a.z),sb=townStairHeight(b.x,b.z);
+    const sa=townStairHeight(a.x,a.z,a.height??0),sb=townStairHeight(b.x,b.z,b.height??0);
     const stair=sa!==null&&sb!==null;
     const layer=(sa??a.height??0)>=2.5?1:0;
     if(!stair&&layer!==Number((sb??b.height??0)>=2.5))return false;
@@ -11580,9 +11599,13 @@ function genCode(){return String(Math.floor(1000+Math.random()*9000));}
 // The host owns the roster. A signaling offer, a failed ICE exchange and
 // a click are not players. Only a confirmed data channel occupies a seat.
 const partyRoom=(()=>{
- const by=id=>document.getElementById(id),build='17.7',relayUrls=['wss://fioricet-lime-export-ser.trycloudflare.com/room/8d088fb06b79efda197e6fb9dc851d741744ff74e53cb27f','wss://dsc-shortly-traffic-positioning.trycloudflare.com/room/8d088fb06b79efda197e6fb9dc851d741744ff74e53cb27f'];
- const localProxy=true;
- if(localProxy)relayUrls.unshift('ws://127.0.0.1:18765/room/8d088fb06b79efda197e6fb9dc851d741744ff74e53cb27f');
+ const by=id=>document.getElementById(id),build='17.7';
+ const secure=location.protocol==='https:';
+ const peerOptions={
+   host:location.hostname,port:Number(location.port)||(secure?443:80),
+   path:'/signal/',secure,debug:0
+ };
+ const relayUrl=(secure?'wss://':'ws://')+location.host+'/room';
  const messages={
    full:'Все места заняты. Попроси создателя проверить число мест.',
    running:'Раунд уже идёт. Войти можно, когда все вернутся в лобби.',
@@ -11663,44 +11686,8 @@ const partyRoom=(()=>{
    setTimeout(()=>{try{c.close()}catch{}},550);
  }
  // The relay only routes game packets by room and slot. Voice frames on this route are encrypted per connection.
- // Both temporary routes lead to the same process. Pick a single
- // transport before authenticating to avoid reserving two slots.
  function fastSocket(){
-   let live=null,closed=false,launched=0,done=0;
-   const paths=[];
-   const api={
-     get readyState(){return closed?3:live?.readyState||0},
-     get bufferedAmount(){return live?.bufferedAmount||0},
-     send(msg){if(!closed&&live?.readyState===1)live.send(msg)},
-     close(){
-       if(closed)return;
-       closed=true;clearTimeout(next);
-       for(const socket of paths)try{socket.close()}catch{}
-       queueMicrotask(()=>api.onclose?.());
-     }
-   };
-   let next;
-   function connect(){
-     if(closed||live||launched>=relayUrls.length)return;
-     let socket;
-     clearTimeout(next);next=setTimeout(connect,localProxy&&launched===0?160:2650);
-     const failed=()=>{
-       if(closed||live&&live!==socket)return;
-       if(live||++done===relayUrls.length)api.close();
-       else connect();
-     };
-     try{socket=new WebSocket(relayUrls[launched++])}catch{queueMicrotask(failed);return}
-     paths.push(socket);
-     socket.onclose=failed;
-     socket.onopen=()=>{
-       if(closed||live){socket.close();return}
-       live=socket;api.local=socket.url.startsWith('ws://127.0.0.1:');clearTimeout(next);
-       for(const other of paths)if(other!==live)other.close();
-       api.onopen?.();
-     };
-     socket.onmessage=e=>{if(!closed&&live===socket)api.onmessage?.(e)};
-   }
-   connect();return api;
+   return new WebSocket(relayUrl);
  }
  function channel(socket,slot,pid,key){
    const callbacks=new Map(),host=slot!=null;
@@ -11726,7 +11713,7 @@ const partyRoom=(()=>{
    displayLatency();
    const total=hostConns.length+1,limit=story.selected?2:spy.selected?spy.seats:6;
    const relay=hostConns.filter(e=>e.conn.viaRelay).length;
-   by('roomLine').textContent='Сборка '+build+'  ·  '+(current.registered?(current.socket?.local?'Сервер на этом Mac':'Резерв доступен'):current.direct?'Прямое подключение':'Подключаемся…')+(relay?'  ·  Через сервер '+relay:'');
+   by('roomLine').textContent='Сборка '+build+'  ·  '+(current.registered?'Сервер подключён':current.direct?'Прямое подключение':'Подключаемся…')+(relay?'  ·  Через сервер '+relay:'');
    if(hostConns.some(e=>!e.modern||!e.voice))by('roomLine').textContent+='  ·  У гостя старая сборка';
    for(const e of hostConns)send(e.conn,{t:'roomCount',total,limit,build,people,bots:spy.selected?spy.botCount:null});
  }
@@ -11888,7 +11875,7 @@ const partyRoom=(()=>{
    if(c.open)opened();
  }
  function hostRelay(s){
-   if(current!==s||s.socket||!relayUrls.length)return;
+   if(current!==s||s.socket)return;
    const socket=s.socket=fastSocket(),links=new Map();
    const limit=setTimeout(()=>{if(!s.registered)socket.close()},10000);
    socket.onopen=()=>socket.send(JSON.stringify(['host',s.code]));
@@ -11917,7 +11904,7 @@ const partyRoom=(()=>{
  function create(retries=0){
    stop();mode='online';myRole='hunter';myId='H';hostConns=[];guestConn=null;
    by('roomCode').textContent='——';
-   const code=genCode(),room=peer=new Peer('nmsD-'+code,{debug:0});
+   const code=genCode(),room=peer=new Peer('nmsD-'+code,{...peerOptions});
    const s=current={host:true,nick:ownName()||defaults.H,peer:room,code,pending:new Set(),direct:false,registered:false};
    room.gameRoom='nmsD-'+code;roomVoice.bind(room);hide('menuScreen');show('hostScreen');
    if(spy.selected)spy.resetSeats();
@@ -11957,7 +11944,7 @@ const partyRoom=(()=>{
    if(!/^\d{4}$/.test(code)){setJoinStatus('Введи четыре цифры кода','err');return}
    stop();mode='online';myId='';myRole='runner';matchNo=0;guestConn=null;
    const force=by('relayOnly').checked,addr='nmsD-'+code,key=newSeat(code);
-   const room=peer=new Peer({debug:0});
+   const room=peer=new Peer({...peerOptions});
    const s=current={peer:room,nick:ownName(),joining:true,joined:false,code,relay:false};
    by('guestNames').replaceChildren();busy(true);room.gameRoom=addr;roomVoice.bind(room);by('guestLine').textContent='';
    setJoinStatus('Соединяемся…','');
@@ -15549,7 +15536,7 @@ const phonePad=(()=>{
 
 // Room numbers go in the fragment so the HTTP host never receives them.
 ;(()=>{
- const base='https://findings-annually-theatre-ceiling.trycloudflare.com/561de55baf474b6662b4183b11b252/',by=id=>document.getElementById(id);
+ const base=location.origin+'/',by=id=>document.getElementById(id);
  const code=by('roomCode'),label=document.querySelector('#hostScreen .room-code-label');
  const tap='Код · пригласить',copy='Код · копировать ссылку';
  const invite=isTouch&&navigator.share?tap:copy;
