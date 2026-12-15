@@ -712,7 +712,9 @@ test('Club | the whole room must sleep and waking skips just this night',limits,
     return Promise.all(room.map(v=>v.read()));
   }
   const bed=(who,id)=>action(room,who,position(0,-11,-9.3),{t:'sit',id});
-  assert.equal((await stage(room,'hq')).night,true);
+  assert.equal((await stage(room,'hq')).night,false);
+  expectNo(await advance(2600,2.49),'period');
+  for(const events of await advance(2600,2.5))assert.equal(one(events,'period').night,true);
   placement(await bed(0,'s1'),{H:'s1'},{});
   // One player in a chair must not count as asleep.
   placement(await action(room,1,position(),desk('sit')),{H:'s1',G1:'desk1'},{});
@@ -728,8 +730,8 @@ test('Club | the whole room must sleep and waking skips just this night',limits,
   for(const events of wake)assert.deepEqual(one(events,'period'),{t:'period',night:false,wake:true});
   placement(wake,{},{});
   expectNo(await advance(2600),'period');
-  expectNo(await advance(2600,2),'period');
-  for(const events of await advance(2600,3))assert.equal(one(events,'period').night,true);
+  expectNo(await advance(2600,3.99),'period');
+  for(const events of await advance(2600,4))assert.equal(one(events,'period').night,true);
 });
 
 // Isolate the deployed dealer with synthetic room members. This also lets
@@ -953,13 +955,18 @@ test('Club | host moves the same group between maps and back without losing task
    const q=one(list,'board').board[0];assert.equal(q.id,task.id);assert.deepEqual(q.crew,[room[1].id]);
  }
 });
-test('Club | kick requires a nearby back-facing friend, has cooldown, and cannot fake the sender',limits,async t=>{
- const room=await pair(t);await stage(room,'hq');
- const kick={t:'kick',to:'G1',seat:'G1'};
- await action(room,1,{...position(0,9,2),body:Math.PI});
- expectNo(await action(room,0,position(0,9,3),kick),'kick');
- await action(room,1,position(0,9,2));
- for(const list of await action(room,0,kick,kick)){
-   const e=one(list,'kick');assert.equal(e.seat,'H');assert.equal(e.to,'G1');assert.equal(e.dz,-1);
+test('Club | kick swings without a target, server chooses contact and rear reaction with cooldown',limits,async t=>{
+ const target=body=>({...position(0,9,2),body});
+ for(const [pose,to,rear] of [
+   [null,'',false],[position(0,9,8),'',false],[position(5,9,2),'',false],
+   [target(Math.PI),'G1',false],[target(Math.PI/2),'G1',false],[target(0),'G1',true]
+ ]){
+   const room=await pair(t);await stage(room,'hq');
+   if(pose)await action(room,1,pose);
+   const kick={t:'kick',to:pose?'G1':'',seat:'G1',rear:!rear,dx:8,dz:19};
+   for(const list of await action(room,0,position(0,9,3),kick,kick)){
+     const e=one(list,'kick');
+     assert.deepEqual([e.seat,e.to,e.rear,e.dx,e.dz],['H',to,rear,0,to?-1:0]);
+   }
  }
 });

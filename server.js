@@ -232,7 +232,7 @@ if (require.main === module) {
     process.exit(1);
   });
   server.listen(Number(port), host, () => {
-    console.log('Побег · Рейс 17 — ' + host + ':' + server.address().port);
+    console.log('Why Not? — ' + host + ':' + server.address().port);
   });
   let stopping = false;
   function shutdown() {
@@ -253,7 +253,12 @@ function attachHeadquarters(wss) {
   const hex=bytes=>randomBytes(bytes).toString('hex');
   const valid=s=>typeof s==='string'&&/^[a-f0-9]{12}$/.test(s);
   const clean=(s,n)=>typeof s==='string'?s.replace(/[\x00-\x1f\u202a-\u202e<>]/g,' ').replace(/\s+/g,' ').trim().slice(0,n):'';
-  const profile=p=>({id:p.id,name:p.name,level:p.level,look:p.look,seat:p.seat,voice:p.voice});
+  function wear(p,m){
+    const style=Number.isInteger(m.style)&&m.style>=0&&m.style<=4?m.style:0;
+    p.style=p.level>=[1,1,1,2,3][style]?style:0;
+    p.tone=Number.isInteger(m.tone)&&m.tone>=0&&m.tone<=5?m.tone:0;
+  }
+  const profile=p=>({id:p.id,name:p.name,level:p.level,look:p.look,seat:p.seat,voice:p.voice,...(p.club?{style:p.style,tone:p.tone}:{})});
   const bad=(p,text)=>send(p,{t:'notice',text});
   function send(p,m){
     if(p?.ws.readyState===1&&p.ws.bufferedAmount<300000)p.ws.send(JSON.stringify(m));
@@ -286,16 +291,72 @@ function attachHeadquarters(wss) {
     for(const p of r.people)if(p!==except)send(p,m);
   }
   function roster(r){
-    all(r,{t:'roster',members:[...r.people].map(profile)});
+    all(r,{t:'roster',members:[...r.people].map(q=>q.outside?{...profile(q),outside:true}:profile(q))});
   }
 
 // Authoritative HQ placement. World metres, floor height 0 or 5, yaw a
 // clockwise index in the same four-direction basis as the client. Regenerate
 // the three arrays together when editing buildTown / hqFurnish / clubSeats.
+
+function whyTables(world){
+ const here={town:[0,24.36],dust:[4.15,5.2],market:[5,15.7],maze:[7,.65]};
+ if(!Object.hasOwn(here,world))return [];
+ const [x,z]=here[world];
+ const out=[{id:'garden',x,y:.85,z,hw:1.52,hd:.64,ids:Array.from({length:6},(_,j)=>'patio'+j)}];
+ if(world==='town'){
+   // Original seat numbers must stay in lockstep with clubSeats and clubPlan.
+   function old(id,x,y,z,hw,hd,start,n){
+     out.push({id,x,y,z,hw,hd,old:true,ids:Array.from({length:n},(_,j)=>'s'+(start+j))});
+   }
+   old('terrace',13.2142,.624,14.3673,.555,.94,34,4);
+   old('salon',-8.9687,.624,9.3784,1.208,.696,20,8);
+   old('diningA',-1.9473,.563,8.2771,.837,1.302,28,3);
+   old('diningB',3.9094,.563,8.2772,.837,1.302,31,3);
+   old('libraryA',-10.77,.571,.756,.528,1.055,53,3);
+   old('libraryB',10.14,.571,7.86,1.055,.528,56,3);
+ }
+ return out;
+}
+function whyChairs(world){
+ const t=whyTables(world)[0];
+ return t?t.ids.map((id,i)=>({
+   id,table:t.id,kind:'seat',x:t.x+(i%3)-1,y:.55,z:t.z+(i<3?-1.08:1.08),yaw:i<3?Math.PI:0
+ })):[];
+}
+
+
+function townFittings(){
+ // Rhino ID, floor, centre of lid or basin, then WC yaw in quarter turns
+ // or tub half-width / half-depth. Keep these separate from s0…s58 to
+ // preserve saved and networked furniture IDs in both wings.
+ const fittings=new Map();
+ for(const [id,level,x,z,turn] of [
+   [430,0,-.318,-8.446,0],[478,0,-.461,-5.054,2],[658,0,2.732,2.852,2],
+   [881,0,-12.105,-5.210,2],[1080,0,6.203,-8.208,-1],[1586,0,2.965,-5.045,1],
+   [1166,1,-5.358,-6.910,1],[1248,1,12.623,2.869,0],[1319,1,-6.891,8.445,-1],
+   [1397,1,2.412,5.205,0],[2165,1,-12.522,2.558,0],[2223,1,-12.522,-3.814,2],
+   [2689,1,4.563,-5.966,0]
+ ]){
+   const side=Math.abs(turn)===1;
+   fittings.set(id,{x,z,level,hw:side?.371:.284,hd:side?.284:.371,
+     seat:{id:'wc'+id,kind:'seat',x,z,y:5*level+.55,yaw:turn*Math.PI/2}});
+ }
+ for(const [id,level,x,z,hw,hd] of [
+   [880,0,-13.351,-4.503,.588,1.240],[1614,0,6.986,-11.051,1.318,.582],
+   [1165,1,-7.623,-7.680,.582,1.318],[1247,1,12.722,.729,1.318,.582],
+   [1318,1,-6.106,11.125,1.318,.582],[1396,1,2.678,2.899,1.349,.582],
+   [2164,1,-12.621,.108,1.318,.582],[2222,1,-12.621,-1.364,1.318,.582]
+ ])fittings.set(id,{x,z,level,hw,hd});
+ return fittings;
+}
+
 const clubPlan = (() => {
+  const fittings=townFittings(),lids=new Map();
+  for(const {seat} of fittings.values())if(seat)lids.set(seat.id,seat);
   // Axis-aligned collision shapes [x,z,halfWidth,halfDepth,floorIndex].
   // -1 applies to both floors. Includes the exact seat and bed support pads.
   const solid = [
+    ...Array.from(fittings.values(),b=>[b.x,b.z,b.hw,b.hd,b.level]),
     [-4.2468,-11.8262,0.622,0.1938,0],
     [-0.5666,-11.8262,1.5083,0.1938,0],
     [-14.132,-10.7024,0.1938,1.3175,0],
@@ -480,7 +541,7 @@ const clubPlan = (() => {
     [2.8792,-8.2435,1.4337,0.6588,0],
     [1.4127,-5.6649,0.0835,0.0775,0],
     [3.196,-5.6649,0.4599,0.0775,0],
-    [1.6608,-5.045,0.2463,0.3488,0],
+    [1.6608,-5.045,0.363,0.465,0],
     [3.0497,-5.0451,0.3643,0.1939,0],
     [6.9861,-11.0661,1.2012,0.4811,0],
     [4.7082,-0.0075,1.519,0.155,0],
@@ -629,13 +690,13 @@ const clubPlan = (() => {
     [13.506,10.461,0.359,0.359,0],
     [3.782,2.015,2.449,0.028,-1],
     [1.333,-1.55,0.028,3.565,-1],
-    [2.263,-5.115,0.93,0.028,-1],
+    [2.263,-5.115,0.93,0.028,1],
     [4.712,-5.115,1.519,0.028,1],
     [4.712,0.155,1.519,0.028,-1],
     [3.193,-1.55,0.028,1.705,-1],
     [4.712,-3.255,1.519,0.028,-1],
     [6.231,1.085,0.028,0.93,1],
-    [3.193,-4.185,0.028,0.93,0],
+    [2.263,-3.255,0.93,0.028,0],
     [-1.5035,-2.9605,2.449,0.028,-1],
     [0.9455,0.68975,0.028,3.65025,-1],
     [0.0155,4.34,0.93,0.028,-1],
@@ -868,6 +929,7 @@ const clubPlan = (() => {
     return result;
   }
   function location(id,layout) {
+    if(lids.has(id))return lids.get(id);
     if (id==='desk1'||id==='desk2') {
       const p=(check(layout)||defaults()).find(q=>q.id===id);
       const [dx,dz]=facing[p.r];
@@ -1030,6 +1092,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     const h=r.hiding;
     if(!h)return null;
     return {owner:h.owner,players:[...h.players],phase:h.phase,seeker:h.seeker,
+      ...(h.memory?{memory:true,props:{...h.props}}:{}),
       caught:[...h.caught],left:Math.max(0,Math.ceil((h.until-Date.now())/1000)),reason:h.reason};
   }
   function clubHideReset(r){
@@ -1038,11 +1101,19 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     r.hiding=null;
     all(r,{t:'hiding',run:null});
   }
-  function clubHidePublish(r){
+  function clubHidePublish(r,morph=false){
     const h=r.hiding;
     if(!h)return;
     clearTimeout(h.timer);
-    all(r,{t:'hiding',run:clubHideView(r)});
+    // Coalesce rotations across the whole room. The regular countdown
+    // timer also delivers the final angle, even when updates stop.
+    const wait=morph?Math.max(0,(h.nextProp||0)-Date.now()):0;
+    if(wait)h.deferred=true;
+    else{
+      if(morph||h.deferred){h.nextProp=Date.now()+100;h.deferred=false}
+      if(h.memory)for(const pos of Object.values(h.origins))pos.sent=true;
+      all(r,{t:'hiding',run:clubHideView(r)});
+    }
     // Align updates with the deadline instead of accumulating timer drift.
     const delay=Math.max(1,h.until-Date.now());
     h.timer=setTimeout(()=>{
@@ -1050,11 +1121,12 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
       if(r.play!=='hq')return clubHideReset(r);
       if(h.until<=Date.now())clubHideAdvance(r);
       else clubHidePublish(r);
-    },(delay-1)%1000+1);
+    },Math.min(wait||1000,(delay-1)%1000+1));
     h.timer.unref();
   }
   function clubHideFinish(r,reason){
     const h=r.hiding;
+    if(h.memory){h.props={};h.origins={}}
     h.phase='end';h.reason=reason;h.until=Date.now()+8000;
     clubHidePublish(r);
   }
@@ -1063,7 +1135,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     if(!h||h.until>Date.now())return;
     if(h.phase==='invite'||h.phase==='end')return clubHideReset(r);
     if(h.phase==='hide'){
-      h.phase='seek';h.until+=120000;
+      h.phase='seek';h.until+=h.memory?180000:120000;
       if(h.until>Date.now())return clubHidePublish(r);
     }
     clubHideFinish(r,'Время вышло! Прячущиеся победили.');
@@ -1072,6 +1144,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     const h=r.hiding;
     if(!h||!h.players.includes(seat))return;
     if(h.phase==='end'||h.owner===seat&&h.phase==='invite')return clubHideReset(r);
+    clubReveal(r,seat,false);
     h.players=h.players.filter(id=>id!==seat);
     h.caught=h.caught.filter(id=>id!==seat);
     if(h.owner===seat)return clubHideFinish(r,'Организатор завершил прятки.');
@@ -1086,6 +1159,29 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     if(p===r.owner)return clubHideReset(r);
     clubHideLeave(r,p.seat);
   }
+  function clubReveal(r,seat,notify=true){
+    const h=r.hiding;
+    if(!h?.props?.[seat])return;
+    const sent=h.origins[seat].sent;
+    delete h.props[seat];delete h.origins[seat];
+    // Cancelling a pending, unseen disguise needs no extra broadcast.
+    if(notify&&sent)clubHidePublish(r);
+  }
+  function clubMorph(r,p,m,busy){
+    const h=r.hiding,seat=p.seat,pos=p.pos;
+    if(!h.memory||!['hide','seek'].includes(h.phase)||h.seeker===seat||h.caught.includes(seat))return;
+    if(m.kind==='')return clubReveal(r,seat);
+    if(!pos||busy(seat)||!['chair','sofa','bush','tree'].includes(m.kind))return;
+    const angle=m.yaw===undefined?pos.yaw:m.yaw;
+    if(!Number.isFinite(angle))return;
+    const yaw=Math.round(Math.atan2(Math.sin(angle),Math.cos(angle))*1000)/1000;
+    const prev=h.props[seat];
+    if(prev?.kind===m.kind&&prev.yaw===yaw)return;
+    // Never reset this origin by rotating or changing models.
+    h.origins[seat]??={x:pos.x,z:pos.z,h:pos.h};
+    h.props[seat]={kind:m.kind,yaw};
+    clubHidePublish(r,true);
+  }
   function clubHide(r,p,m){
     if(r.play!=='hq'||m.t!=='hiding'||!r.people.has(p))return;
     clubHideAdvance(r);
@@ -1097,6 +1193,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
         if(h&&h.phase!=='end')return bad(p,'В этом доме уже предложили прятки.');
         if(h)clearTimeout(h.timer);
         r.hiding={owner:seat,players:[seat],phase:'invite',seeker:'',caught:[],reason:'',until:Date.now()+60000};
+        if(m.memory===true)Object.assign(r.hiding,{memory:true,props:{},origins:{}});
       }else{
         if(!h||h.phase!=='invite'||h.players.includes(seat)||h.players.length>=6)return;
         h.players.push(seat);
@@ -1105,6 +1202,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     }
     if(!h||!h.players.includes(seat))return;
     if(op==='leave')return clubHideLeave(r,seat);
+    if(op==='morph')return clubMorph(r,p,m,busy);
     if(op==='start'){
       if(h.phase!=='invite'||seat!==h.owner)return;
       if(h.players.length<2)return bad(p,'Дождись ещё хотя бы одного игрока.');
@@ -1115,14 +1213,18 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
       const last=order.indexOf(r.lastSeeker);
       h.seeker=last<0?seat:order[(last+1)%order.length];
       r.lastSeeker=h.seeker;
-      h.phase='hide';h.until=Date.now()+20000;
+      h.phase='hide';h.until=Date.now()+(h.memory?60000:20000);
       return clubHidePublish(r);
     }
     if(op!=='catch'||h.phase!=='seek'||seat!==h.seeker||busy(seat))return;
     const id=m.to;
     if(id===seat||!h.players.includes(id)||h.caught.includes(id))return;
     const a=p.pos,b=[...r.people].find(q=>q.seat===id)?.pos;
-    if(!a||!b||Math.abs(a.h-b.h)>=1.45||Math.hypot(a.x-b.x,a.z-b.z)>=2.35)return;
+    if(!a||!b||Math.abs(a.h-b.h)>=1.45)return;
+    const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);
+    if(d>=(h.props?.[id]?3.2:2.35))return;
+    if(h.memory&&-Math.sin(a.yaw)*dx-Math.cos(a.yaw)*dz<.55*d)return;
+    clubReveal(r,id,false);
     h.caught.push(id);
     if(h.caught.length===h.players.length-1)return clubHideFinish(r,'Ищущий нашёл всех!');
     clubHidePublish(r);
@@ -1617,19 +1719,21 @@ function radioMessage(r,p,m){
 }
 
   const checklist=a=>Array.isArray(a)?a.slice(0,8).map(s=>({text:clean(s?.text,80),done:s?.done===true})).filter(q=>q.text):[];
-  const hour=()=>Math.floor(Date.now()/3600000);
-  const dark=r=>Boolean(hour()%2)&&r.skipped!==hour();
+  // Anchor the 90-minute phases to this party's first visit to HQ.
+  const dark=r=>r.firstDawn!=null&&Math.floor(Math.max(0,Date.now()-r.firstDawn)/5400000)%2===1;
   function clubData(r){
     return {hiding:clubHideView(r),play:r.play,choice:r.choice,map:r.map,layout:r.layout,night:dark(r),spots:r.spots,locks:r.locks};
   }
   function roomStage(r,play){
-    if(play!=='hq'&&play!=='lobby')radioReset(r);
+    if(play==='hq')r.firstDawn??=Date.now();
+    if(play!=='hq'&&play!=='lobby'){radioReset(r);clearOffers(r)}
     if(play==='lobby'&&r.choice==='hq')r.map='town';
     clubHideReset(r);durakReset(r);pokerReset(r);chessReset(r);
     clearTimeout(r.sunrise);r.sunrise=null;
     r.play=play;r.spots={};r.locks={};r.night=dark(r);r.dispatched=false;
     for(const q of r.people)q.pos=null;
     all(r,{t:'stage',club:clubData(r)});
+    availabilityChanged(...r.people);
   }
   function occupied(r){all(r,{t:'placeState',layout:r.layout,spots:r.spots,locks:r.locks});sleep(r)}
   const asleep=r=>r.people.size&&dark(r)&&[...r.people].every(q=>clubLocation(r.spots[q.seat],r.layout)?.kind==='bed');
@@ -1638,7 +1742,7 @@ function radioMessage(r,p,m){
     if(r.sunrise)return;
     r.sunrise=setTimeout(()=>{
       r.sunrise=null;if(!asleep(r))return;
-      r.skipped=hour();r.night=false;r.spots={};
+      r.firstDawn=Date.now();r.night=false;r.spots={};
       all(r,{t:'period',night:false,wake:true});occupied(r);
     },1800);
     r.sunrise.unref();
@@ -1666,6 +1770,9 @@ function radioMessage(r,p,m){
       return all(r,{t:'choice',choice:r.choice,map:r.map});
     }
     if(m.t==='launch'&&host&&r.play==='lobby'){
+      // A player who has started another game cannot be pulled out of
+      // it by a launch. Return only those absent seats to personal lobbies.
+      for(const q of [...r.people])if(q.outside&&q!==p){leave(q);own(q)}
       if(r.choice==='story'&&r.people.size>2)return fail('Сюжет рассчитан на одного или двоих.');
       return roomStage(r,r.choice);
     }
@@ -1686,7 +1793,7 @@ function radioMessage(r,p,m){
       for(const q of r.people)q.pos=null;
       all(r,{t:'travel',club:clubData(r)});return;
     }
-    if(r.map!=='town'&&!['hiding','bonk','kick'].includes(m.t))return;
+    if(r.map!=='town'&&!['hiding','bonk','kick','sit','rise','poker','chess','durak','draw','getSketch'].includes(m.t))return;
     if(m.t==='hiding')return clubHide(r,p,m);
     if(m.t==='poker')return poker(r,p,m);
     if(m.t==='durak')return durak(r,p,m);
@@ -1707,19 +1814,31 @@ function radioMessage(r,p,m){
       all(r,{t:'sketch',strokes:r.lines});return;
     }
     if(m.t==='kick'){
+      const now=Date.now();
+      if(!p.pos||r.spots[seat]||held||now-(p.tap||0)<580)return;
+      p.tap=now;
+      // Always show a legitimate swing. Classify contact from the current
+      // poses, never from client-supplied flags or impulse vectors.
       const target=[...r.people].find(q=>q.seat===m.to&&q!==p);
-      if(!target||r.spots[seat]||held||r.spots[m.to]||!near(target.pos,2)||Date.now()-(p.tap||0)<580||Date.now()-(target.kicked||0)<1700)return;
-      const x=target.pos.x-p.pos.x,z=target.pos.z-p.pos.z,d=Math.hypot(x,z);
-      const faces=yaw=>(-Math.sin(yaw)*x-Math.cos(yaw)*z)/d;
-      if(d<.25||faces(p.pos.yaw)<.65||faces(target.pos.body)<.53)return fail('Для пинка нужно зайти со спины.');
-      p.tap=target.kicked=Date.now();all(r,{t:'kick',seat,to:target.seat,dx:x/d,dz:z/d});return;
+      const move={t:'kick',seat,to:'',rear:false,dx:0,dz:0};
+      if(target&&!r.hiding?.props?.[target.seat]&&!r.spots[target.seat]&&near(target.pos,2)&&now-(target.kicked||0)>=1700){
+        const dx=target.pos.x-p.pos.x,dz=target.pos.z-p.pos.z,d=Math.hypot(dx,dz);
+        const facing=yaw=>-Math.sin(yaw)*dx-Math.cos(yaw)*dz;
+        if(d>=.25&&facing(p.pos.yaw)>=.65*d){
+          target.kicked=now;
+          move.to=target.seat;move.dx=dx/d;move.dz=dz/d;
+          move.rear=facing(target.pos.body)>=.53*d;
+        }
+      }
+      all(r,move);return;
     }
     if(m.t==='bonk'){
       if(held||r.spots[seat]||Date.now()-(p.tap||0)<450)return;
       const target=[...r.people].find(v=>v.seat===m.to&&v!==p);
       if(m.to&&!near(target?.pos,2.35))return;
+      const contact=target&&!r.hiding?.props?.[target.seat]?target.seat:'';
       p.tap=Date.now();
-      all(r,{t:'bonk',seat,to:target?.seat||'',dx:-Math.sin(p.pos?.yaw||0),dz:-Math.cos(p.pos?.yaw||0)});
+      all(r,{t:'bonk',seat,to:contact,dx:-Math.sin(p.pos?.yaw||0),dz:-Math.cos(p.pos?.yaw||0)});
       return;
     }
     if(m.t==='rise'&&r.spots[seat]){delete r.spots[seat];return occupied(r)}
@@ -1731,7 +1850,7 @@ function radioMessage(r,p,m){
       r.owner.layout=r.layout=poses;delete r.locks[held];return occupied(r);
     }
     if(m.t!=='sit'&&m.t!=='carry'||held||r.spots[seat]||typeof m.id!=='string')return;
-    const spot=clubLocation(m.id,r.layout);
+    const spot=whyChairs(r.map).find(c=>c.id===m.id)||(r.map==='town'&&clubLocation(m.id,r.layout));
     if(!spot||!near(spot,2.85))return fail('Подойди к месту поближе.');
     if(Object.values(r.spots).includes(m.id)||r.locks[m.id])return fail('Здесь уже занято.');
     if(m.t==='sit')r.spots[seat]=m.id;
@@ -1749,6 +1868,13 @@ function radioMessage(r,p,m){
       p.look=busy.has(p.pref)?[0,1,2,3,4,5].find(i=>!busy.has(i)):p.pref;
     }
     r.people.add(p);p.home=r;
+    if(r.owner!==p){
+      for(const id of p.friends){
+        const host=online.get(id);
+        if(host&&host.home?.owner===host)revokeOffer(host.home,p.id);
+      }
+    }
+    if(r.people.size>1)availabilityChanged(r.owner,p);
     p.seat=['H','G1','G2','G3','G4','G5'].find(k=>![...r.people].some(q=>q!==p&&q.seat===k));
     send(p,{t:'home',code:r.code,owner:r.owner.id,seat:p.seat,board:r.board,pairs:r.pairs,...(p.club?{club:clubData(r)}:{})});
     roster(r);
@@ -1761,10 +1887,11 @@ function radioMessage(r,p,m){
   function leave(p){
     const r=p.home;if(!r)return;
     r.people.delete(p);p.home=null;
+    availabilityChanged(p,...r.people);
     release(r,p);
     for(const line of r.lines)if(line.seat===p.seat)line.seat='';
     if(r.owner===p){
-      houses.delete(r.code);
+      clearOffers(r);houses.delete(r.code);
       for(const guest of r.people){
         guest.home=null;
         bad(guest,'Хозяин вышел. Ты снова в своём доме.');own(guest);
@@ -1772,9 +1899,84 @@ function radioMessage(r,p,m){
       r.people.clear();
     }else roster(r);
   }
+  function availability(p){
+    const r=p.home;
+    if(p.outside||r&&!['lobby','hq'].includes(r.play))return 'match';
+    if(r?.people.size>1)return 'party';
+    return r?.play==='hq'?'hq':'lobby';
+  }
+  // Moving between groups changes the host's availability as well as the
+  // guest's. Coalesce notifications before reading final membership.
+  const changedContacts=new Set();
+  function availabilityChanged(...people){
+    for(const q of people)if(q?.club){
+      for(const id of q.friends)if(online.get(id)?.friends.has(q.id)){
+        if(!changedContacts.size)queueMicrotask(()=>{
+          for(const key of changedContacts){const friend=online.get(key);if(friend)contacts(friend)}
+          changedContacts.clear();
+        });
+        changedContacts.add(id);
+      }
+    }
+  }
+  const offerLife=180000;
+  function revokeOffer(r,id,announce=true){
+    const offer=r?.offers?.get(id);
+    if(!offer)return;
+    r.offers.delete(id);
+    if(announce&&offer.delivered)send(online.get(id),{t:'inviteEnd',ticket:offer.ticket});
+  }
+  function clearOffers(r){
+    if(r.offers)for(const id of r.offers.keys())revokeOffer(r,id);
+  }
+  function deliverOffer(r,q){
+    const offer=r?.offers?.get(q.id);
+    if(!offer)return;
+    const host=r.owner,remaining=offer.until-Date.now();
+    if(remaining<=0||host.home!==r||houses.get(r.code)!==r||host.outside||
+       !['lobby','hq'].includes(r.play)||!q.club||!q.friends.has(host.id)||!host.friends.has(q.id)||
+       q.home===r||q.home?.people.size>1||q.outside)return revokeOffer(r,q.id);
+    if(q.ws.readyState!==1||q.ws.bufferedAmount>=300000)return;
+    offer.delivered=true;
+    send(q,{t:'invite',who:profile(host),code:r.code,ticket:offer.ticket,ttl:remaining});
+  }
+  function replayOffers(p){
+    if(!p.club)return;
+    for(const id of p.friends){
+      const host=online.get(id);
+      if(host&&host.home?.owner===host)deliverOffer(host.home,p);
+    }
+  }
+  function offerGroup(r,p,id,other){
+    if(!p.friends.has(id)||p!==r.owner)return;
+    if(r.people.size>=6)return bad(p,'В группе уже шесть человек.');
+    if(!['lobby','hq'].includes(r.play))return bad(p,'Дождись конца раунда.');
+    const q=other?.friends.has(p.id)?other:null;
+    if(q?.home===r)return bad(p,'Друг уже в твоей группе.');
+    if(q&&availability(q)==='match')return bad(p,'Дождись конца раунда.');
+    if(q&&availability(q)==='party')return bad(p,'Друг уже в другой группе.');
+    const offers=r.offers??=new Map(),now=Date.now();
+    if((offers.get(id)?.until||0)>now+offerLife-2000)return bad(p,'Приглашение уже отправлено.');
+    const offer={ticket:hex(12),until:now+offerLife};
+    offers.set(id,offer);
+    if(q)deliverOffer(r,q);
+    bad(p,offer.delivered?'Приглашение отправлено.':'Приглашение будет ждать друга 3 минуты.');
+  }
+  function markRecovering(user){
+    for(const id of user.friends){
+      const q=online.get(id);
+      if(q?.club&&q.friends.has(user.id))(q.recovering??=new Map()).set(user.id,Date.now()+60000);
+    }
+  }
   function contacts(p){
     const peers=[...p.friends].map(k=>online.get(k)).filter(q=>q?.friends.has(p.id));
-    send(p,{t:'online',ids:peers.map(q=>q.id)});
+    // Only mutual friends receive availability. Never disclose other room codes.
+    const where=Object.fromEntries(peers.map(q=>[q.id,availability(q)]));
+    if(p.recovering)for(const [id,until] of p.recovering){
+      if(online.has(id)||!p.friends.has(id)||until<=Date.now())p.recovering.delete(id);
+      else where[id]='recovering';
+    }
+    send(p,{t:'online',ids:peers.map(q=>q.id),...(p.club?{where,presence:1}:{})});
   }
   function notify(p){contacts(p);for(const id of p.friends)if(online.has(id))contacts(online.get(id))}
   const readBoard=tasks=>{
@@ -1814,6 +2016,34 @@ function radioMessage(r,p,m){
   }
   function receive(p,m){
     const r=p.home;
+    // Standalone play uses its own peer/voice transport. Keep the
+    // existing lobby seats while the player uses that transport.
+    if(p.club&&m.t==='presence'){
+      const now=Date.now();
+      if(now-(p.presenceAt||0)<700)return;
+      p.presenceAt=now;contacts(p);replayOffers(p);return;
+    }
+    if(p.club&&m.t==='dismissInvite'){
+      const host=online.get(m.id),home=host?.home;
+      if(host&&home?.owner===host&&home.offers?.get(p.id)?.ticket===m.ticket)revokeOffer(home,p.id,false);
+      return;
+    }
+    if(p.club&&m.t==='outside'){
+      if(typeof m.on!=='boolean'||!!p.outside===m.on)return;
+      if(m.on&&r.play!=='lobby'){
+        if(p===r.owner)return;
+        leave(p);p.outside=true;own(p);return;
+      }
+      p.outside=m.on;
+      if(m.on&&p===r.owner)clearOffers(r);
+      if(m.on&&r.radio?.dj===p)radioReset(r);
+      roster(r);availabilityChanged(p);return;
+    }
+    if(p.outside&&!['watch','mark','refresh'].includes(m.t))return;
+    if(r.hiding?.props?.[p.seat]&&(
+      ['sit','carry','bonk','kick','task','draw','pairs'].includes(m.t)||
+      (['poker','chess','durak','radio'].includes(m.t)&&!['watch','get','ack'].includes(m.op))
+    ))clubReveal(r,p.seat);
     if(m.t==='radio')return radioMessage(r,p,m);
     if(m.t==='watch'||m.t==='refresh'||m.t==='mark')return sync(p,m);
     if(p.club&&['choose','launch','dispatch','back','sit','rise','carry','drop','place','bonk','kick','travel','getSketch','draw','hiding','poker','durak','chess'].includes(m.t))return clubMessage(p,m);
@@ -1821,22 +2051,33 @@ function radioMessage(r,p,m){
     if(m.t==='pose'){
       const f=(v,lo,hi)=>Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):0;
       p.pos={body:f(m.body??m.yaw,-7,7),x:f(m.x,-45,45),z:f(m.z,-45,45),h:f(m.h,0,9),yaw:f(m.yaw,-7,7)};
+      const origin=r.hiding?.origins?.[p.seat];
+      if(origin&&(m.point===true||Math.hypot(p.pos.x-origin.x,p.pos.z-origin.z,p.pos.h-origin.h)>.25)){
+        clubReveal(r,p.seat);
+      }
       const {body,...position}=p.pos;
-      all(r,{t:'pose',seat:p.seat,...position,...(p.club?{body:f(m.body??m.yaw,-7,7),duck:m.duck===true,pitch:f(m.pitch,-1.55,1.55),point:m.point===true,
+      all(r,{t:'pose',seat:p.seat,...position,...(p.club?{body:f(m.body??m.yaw,-7,7),duck:m.duck===true,slide:f(m.slide,0,1),tableNo:Number.isInteger(m.tableNo)?f(m.tableNo,0,128):0,pitch:f(m.pitch,-1.55,1.55),point:m.point===true,
         status:['free','focus','busy','play','rest'].includes(m.status)?m.status:'free'}:{}),
         activity:['work','rest','board'].includes(m.activity)?m.activity:'',left:Math.round(f(m.left,0,7200))},p);return;
     }
     if(m.t==='audio'){
       const q=[...r.people].find(v=>v.seat===m.to);
-      if(q&&q!==p&&(q===r.owner||p===r.owner)&&['voiceRoster','voiceBox','voiceKey'].includes(m.msg?.t)
+      if(q&&!q.outside&&q!==p&&(q===r.owner||p===r.owner)&&['voiceRoster','voiceBox','voiceKey'].includes(m.msg?.t)
         &&(m.msg.t!=='voiceRoster'||p===r.owner))send(q,{t:'audio',from:p.seat,msg:m.msg});
       return;
     }
+    if(m.t==='wear'&&p.club){
+      if(m.change===true&&Number.isInteger(m.look)&&m.look>=0&&m.look<=5){
+        if([...r.people].some(v=>v!==p&&v.look===m.look))bad(p,'Цвет уже занят в этой группе.');
+        else p.pref=p.look=m.look;
+      }
+      wear(p,m);roster(r);return;
+    }
     if(m.t==='look'){
       const idx=Math.min(p.club?5:4,Math.max(0,m.look|0));
-      if(p.club&&[...r.people].some(v=>v!==p&&v.look===idx))return bad(p,'Цвет уже занят в этой группе.');
+      if(p.club&&!m.levelOnly&&[...r.people].some(v=>v!==p&&v.look===idx))return bad(p,'Цвет уже занят в этой группе.');
       if(!m.levelOnly)p.pref=p.look=idx;
-      p.level=Math.max(1,Math.min(9999,m.level|0));roster(r);return}
+      p.level=Math.max(1,Math.min(9999,m.level|0));if(p.club)wear(p,p);roster(r);return}
     if(m.t==='task'){work(p,m);return}
     if(m.t==='pairs'){
       const next=hqDeal(r.pairs,m.action||{},p.name);
@@ -1848,6 +2089,7 @@ function radioMessage(r,p,m){
       const target=houses.get(m.code);
       if(!target)return bad(p,'Дом не найден. Проверь код и связь с хозяином.');
       if(target.owner.club!==p.club)return bad(p,'Обновите игру на обоих устройствах.');
+      if(target.owner.outside)return bad(p,'Хозяин в другом раунде. Попробуй позже.');
       if(!['lobby','hq'].includes(target.play))return bad(p,'Уже идёт раунд. Дождись возвращения в лобби.');
       if(target===r)return bad(p,'Ты уже в этом доме.');
       if(target.people.size>=6)return bad(p,'В доме уже шесть человек.');
@@ -1856,7 +2098,10 @@ function radioMessage(r,p,m){
     }
     if(!valid(m.id)||m.id===p.id)return;
     const other=online.get(m.id);
+    if(p.club&&m.t==='invite')return offerGroup(r,p,m.id,other);
     if(m.t==='remove'){
+      if(r.owner===p)revokeOffer(r,m.id);
+      if(other&&other.home?.owner===other)revokeOffer(other.home,p.id);
       p.pending.delete(m.id);p.friends.delete(m.id);contacts(p);
       if(other){other.pending.delete(p.id);other.friends.delete(p.id);send(other,{t:'remove',id:p.id});contacts(other)}
       return;
@@ -1875,20 +2120,24 @@ function radioMessage(r,p,m){
   }
   wss.on('connection',ws=>{
     let user=null,bridge=null,since=Date.now(),count=0,size=0;
-    ws.alive=true;ws.on('pong',()=>ws.alive=true);
+    ws.alive=true;ws.missed=0;ws.on('pong',()=>{ws.alive=true;ws.missed=0});
     const timer=setTimeout(()=>ws.terminate(),15000);
     ws.on('error',()=>ws.terminate());
-    ws.on('close',()=>{
+    ws.on('close',code=>{
       clearTimeout(timer);
       if(bridge&&bridges.get(bridge.channel)===bridge){
         bridges.delete(bridge.channel);
         bridge.snapshot=null;
         publish(bridge.channel,{t:'sync',connected:false});
       }
-      if(user&&online.get(user.id)===user){online.delete(user.id);leave(user);notify(user)}
+      if(user&&online.get(user.id)===user){
+        if(user.club&&code!==1000&&code!==1008)markRecovering(user);
+        online.delete(user.id);leave(user);notify(user);
+      }
     });
     ws.on('message',(buf,binary)=>{
       if(ws.readyState!==1)return;
+      ws.alive=true;ws.missed=0;
       if(Date.now()-since>=1000){since=Date.now();count=size=0}
       if(binary||++count>(user&&user.home?.owner===user?1000:600)||(size+=buf.length)>2400000)return ws.close(1008);
       try{
@@ -1912,18 +2161,32 @@ function radioMessage(r,p,m){
         }
         if(m.t!=='hi'||typeof m.key!=='string'||!/^[a-f0-9]{64}$/.test(m.key)||!clean(m.name,16))return ws.close(1008);
         const id=createHash('sha256').update(m.key).digest('hex').slice(0,12);
-        if(online.has(id)){ws.send(JSON.stringify({t:'duplicate'}));ws.close(1008);return}
+        // Only a reconnect from the exact same running page can retire
+        // its own stale socket. A second tab still gets 'duplicate'.
+        const tab=m.club===true&&typeof m.tab==='string'&&/^[a-f0-9]{32}$/.test(m.tab)?m.tab:null;
+        const prior=online.get(id);
+        if(prior&&(!tab||tab!==prior.tab)){ws.send(JSON.stringify({t:'duplicate'}));ws.close(1008);return}
+        if(prior){online.delete(id);leave(prior);prior.ws.terminate()}
         clearTimeout(timer);
         user={id,ws,club:m.club===true,layout:normalizeLayout(m.layout),level:Math.min(9999,Math.max(1,m.level|0)),pref:Math.min(5,Math.max(0,m.look|0)),look:Math.min(4,Math.max(0,m.look|0)),name:clean(m.name,16),
           voice:m.voice===2?2:1,board:readBoard(m.board),asked:new Map(),pending:new Set(),
           friends:new Set(Array.isArray(m.friends)?m.friends.filter(valid).slice(0,64):[])};
-        online.set(id,user);own(user);notify(user);
+        if(user.club)wear(user,m);
+        ws.club=user.club;user.tab=tab;online.set(id,user);own(user);notify(user);replayOffers(user);
       }catch{ws.close(1008)}
     });
   });
-  const timer=setInterval(()=>{for(const ws of wss.clients){
-    if(!ws.alive)ws.terminate();else if(ws.readyState===1){ws.alive=false;ws.ping()}
-  }},25000);
+  const timer=setInterval(()=>{
+    // The browser handles WS pongs independently of throttled JS timers.
+    // One delayed heartbeat should not tear down a party on a desktop switch.
+    for(const ws of wss.clients){
+      if(!ws.alive&&++ws.missed>=(ws.club?3:1))ws.terminate();
+      else if(ws.readyState===1){ws.alive=false;ws.ping()}
+    }
+    const now=Date.now();
+    for(const q of online.values())if(q.recovering?.size&&[...q.recovering.values()].some(t=>t<=now))contacts(q);
+    for(const r of houses.values())if(r.offers)for(const [id,offer] of r.offers)if(offer.until<=now)revokeOffer(r,id);
+  },25000);
   timer.unref();wss.on('close',()=>clearInterval(timer));
 }
 
