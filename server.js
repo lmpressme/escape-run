@@ -1092,7 +1092,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     const h=r.hiding;
     if(!h)return null;
     return {owner:h.owner,players:[...h.players],phase:h.phase,seeker:h.seeker,ready:[...h.ready],
-      ...(h.memory?{memory:true,props:{...h.props}}:{}),
+      ...(h.memory?{memory:true,props:{...h.props},revealed:[...h.revealed],hits:{...h.hits}}:{}),
       caught:[...h.caught],left:Math.max(0,Math.ceil((h.until-Date.now())/1000)),reason:h.reason};
   }
   function clubHideReset(r){
@@ -1101,7 +1101,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     r.hiding=null;
     all(r,{t:'hiding',run:null});
   }
-  function clubHidePublish(r,morph=false){
+  function clubHidePublish(r,morph=false,reveal=''){
     const h=r.hiding;
     if(!h)return;
     clearTimeout(h.timer);
@@ -1112,7 +1112,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     else{
       if(morph||h.deferred){h.nextProp=Date.now()+100;h.deferred=false}
       if(h.memory)for(const pos of Object.values(h.origins))pos.sent=true;
-      all(r,{t:'hiding',run:clubHideView(r)});
+      all(r,{t:'hiding',run:clubHideView(r),...(reveal?{op:'reveal',to:reveal}:{})});
     }
     // Align updates with the deadline instead of accumulating timer drift.
     const delay=Math.max(1,h.until-Date.now());
@@ -1155,6 +1155,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     if(!h||!h.players.includes(seat))return;
     if(h.phase==='end'||h.owner===seat&&h.phase==='invite')return clubHideReset(r);
     clubReveal(r,seat,false);
+    if(h.memory){h.revealed=h.revealed.filter(id=>id!==seat);delete h.hits[seat]}
     h.players=h.players.filter(id=>id!==seat);
     h.ready=h.ready.filter(id=>id!==seat);
     h.caught=h.caught.filter(id=>id!==seat);
@@ -1180,9 +1181,11 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
   }
   function clubMorph(r,p,m,busy){
     const h=r.hiding,seat=p.seat,pos=p.pos;
-    if(!h.memory||!['hide','seek'].includes(h.phase)||h.seeker===seat||h.caught.includes(seat))return;
+    if(!h.memory||!['hide','seek'].includes(h.phase)||h.seeker===seat||h.revealed.includes(seat))return;
     if(m.kind==='')return clubReveal(r,seat);
-    if(!pos||busy(seat)||!['chair','sofa','bush','tree'].includes(m.kind))return;
+    const valid=!r.map||r.map==='town'?['chair','sofa','bush','tree'].includes(m.kind):
+      [1,2,3,4].some(i=>m.kind===r.map+i);
+    if(!pos||busy(seat)||!valid)return;
     const angle=m.yaw===undefined?pos.yaw:m.yaw;
     if(!Number.isFinite(angle))return;
     const yaw=Math.round(Math.atan2(Math.sin(angle),Math.cos(angle))*1000)/1000;
@@ -1192,6 +1195,28 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     h.origins[seat]??={x:pos.x,z:pos.z,h:pos.h};
     h.props[seat]={kind:m.kind,yaw};
     clubHidePublish(r,true);
+  }
+  // Moving out of a prop is reversible. Being discovered by the seeker
+  // locks the disguise for this round, even if the runner escapes for a while.
+  function memoryTarget(r,p,target){
+    const h=r.hiding,a=p.pos,b=target?.pos;
+    if(!h?.memory||h.phase!=='seek'||h.until<=Date.now()||h.seeker!==p.seat||
+       !a||!b||target===p||!h.players.includes(target.seat)||h.caught.includes(target.seat)||
+       r.spots[p.seat]||Object.values(r.locks).includes(p.seat)||Math.abs(a.h-b.h)>=1.45)return false;
+    const dx=b.x-a.x,dz=b.z-a.z;
+    return -Math.sin(a.yaw)*dx-Math.cos(a.yaw)*dz>=.55*Math.hypot(dx,dz);
+  }
+  function memoryFind(r,id,hit){
+    const h=r.hiding,first=!h.revealed.includes(id);
+    if(first){
+      clubReveal(r,id,false);
+      h.revealed.push(id);h.hits[id]=0;
+    }else if(!hit)return;
+    if(hit&&++h.hits[id]===3){
+      h.caught.push(id);
+      if(h.caught.length===h.players.length-1)return clubHideFinish(r,'Ищущий догнал всех!');
+    }
+    clubHidePublish(r,false,first?id:'');
   }
   function clubHide(r,p,m){
     if(r.play!=='hq'||m.t!=='hiding'||!r.people.has(p))return;
@@ -1204,7 +1229,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
         if(h&&h.phase!=='end')return bad(p,'В этом доме уже предложили прятки.');
         if(h)clearTimeout(h.timer);
         r.hiding={owner:seat,players:[seat],phase:'invite',seeker:'',caught:[],ready:[],reason:'',until:Date.now()+60000};
-        if(m.memory===true)Object.assign(r.hiding,{memory:true,props:{},origins:{}});
+        if(m.memory===true)Object.assign(r.hiding,{memory:true,props:{},origins:{},revealed:[],hits:{}});
       }else{
         if(!h||h.phase!=='invite'||h.players.includes(seat)||h.players.length>=6)return;
         h.players.push(seat);
@@ -1232,15 +1257,17 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
       h.phase='hide';h.until=Date.now()+(h.memory?60000:20000);
       return clubHidePublish(r);
     }
-    if(op!=='catch'||h.phase!=='seek'||seat!==h.seeker||busy(seat))return;
+    if((op!=='catch'&&!(op==='reveal'&&h.memory))||h.phase!=='seek'||seat!==h.seeker||busy(seat))return;
     const id=m.to;
     if(id===seat||!h.players.includes(id)||h.caught.includes(id))return;
-    const a=p.pos,b=[...r.people].find(q=>q.seat===id)?.pos;
+    const a=p.pos,target=[...r.people].find(q=>q.seat===id),b=target?.pos;
     if(!a||!b||Math.abs(a.h-b.h)>=1.45)return;
     const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);
     if(d>=(h.props?.[id]?3.2:2.35))return;
-    if(h.memory&&-Math.sin(a.yaw)*dx-Math.cos(a.yaw)*dz<.55*d)return;
-    clubReveal(r,id,false);
+    if(h.memory){
+      if(memoryTarget(r,p,target))memoryFind(r,id,false);
+      return;
+    }
     h.caught.push(id);
     if(h.caught.length===h.players.length-1)return clubHideFinish(r,'Ищущий нашёл всех!');
     clubHidePublish(r);
@@ -1772,6 +1799,138 @@ function radioMessage(r,p,m){
   }
 }
 
+  // HQ sparring. Only server-confirmed contacts can unlock an invitation.
+  // Both the short hit histories and the match belong to one room and
+  // reference live connections. Reusing a seat never transfers consent.
+  const duelMoves={
+    quick:{reach:1.9,points:9,delay:390},
+    heavy:{reach:2.05,points:19,delay:940},
+    kick:{reach:2.5,points:13,delay:790},
+    low:{reach:2.12,points:8,delay:620},
+    upper:{reach:1.72,points:22,delay:1100},
+    block:{delay:980}
+  };
+  const duelMember=(r,p)=>r.duel?.a===p||r.duel?.b===p;
+  const duelling=(r,p)=>!!r.duel?.start&&duelMember(r,p);
+  function duelReason(r,a,b,range){
+    if(r.play!=='hq'||r.hiding&&r.hiding.phase!=='end')return 'mode';
+    if(!a||!b||a===b||a.home!==r||b.home!==r||!a.club||!b.club||a.outside||b.outside)return 'leave';
+    for(const p of [a,b]){
+      // Finished tables retain the roster for rematches. In poker a player
+      // who left can also remain in the pot, detached from the live seat.
+      if(r.spots[p.seat]||Object.values(r.locks).includes(p.seat)||
+        ['chess','poker','durak'].some(k=>r[k]&&r[k].phase!=='end'&&
+          r[k].players.some(v=>k==='poker'?v.user===p:v.seat===p.seat)))return 'busy';
+    }
+    if(!a.pos||!b.pos||Math.abs(a.pos.h-b.pos.h)>=1.45||
+       Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z)>range)return 'distance';
+    return '';
+  }
+  function duelContact(r,a,b){
+    if(r.duel||duelReason(r,a,b,2.35))return;
+    const now=Date.now();
+    r.contacts??=new Map();
+    if(!r.contacts.has(a))r.contacts.set(a,new Map());
+    const targets=r.contacts.get(a),log=targets.get(b)||{hits:[],expires:0};
+    if(log.expires>now)return;
+    log.hits=log.hits.filter(t=>now-t<=20000);
+    log.hits.push(now);targets.set(b,log);
+    if(log.hits.length<3)return;
+    log.hits=[];log.expires=now+20000;
+    send(a,{t:'duel',op:'offer',to:b.seat,name:b.name,left:20});
+  }
+  function duelIdentity(d){
+    return {t:'duel',from:d.a.seat,to:d.b.seat,fromName:d.a.name,toName:d.b.name};
+  }
+  function duelPacket(d,op,extra){
+    const now=Date.now(),hp={},block={},cool={};
+    for(const id of [d.a.seat,d.b.seat]){
+      const f=d.stats[id];hp[id]=f.hp;
+      block[id]=Math.max(0,f.guard-now)/1000;cool[id]=Math.max(0,f.ready-now)/1000;
+    }
+    return {...duelIdentity(d),op,hp,block,cool,count:Math.max(0,Math.ceil((d.start-now)/1000)),
+      left:Math.max(0,Math.min(60,Math.ceil((d.until-now)/1000))),...extra};
+  }
+  function duelFinish(r,reason){
+    const d=r.duel;if(!d)return;
+    clearTimeout(d.timer);r.duel=null;
+    const info={decline:'Приглашение отклонено.',cancel:'Дуэль отменена.',expired:'Время приглашения истекло.',
+      leave:'Участник вышел.',mode:'Группа сменила режим.',busy:'Участник занят.',distance:'Слишком далеко друг от друга.'};
+    if(!d.start){
+      const packet={...duelIdentity(d),op:'cancel',reason,message:info[reason]};
+      for(const q of [d.a,d.b])if(q.home===r)send(q,packet);
+      return;
+    }
+    let winner='',message=info[reason];
+    if(reason==='ko'||reason==='time'){
+      const diff=d.stats[d.a.seat].hp-d.stats[d.b.seat].hp;
+      const best=diff>0?d.a:diff<0?d.b:null;
+      winner=best?.seat||'';
+      message=(reason==='ko'?'Нокаут! ':'Время вышло. ')+(best?'Победа · '+best.name:'Ничья!');
+    }
+    all(r,duelPacket(d,'end',{winner,reason,message}));
+  }
+  function duelCheck(r){
+    const d=r.duel;if(!d)return false;
+    const reason=Date.now()>=d.until?(d.start?'time':'expired'):duelReason(r,d.a,d.b,d.start?10:4);
+    if(reason){duelFinish(r,reason);return false}
+    return true;
+  }
+  function duelTimer(r,d){
+    const delay=Math.max(1,d.until-Date.now());
+    d.timer=setTimeout(()=>{
+      if(r.duel!==d||!duelCheck(r))return;
+      if(d.start)all(r,duelPacket(d,'state'));
+      duelTimer(r,d);
+    },d.start?(delay-1)%1000+1:delay);
+    d.timer.unref();
+  }
+  function duelRequest(r,p,m){
+    if(!p.club||r.play!=='hq')return;
+    const now=Date.now();
+    if(m.op==='invite'){
+      if(r.duel)return bad(p,'В группе уже предложена дуэль.');
+      const b=[...r.people].find(q=>q.seat===m.to);
+      if(!(r.contacts?.get(p)?.get(b)?.expires>now))return bad(p,'Сначала нужно три попадания по одному игроку.');
+      if(duelReason(r,p,b,4))return bad(p,'Встаньте рядом на одном этаже и выйдите из других игр.');
+      r.contacts.clear();
+      const d=r.duel={a:p,b,until:now+12000};
+      const packet={...duelIdentity(d),op:'invite',left:12};
+      send(p,packet);send(b,packet);duelTimer(r,d);return;
+    }
+    if(!duelMember(r,p)||!duelCheck(r))return;
+    const d=r.duel;
+    if(m.op==='cancel'&&(p===d.a||d.start))return duelFinish(r,'cancel');
+    if(!d.start){
+      if(p!==d.b)return;
+      if(m.op==='decline')return duelFinish(r,'decline');
+      if(m.op!=='accept')return;
+      clearTimeout(d.timer);
+      d.start=now+3000;d.until=d.start+60000;d.stats={};
+      for(const q of [d.a,d.b])d.stats[q.seat]={hp:100,guard:0,ready:0};
+      all(r,duelPacket(d,'start'));duelTimer(r,d);return;
+    }
+    if(m.op!=='act'||now<d.start||typeof m.move!=='string'||!Object.hasOwn(duelMoves,m.move))return;
+    const other=p===d.a?d.b:d.a,seat=p.seat,to=other.seat;
+    const actor=d.stats[seat],defender=d.stats[to],move=duelMoves[m.move];
+    if(now<actor.ready)return;
+    actor.ready=now+move.delay;
+    const hit={seat,to,move:m.move,damage:0,blocked:false,miss:false};
+    if(m.move==='block')actor.guard=now+760;
+    else{
+      const dx=other.pos.x-p.pos.x,dz=other.pos.z-p.pos.z,distance=Math.hypot(dx,dz);
+      const facing=-Math.sin(p.pos.yaw)*dx-Math.cos(p.pos.yaw)*dz;
+      hit.miss=distance>move.reach||facing<distance*.35;
+      if(!hit.miss){
+        hit.blocked=now<defender.guard&&m.move!=='low';
+        const points=hit.blocked?Math.floor(move.points*.15):move.points;
+        hit.damage=Math.min(defender.hp,points);
+        defender.hp-=hit.damage;
+      }
+    }
+    all(r,duelPacket(d,'state',{hit}));
+    if(!defender.hp)duelFinish(r,'ko');
+  }
   const checklist=a=>Array.isArray(a)?a.slice(0,8).map(s=>({text:clean(s?.text,80),done:s?.done===true})).filter(q=>q.text):[];
   // Anchor the 90-minute phases to this party's first visit to HQ.
   const dark=r=>r.firstDawn!=null&&Math.floor(Math.max(0,Date.now()-r.firstDawn)/5400000)%2===1;
@@ -1779,6 +1938,7 @@ function radioMessage(r,p,m){
     return {hiding:clubHideView(r),play:r.play,choice:r.choice,map:r.map,layout:r.layout,night:dark(r),spots:r.spots,locks:r.locks};
   }
   function roomStage(r,play){
+    duelFinish(r,'mode');r.contacts?.clear();
     if(play==='hq')r.firstDawn??=Date.now();
     if(play!=='hq'&&play!=='lobby'){radioReset(r);clearOffers(r)}
     if(play==='lobby'&&r.choice==='hq')r.map='town';
@@ -1808,6 +1968,9 @@ function radioMessage(r,p,m){
   },2500);
   daylight.unref();wss.on('close',()=>clearInterval(daylight));
   function release(r,p){
+    if(r.owner===p||duelMember(r,p))duelFinish(r,'leave');
+    r.contacts?.delete(p);
+    if(r.contacts)for(const targets of r.contacts.values())targets.delete(p);
     radioLeave(r,p);clubHideExit(r,p);durakLeave(r,p);pokerLeave(r,p);chessLeave(r,p);
     if(r.owner===p){clearTimeout(r.sunrise);return}
     let changed=false;
@@ -1842,13 +2005,18 @@ function radioMessage(r,p,m){
       if(r.hiding&&r.hiding.phase!=='end')return fail('Сначала закончи прятки.');
       if(['poker','durak','chess'].some(k=>r[k]?.phase==='play'))return fail('Сначала закончите партию за столом.');
       if(Object.keys(r.locks).length)return fail('Поставьте столы перед переходом.');
+      duelFinish(r,'mode');r.contacts?.clear();
       clearTimeout(r.sunrise);r.sunrise=null;
       r.spots={};r.map=m.map;
       for(const q of r.people)q.pos=null;
       all(r,{t:'travel',club:clubData(r)});return;
     }
     if(r.map!=='town'&&!['hiding','bonk','kick','sit','rise','poker','chess','durak','draw','getSketch'].includes(m.t))return;
-    if(m.t==='hiding')return clubHide(r,p,m);
+    if(m.t==='hiding'){
+      clubHide(r,p,m);
+      if(r.hiding&&r.hiding.phase!=='end'){duelFinish(r,'mode');r.contacts?.clear()}
+      return;
+    }
     if(m.t==='poker')return poker(r,p,m);
     if(m.t==='durak')return durak(r,p,m);
     if(m.t==='chess')return chess(r,p,m);
@@ -1875,7 +2043,8 @@ function radioMessage(r,p,m){
       // poses, never from client-supplied flags or impulse vectors.
       const target=[...r.people].find(q=>q.seat===m.to&&q!==p);
       const move={t:'kick',seat,to:'',rear:false,dx:0,dz:0};
-      if(target&&!r.hiding?.props?.[target.seat]&&!r.spots[target.seat]&&near(target.pos,2)&&now-(target.kicked||0)>=1700){
+      const chase=memoryTarget(r,p,target);
+      if(target&&!duelling(r,target)&&(chase||!r.hiding?.props?.[target.seat])&&!r.spots[target.seat]&&near(target.pos,2)&&now-(target.kicked||0)>=1700){
         const dx=target.pos.x-p.pos.x,dz=target.pos.z-p.pos.z,d=Math.hypot(dx,dz);
         const facing=yaw=>-Math.sin(yaw)*dx-Math.cos(yaw)*dz;
         if(d>=.25&&facing(p.pos.yaw)>=.65*d){
@@ -1884,15 +2053,25 @@ function radioMessage(r,p,m){
           move.rear=facing(target.pos.body)>=.53*d;
         }
       }
-      all(r,move);return;
+      all(r,move);
+      if(move.to){
+        if(chase)memoryFind(r,move.to,true);
+        else duelContact(r,p,target);
+      }
+      return;
     }
     if(m.t==='bonk'){
       if(held||r.spots[seat]||Date.now()-(p.tap||0)<450)return;
       const target=[...r.people].find(v=>v.seat===m.to&&v!==p);
       if(m.to&&!near(target?.pos,2.35))return;
-      const contact=target&&!r.hiding?.props?.[target.seat]?target.seat:'';
+      const chase=memoryTarget(r,p,target);
+      const contact=target&&!duelling(r,target)&&(chase||!r.hiding?.props?.[target.seat])?target.seat:'';
       p.tap=Date.now();
-      all(r,{t:'bonk',seat,to:contact,dx:-Math.sin(p.pos?.yaw||0),dz:-Math.cos(p.pos?.yaw||0)});
+      all(r,{t:'bonk',seat,to:contact,left:!!m.left,dx:-Math.sin(p.pos?.yaw||0),dz:-Math.cos(p.pos?.yaw||0)});
+      if(contact){
+        if(chase)memoryFind(r,contact,true);
+        else duelContact(r,p,target);
+      }
       return;
     }
     if(m.t==='rise'&&r.spots[seat]){delete r.spots[seat];return occupied(r)}
@@ -1932,6 +2111,7 @@ function radioMessage(r,p,m){
     p.seat=['H','G1','G2','G3','G4','G5'].find(k=>![...r.people].some(q=>q!==p&&q.seat===k));
     send(p,{t:'home',code:r.code,owner:r.owner.id,seat:p.seat,board:r.board,pairs:r.pairs,...(p.club?{club:clubData(r)}:{})});
     roster(r);
+    if(r.duel?.start)send(p,duelPacket(r.duel,'state'));
   }
   function own(p){
     let code;do{code=hex(4)}while(houses.has(code));
@@ -2094,17 +2274,24 @@ function radioMessage(r,p,m){
       roster(r);availabilityChanged(p);return;
     }
     if(p.outside&&!['watch','mark','refresh'].includes(m.t))return;
+    if(m.t==='duel')return duelRequest(r,p,m);
+    if(duelling(r,p)&&['bonk','kick','carry','sit','task','pairs','draw','poker','chess','durak'].includes(m.t))return;
     if(r.hiding?.props?.[p.seat]&&(
       ['sit','carry','bonk','kick','task','draw','pairs'].includes(m.t)||
       (['poker','chess','durak','radio'].includes(m.t)&&!['watch','get','ack'].includes(m.op))
     ))clubReveal(r,p.seat);
     if(m.t==='radio')return radioMessage(r,p,m);
     if(m.t==='watch'||m.t==='refresh'||m.t==='mark')return sync(p,m);
-    if(p.club&&['choose','launch','dispatch','back','sit','rise','carry','drop','place','bonk','kick','travel','getSketch','draw','hiding','poker','durak','chess'].includes(m.t))return clubMessage(p,m);
+    if(p.club&&['choose','launch','dispatch','back','sit','rise','carry','drop','place','bonk','kick','travel','getSketch','draw','hiding','poker','durak','chess'].includes(m.t)){
+      clubMessage(p,m);
+      if(duelMember(r,p))duelCheck(r);
+      return;
+    }
     if(r.play!=='hq'&&['task','pairs','pose'].includes(m.t))return;
     if(m.t==='pose'){
       const f=(v,lo,hi)=>Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):0;
       p.pos={body:f(m.body??m.yaw,-7,7),x:f(m.x,-45,45),z:f(m.z,-45,45),h:f(m.h,0,9),yaw:f(m.yaw,-7,7)};
+      if(duelMember(r,p))duelCheck(r);
       const origin=r.hiding?.origins?.[p.seat];
       if(origin&&(m.point===true||Math.hypot(p.pos.x-origin.x,p.pos.z-origin.z,p.pos.h-origin.h)>.25)){
         clubReveal(r,p.seat);
