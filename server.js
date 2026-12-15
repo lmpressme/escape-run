@@ -326,8 +326,8 @@ function whyTables(world){
    }
    old('terrace',13.2142,.624,14.3673,.555,.94,34,4);
    old('salon',-8.9687,.624,9.3784,1.208,.696,20,8);
-   old('diningA',-1.9473,.563,8.2771,.837,1.302,28,3);
-   old('diningB',3.9094,.563,8.2772,.837,1.302,31,3);
+   old('diningA',-1.9473,.75,8.2771,.837,1.302,28,3);
+   old('diningB',3.9094,.75,8.2772,.837,1.302,31,3);
    old('libraryA',-10.77,.571,.756,.528,1.055,53,3);
    old('libraryB',10.14,.571,7.86,1.055,.528,56,3);
  }
@@ -1000,7 +1000,8 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
   const ClubChess=require('chess.js').Chess;
   function chessPlayer(t,seat){return t.players.find(q=>q.seat===seat)}
   function chessLobby(players,message){
-    const t={owner:players[0].seat,players:players.map(({seat,name},i)=>({seat,name,color:i?'b':'w'})),
+    const t={owner:(players.find(q=>!q.bot)||players[0]).seat,
+      players:players.map(({seat,name,bot,level},i)=>({seat,name,color:i?'b':'w',...(bot?{bot:true,level}:{})})),
       phase:'lobby',message,engine:new ClubChess(),history:[],offer:'',last:null};
     chessPosition(t);
     return t;
@@ -1030,6 +1031,10 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
         if(t.phase==='lobby')add('start','Начать партию');
         if(t.phase==='end')add('next','Реванш');
       }
+      if(me.seat===t.owner&&t.phase==='lobby'&&t.players.length===1){
+        add('bot1','Бот · лёгкий');add('bot2','Бот · средний');add('bot3','Бот · сильный');
+      }
+      if(me.seat===t.owner&&t.phase!=='play'&&t.players.some(q=>q.bot))add('unbot','Убрать бота');
       if(t.phase==='play'){
         if(!t.offer)add('draw','Предложить ничью');
         else if(t.offer!==me.seat){add('draw','Принять ничью');add('decline','Отклонить')}
@@ -1043,6 +1048,78 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
   function chessPublish(r){
     r.chess.rev=r.chessSeq=(r.chessSeq||0)+1;
     for(const p of r.people)chessSend(r,p);
+    chessBots(r);
+  }
+  // 18.7 · Chess bot. It searches the real position a few plies deep; the
+  // easy level looks one move ahead and sometimes picks a weaker move.
+  // chess.js internals (_moves/_makeMove/_undoMove, 0x88 board) skip SAN
+  // formatting; that keeps a 3-ply search well under the bot's 0.8 s pause.
+  const CHESS_VALUE={p:100,n:310,b:325,r:500,q:900,k:0};
+  function chessEval(engine,color){
+    let score=0;
+    const board=engine._board;
+    for(let i=0;i<128;i++){
+      if(i&0x88){i+=7;continue}
+      const q=board[i];if(!q)continue;
+      const x=i&15,y=i>>4;
+      let v=CHESS_VALUE[q.type];
+      if(q.type==='n'||q.type==='b')v+=10-3*(Math.abs(3.5-x)+Math.abs(3.5-y));
+      else if(q.type==='p')v+=(q.color==='w'?6-y:y-1)*(x===3||x===4?8:x===2||x===5?3:1);
+      else if(q.type==='k')v+=(q.color==='w'?y===7:y===0)?10:0;
+      score+=q.color===color?v:-v;
+    }
+    return score;
+  }
+  function chessSearch(engine,depth,alpha,beta,budget){
+    if(depth===0||--budget.n<0)return chessEval(engine,engine._turn);
+    const moves=engine._moves({legal:true});
+    if(!moves.length)return engine._isKingAttacked(engine._turn)?-100000-depth:0;
+    moves.sort((a,b)=>(b.captured?CHESS_VALUE[b.captured]:0)-(a.captured?CHESS_VALUE[a.captured]:0));
+    for(const mv of moves){
+      engine._makeMove(mv);
+      const v=-chessSearch(engine,depth-1,-beta,-alpha,budget);
+      engine._undoMove();
+      if(v>alpha)alpha=v;
+      if(alpha>=beta)break;
+    }
+    return alpha;
+  }
+  const chessSquare=i=>'abcdefgh'[i&15]+(8-(i>>4));
+  function chessBotMove(fen,level,random=Math.random){
+    const engine=new ClubChess(fen),depth=[1,1,2,3][level]||2,budget={n:60000};
+    const moves=engine._moves({legal:true}),scored=[];
+    for(const mv of moves){
+      engine._makeMove(mv);
+      const v=-chessSearch(engine,depth-1,-Infinity,Infinity,budget);
+      engine._undoMove();
+      scored.push({mv,v:v+random()*(level===1?60:level===2?14:4)});
+    }
+    scored.sort((a,b)=>b.v-a.v);
+    // Human-like slips: the easy bot often, the medium bot rarely.
+    const slip=level===1?random()<.3:level===2?random()<.07:false;
+    const pick=slip&&scored.length>1?scored[1+Math.floor(random()*Math.min(3,scored.length-1))]:scored[0];
+    const move={from:chessSquare(pick.mv.from),to:chessSquare(pick.mv.to)};
+    if(pick.mv.promotion)move.promotion=pick.mv.promotion;
+    return move;
+  }
+  function chessBots(r){
+    const t=r.chess;
+    if(!t||t.phase!=='play')return;
+    const bot=t.players.find(q=>q.bot);
+    if(!bot||t.botRev===t.rev)return;
+    const answer=t.offer&&t.offer!==bot.seat,moving=t.actor===bot.seat;
+    if(!answer&&!moving)return;
+    t.botRev=t.rev;
+    const rev=t.rev,timer=setTimeout(()=>{
+      if(r.chess!==t||t.rev!==rev||t.phase!=='play')return;
+      const user={seat:bot.seat,name:bot.name,bot:true,ws:{readyState:3}};
+      if(t.offer&&t.offer!==bot.seat){
+        const losing=chessEval(t.engine,bot.color)<-250;
+        return chess(r,user,{t:'chess',op:losing?'draw':'decline',rev});
+      }
+      chess(r,user,{t:'chess',op:'move',...chessBotMove(t.engine.fen(),bot.level),rev});
+    },800+Math.floor(Math.random()*700));
+    timer.unref?.();
   }
   function chessReset(r){
     if(!r.chess)return;
@@ -1052,7 +1129,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     const t=r.chess;
     if(!t||!chessPlayer(t,p.seat))return;
     const rest=t.players.filter(q=>q.seat!==p.seat);
-    if(!rest.length)return chessReset(r);
+    if(!rest.some(q=>!q.bot))return chessReset(r);
     r.chess=chessLobby(rest,t.phase==='play'?'Соперник вышел. Партия отменена.':'Ждём соперника.');
     chessPublish(r);
   }
@@ -1067,7 +1144,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     return t.engine.turn()==='w'?'Ход белых.':'Ход чёрных.';
   }
   function chess(r,p,m){
-    if(r.play!=='hq'||!r.people.has(p)||m?.t!=='chess')return;
+    if(r.play!=='hq'||!(r.people.has(p)||p.bot&&r.chess?.players.some(q=>q.bot&&q.seat===p.seat))||m?.t!=='chess')return;
     const t=r.chess,seat=p.seat,me=t&&chessPlayer(t,seat);
     if(m.op==='watch')return chessSend(r,p);
     if(m.op==='leave')return chessLeave(r,p);
@@ -1079,6 +1156,17 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
       return chessPublish(r);
     }
     if(!me)return;
+    if(/^bot[123]$/.test(m.op)){
+      if(t.owner!==seat||t.phase!=='lobby'||t.players.length!==1)return;
+      const level=Number(m.op[3]);
+      r.chess=chessLobby([...t.players,{seat:'B1',name:'Бот · '+['','лёгкий','средний','сильный'][level],bot:true,level}],'Бот готов. Начинай партию.');
+      return chessPublish(r);
+    }
+    if(m.op==='unbot'){
+      if(t.owner!==seat||t.phase==='play'||!t.players.some(q=>q.bot))return;
+      r.chess=chessLobby(t.players.filter(q=>!q.bot),'Ждём соперника.');
+      return chessPublish(r);
+    }
     if(m.op==='start'||m.op==='next'){
       if(t.owner!==seat||t.players.length!==2||t.phase!==(m.op==='start'?'lobby':'end'))return;
       if(m.op==='next')for(const q of t.players)q.color=q.color==='w'?'b':'w';
@@ -1304,11 +1392,18 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
   // BEGIN CLUB DURAK
   // All dealing, hidden hands and turn order live on the server. A seat is
   // always taken from the connection, never from an incoming card command.
+  // Bots sit in seats B1…B6. They never own a table and never hold a socket.
+  const BOT_NAMES=['Ася','Гоша','Нил','Роза','Тим','Ваня'];
+  function botSeat(players){
+    for(let k=1;k<=6;k++)if(!players.some(q=>q.seat==='B'+k))return {seat:'B'+k,name:'Бот '+BOT_NAMES[k-1],bot:true};
+  }
+  const botWait=()=>800+Math.floor(Math.random()*700);
+  const botUser=q=>({seat:q.seat,name:q.name,bot:true,ws:{readyState:3}});
   const durakRank=c=>['6','7','8','9','10','J','Q','K','A'].indexOf(c.slice(0,-1));
   const durakSuit=c=>c.slice(-1);
   function durakLobby(players,message='Собираем игроков.',variant='throw'){
-    return {players:players.map(({seat,name})=>({seat,name,hand:[],out:false})),
-      owner:players[0].seat,phase:'lobby',actor:'',attacker:'',defender:'',taking:false,variant,nextVariant:'',
+    return {players:players.map(({seat,name,bot})=>({seat,name,hand:[],out:false,...(bot?{bot:true}:{})})),
+      owner:(players.find(q=>!q.bot)||players[0]).seat,phase:'lobby',actor:'',attacker:'',defender:'',taking:false,variant,nextVariant:'',
       stock:[],trump:'',discard:0,pairs:[],limit:0,passed:[],last:'',winners:[],loser:'',draw:false,
       round:0,message};
   }
@@ -1359,7 +1454,12 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
   function durakSend(r,p){
     const d=r.durak;
     if(!d)return send(p,{t:'durak',table:null});
-    const q=durakPlayer(d,p.seat),owner=p.seat===d.owner,actions=[],transfer=durakTransfer(d,q);
+    send(p,{t:'durak',table:durakView(d,p.seat)});
+  }
+  // Everything one seat may know: its own hand and the public table.
+  // People and bots receive exactly this object, nothing more.
+  function durakView(d,seat){
+    const q=durakPlayer(d,seat),owner=seat===d.owner,actions=[],transfer=durakTransfer(d,q);
     const add=(op,label)=>actions.push({op,label});
     if(!q){
       if(d.phase!=='play'&&d.players.length<6)add('join','Сесть за стол');
@@ -1368,26 +1468,31 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
         if(d.phase==='lobby')add('start','Раздать карты');
         else add('next','Ещё партия');
       }
+      if(owner&&d.phase!=='play'){
+        if(d.players.length<6)add('bot','Добавить бота');
+        if(d.players.some(v=>v.bot))add('unbot','Убрать бота');
+      }
       if(d.phase==='play'&&q.seat===d.actor){
         if(q.seat===d.defender)add('take','Взять');
         else if(d.pairs.length)add('pass',durakWaiters(d).length===1&&!d.taking?'Бито':'Пас');
       }
       add('leave','Встать из-за стола');
     }
-    send(p,{t:'durak',table:{
+    return {
       owner:d.owner,phase:d.phase,actor:d.actor,attacker:d.attacker,defender:d.defender,
       variant:d.variant,nextVariant:d.nextVariant,defendIndex:durakDefense(d),
       transfer:transfer?.cards||[],transferTo:transfer?.to||'',
       taking:d.taking,limit:d.limit,round:d.round,rev:d.rev,message:d.message,
-      players:d.players.map(v=>({name:v.name,seat:v.seat,count:v.hand.length,out:v.out})),
+      players:d.players.map(v=>({name:v.name,seat:v.seat,count:v.hand.length,out:v.out,...(v.bot?{bot:true}:{})})),
       hand:q?q.hand.slice():[],actions,legal:durakLegal(d,q),
       pairs:d.pairs.map(a=>a.slice()),stock:d.stock.length,trump:d.trump,discard:d.discard,
       winners:d.winners.slice(),loser:d.loser,draw:d.draw
-    }});
+    };
   }
   function durakBroadcast(r){
     if(r.durak)r.durak.rev=r.durakSeq=(r.durakSeq||0)+1;
     for(const p of r.people)durakSend(r,p);
+    durakBots(r);
   }
   function durakReset(r){
     if(!r.durak)return;
@@ -1397,7 +1502,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     const d=r.durak;
     if(!d||!durakPlayer(d,p.seat))return;
     const rest=d.players.filter(q=>q.seat!==p.seat);
-    if(!rest.length)return durakReset(r);
+    if(!rest.some(q=>!q.bot))return durakReset(r);
     // Do not recycle a departing hand into the seat of a new arrival, or
     // hand out a victory when someone disconnects. A new deal is explicit.
     r.durak=durakLobby(rest,d.phase==='play'?'Игрок вышел. Раздача отменена.':'Собираем игроков.',d.nextVariant||d.variant);
@@ -1466,7 +1571,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     d.message=(d.taking?durakPlayer(d,d.defender).name+' берёт. ':'')+next.name+' может подкинуть.';
   }
   function durak(r,p,m){
-    if(!r.people.has(p)||r.play!=='hq'||m?.t!=='durak')return;
+    if(!(r.people.has(p)||p.bot&&r.durak&&durakPlayer(r.durak,p.seat)?.bot)||r.play!=='hq'||m?.t!=='durak')return;
     const d=r.durak,seat=p.seat,q=d&&durakPlayer(d,seat);
     if(m.op==='watch')return durakSend(r,p);
     if(m.op==='leave')return durakLeave(r,p);
@@ -1481,6 +1586,18 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     }
     if(m.rev!=null&&m.rev!==(d?.rev??0))return durakSend(r,p);
     if(!q)return;
+    if(m.op==='bot'||m.op==='unbot'){
+      if(d.owner!==seat||d.phase==='play')return;
+      const bots=d.players.filter(v=>v.bot);
+      if(m.op==='unbot'){
+        if(!bots.length)return;
+        r.durak=durakLobby(d.players.filter(v=>v!==bots.at(-1)),undefined,d.nextVariant||d.variant);
+      }else{
+        if(d.players.length>=6)return bad(p,'За столом уже шесть игроков.');
+        r.durak=durakLobby([...d.players,botSeat(d.players)],undefined,d.nextVariant||d.variant);
+      }
+      return durakBroadcast(r);
+    }
     if(m.op==='variant'){
       if(d.owner!==seat||!['throw','transfer'].includes(m.variant))return;
       if((d.nextVariant||d.variant)===m.variant)return durakSend(r,p);
@@ -1519,6 +1636,74 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
       }
     }else return bad(p,'Так сейчас сходить нельзя.');
     durakBroadcast(r);
+  }
+
+  // 18.7 · Card bots. A bot reads only durakView() for its own seat (the
+  // same packet a person there would get) plus the cards it has seen land on
+  // the table. It answers after 0.8–1.5 s through the normal command path.
+  function durakBots(r){
+    const d=r.durak;
+    if(!d)return;
+    r.durakMinds??=new Map();
+    for(const q of d.players)if(q.bot){
+      const mind=r.durakMinds.get(q.seat)||new Set();
+      for(const pair of d.pairs)for(const c of pair)if(c)mind.add(c);
+      if(d.phase!=='play')mind.clear();
+      r.durakMinds.set(q.seat,mind);
+    }
+    const actor=d.phase==='play'&&durakPlayer(d,d.actor);
+    if(!actor?.bot||d.botRev===d.rev)return;
+    d.botRev=d.rev;
+    const rev=d.rev,wait=botWait();
+    const timer=setTimeout(()=>{
+      if(r.durak!==d||d.rev!==rev||d.actor!==actor.seat)return;
+      const view=durakView(d,actor.seat);
+      const move=durakBotChoose(view,actor.seat,r.durakMinds.get(actor.seat),Math.random);
+      durak(r,botUser(actor),{t:'durak',...move,rev});
+    },wait);
+    timer.unref?.();
+  }
+  function durakBotChoose(v,me,seen=new Set(),random=Math.random){
+    const T=durakSuit(v.trump),hand=v.hand,late=v.stock===0;
+    const cost=c=>durakRank(c)+(durakSuit(c)===T?10:0);
+    const cheapest=list=>list.slice().sort((a,b)=>cost(hand[a])-cost(hand[b]))[0];
+    const slip=random()<.1;
+    if(v.defender===me){
+      if(v.transfer?.length){
+        const i=cheapest(v.transfer);
+        if(durakSuit(hand[i])!==T||late)return {op:'transfer',card:i};
+      }
+      if(!v.legal.length)return {op:'take'};
+      const i=slip?v.legal[Math.floor(random()*v.legal.length)]:cheapest(v.legal);
+      const attack=v.pairs[v.defendIndex]?.[0],c=hand[i];
+      // Keep strong trumps for later: take two cheap cards early in the deck.
+      if(durakSuit(c)===T&&attack&&durakSuit(attack)!==T&&v.stock>8&&durakRank(c)>=5&&durakRank(attack)<4&&v.pairs.length<=2)
+        return {op:'take'};
+      return {op:'play',card:i};
+    }
+    if(!v.legal.length)return {op:'pass'};
+    if(!v.pairs.length){
+      const same=c=>hand.filter(x=>durakRank(x)===durakRank(c)).length;
+      const lead=v.legal.slice().sort((a,b)=>cost(hand[a])-2*same(hand[a])-(cost(hand[b])-2*same(hand[b])))[0];
+      return {op:'play',card:slip?v.legal[Math.floor(random()*v.legal.length)]:lead};
+    }
+    // Card counting: a card with no unseen higher card of its suit can only
+    // be beaten by a trump, so it is worth throwing in.
+    const higherLeft=c=>{
+      let n=0;
+      for(let r=durakRank(c)+1;r<9;r++){
+        const x=['6','7','8','9','10','J','Q','K','A'][r]+durakSuit(c);
+        if(!seen.has(x)&&!hand.includes(x))n++;
+      }
+      return n;
+    };
+    const ok=v.legal.filter(i=>{
+      const c=hand[i];
+      if(durakSuit(c)===T)return late&&durakRank(c)<5;
+      return v.taking?durakRank(c)<=4:late||durakRank(c)<=4||!higherLeft(c);
+    });
+    if(!ok.length)return {op:'pass'};
+    return {op:'play',card:cheapest(ok)};
   }
   // END CLUB DURAK
 // Texas Hold'em. All stacks are local to this room and discarded on reset.
@@ -1589,6 +1774,10 @@ function pokerOptions(t,x){
     if(t.phase==='lobby')add('start','Раздать карты');
     else add('next',fresh?'Новая партия':'Следующая раздача');
   }
+  if(t.phase!=='play'&&x.seat===t.owner){
+    if(live.length<6)add('bot','Добавить бота');
+    if(live.some(v=>v.user.bot))add('unbot','Убрать бота');
+  }
   if(t.phase==='play'&&x.seat===t.actor){
     const cost=Math.max(0,t.price-x.bet),max=x.chips+x.bet;
     res.toCall=Math.min(x.chips,cost);
@@ -1606,7 +1795,12 @@ function pokerOptions(t,x){
   return res;
 }
 function pokerView(r,p){
-  const t=r.poker;if(!t)return send(p,{t:'poker',table:null});
+  if(!r.poker)return send(p,{t:'poker',table:null});
+  send(p,{t:'poker',table:pokerTable(r.poker,p)});
+}
+// One seat's knowledge: its own two cards and the public table. Bots get
+// exactly this object; other hands appear only after a showdown.
+function pokerTable(t,p){
   const me=t.players.find(x=>x.user===p);
   const table={
     rev:t.rev,owner:t.owner,dealer:t.dealer,actor:t.actor,phase:t.phase,street:t.street,round:t.round,
@@ -1616,12 +1810,63 @@ function pokerView(r,p){
     players:t.players.filter(x=>x.user).map(x=>({
       seat:x.seat,name:x.user.name,bet:x.bet,chips:x.chips,fold:x.fold,out:x.out,
       allIn:t.phase==='play'&&pokerIn(x)&&x.chips===0,
-      show:x.combo?x.cards:[],combo:x.combo||'',paid:x.paid
+      show:x.combo?x.cards:[],combo:x.combo||'',paid:x.paid,...(x.user.bot?{bot:true}:{})
     })),...pokerOptions(t,me)
   };
-  send(p,{t:'poker',table});
+  return table;
 }
-function pokerBroadcast(r){if(r.poker)r.poker.rev=r.pokerSeq=(r.pokerSeq||0)+1;for(const p of r.people)pokerView(r,p)}
+function pokerBroadcast(r){if(r.poker)r.poker.rev=r.pokerSeq=(r.pokerSeq||0)+1;for(const p of r.people)pokerView(r,p);pokerBots(r)}
+const POKER_BOTS=['Ася','Гоша','Нил','Роза','Тим','Ваня'];
+function pokerBots(r){
+  const t=r.poker;
+  if(!t||t.phase!=='play')return;
+  const x=t.players.find(v=>v.seat===t.actor);
+  if(!x?.user?.bot||t.botRev===t.rev)return;
+  t.botRev=t.rev;
+  const rev=t.rev,timer=setTimeout(()=>{
+    if(r.poker!==t||t.rev!==rev||t.actor!==x.seat||!x.user)return;
+    const move=pokerBotChoose(pokerTable(t,x.user),Math.random);
+    poker(r,x.user,{t:'poker',...move,rev});
+  },800+Math.floor(Math.random()*700));
+  timer.unref?.();
+}
+// Hand strength from 0 to 1 using only the bot's two cards and the board.
+function pokerStrength(hand,board){
+  const v=c=>2+'23456789TJQKA'.indexOf(c.slice(0,-1).replace('10','T'));
+  if(!board.length){
+    const [a,b]=hand.map(v).sort((x,y)=>y-x),suited=hand[0].slice(-1)===hand[1].slice(-1);
+    if(a===b)return Math.min(.95,.5+a/30);
+    return Math.min(.8,(a+b)/40+(suited?.06:0)+(a-b<=2?.04:0)+(a===14?.08:0));
+  }
+  const kind=s=>Math.floor(s/15**5),mine=kind(pokerBest([...board,...hand]).score);
+  const table=board.length>=5?kind(pokerBest(board).score):0;
+  let n=mine>table?[.2,.52,.7,.8,.86,.9,.94,.97,.99][mine]:.15;
+  if(mine===1&&mine>table){
+    const top=Math.max(...board.map(v));
+    if(hand.some(c=>v(c)===top)||hand[0].slice(0,-1)===hand[1].slice(0,-1)&&v(hand[0])>top)n=.64;
+  }
+  // Draws: four to a flush with at least one of our cards.
+  if(board.length<5){
+    const all=[...board,...hand];
+    for(const s of 'SHDC')if(all.filter(c=>c.slice(-1)===s).length===4&&hand.some(c=>c.slice(-1)===s))n=Math.max(n,.42);
+  }
+  return n;
+}
+function pokerBotChoose(view,random=Math.random){
+  const can=op=>view.actions.some(a=>a.op===op);
+  const strength=pokerStrength(view.hand,view.board),toCall=view.toCall||0;
+  const odds=toCall/(view.pot+toCall||1);
+  const sized=f=>Math.max(view.minRaise,Math.min(view.maxRaise,Math.round((view.bet+view.pot*f)/10)*10));
+  if(can('raise')){
+    if(strength>.78&&random()<.75)return {op:'raise',amount:sized(.6)};
+    // An occasional bluff when nobody has bet yet.
+    if(!toCall&&view.board.length&&random()<.08)return {op:'raise',amount:sized(.5)};
+    if(strength>.6&&!toCall&&random()<.4)return {op:'raise',amount:sized(.4)};
+  }
+  if(!toCall)return {op:'call'};
+  if(strength>=odds+.12||random()<.05)return {op:'call'};
+  return {op:'fold'};
+}
 function pokerEnd(r,t){
   if(t.phase!=='play')return;
   t.actor='';t.phase='end';t.pot=0;
@@ -1700,7 +1945,7 @@ function pokerLeave(r,p){
   const t=r.poker,x=t?.players.find(v=>v.user===p);
   if(!x)return;
   x.user=null;x.fold=x.out=true;
-  const other=pokerRing(t,x.seat).find(v=>v.user);
+  const other=pokerRing(t,x.seat).find(v=>v.user&&!v.user.bot);
   if(!other)return pokerReset(r);
   if(t.owner===x.seat)t.owner=other.seat;
   if(t.phase==='play'){
@@ -1718,7 +1963,7 @@ function pokerLeave(r,p){
   pokerBroadcast(r);
 }
 function poker(r,p,m){
-  if(r.play!=='hq'||!r.people.has(p))return;
+  if(r.play!=='hq'||!(r.people.has(p)||p.bot&&r.poker?.players.some(x=>x.user===p)))return;
   if(m.op==='watch')return pokerView(r,p);
   if(m.op==='leave')return pokerLeave(r,p);
   // Other seats joining the lobby must not invalidate a concurrent join.
@@ -1734,7 +1979,17 @@ function poker(r,p,m){
   }
   const x=t?.players.find(v=>v.user===p);
   if(!x||!pokerOptions(t,x).actions.some(a=>a.op===m.op))return;
-  if(m.op==='start'||m.op==='next')pokerDeal(r,t);
+  if(m.op==='bot'){
+    let k=1;while(t.players.some(v=>v.seat==='B'+k))k++;
+    const user={seat:'B'+k,name:'Бот '+POKER_BOTS[k-1],bot:true,ws:{readyState:3}};
+    t.players.push({user,seat:user.seat,chips:1000,total:0,bet:0,paid:0,fold:false,out:false,cards:[]});
+    if(t.phase==='lobby')t.message='Можно раздавать карты';
+  }else if(m.op==='unbot'){
+    const bot=t.players.findLast(v=>v.user?.bot);
+    if(t.dealer===bot.seat)t.dealer=pokerRing(t,bot.seat).filter(v=>v.user&&v!==bot).at(-1)?.seat||'';
+    t.players=t.players.filter(v=>v!==bot);
+    if(t.phase==='lobby'&&t.players.length<2)t.message='Ожидаем игроков';
+  }else if(m.op==='start'||m.op==='next')pokerDeal(r,t);
   else{
     if(m.op==='fold'){
       x.fold=true;t.message=p.name+' · пас';
@@ -2413,7 +2668,7 @@ function radioMessage(r,p,m){
     if(m.t==='task'){work(p,m);return}
     if(m.t==='pairs'){
       const next=hqDeal(r.pairs,m.action||{},p.name);
-      if(next!==r.pairs&&next){r.pairs=next;all(r,{t:'pairs',pairs:next})}
+      if(next!==r.pairs&&next){r.pairs=next;all(r,{t:'pairs',pairs:next});pairsBot(r,all)}
       return;
     }
     if(m.t==='return'&&r.owner!==p){leave(p);own(p);return}
@@ -2530,11 +2785,15 @@ function radioMessage(r,p,m){
 
 // Shared cabinet "Пары". Only the room host deals cards and accepts picks.
 // Names and all times are supplied by the host. No player clocks are compared.
-function hqDeal(prev, action, name, now=Date.now()){
+function hqDeal(prev, action, name, now=Date.now(), byBot=false){
   if(!action || (action.type!=='new' && action.type!=='pick')) return prev;
   if(action.round!=null && action.round!==(prev?.round||0)) return prev;
   const fresh=action.type==='new', i=action.index;
-  if(fresh ? prev&&!prev.done : prev?.done||!Number.isInteger(i)||i<0||i>11) return prev;
+  // A new round may also replace an untouched one, e.g. to add the bot.
+  if(fresh ? prev&&!prev.done&&(prev.moves||prev.open.length) : prev?.done||!Number.isInteger(i)||i<0||i>11) return prev;
+  // Against the bot people and the bot take turns; a miss passes the turn.
+  const side=byBot?'bot':'you';
+  if(!fresh&&(prev?.bot?prev.turn!==side:byBot)) return prev;
   let s=prev;
   if(!s||fresh){
     const round=(prev?.round||0)+1;
@@ -2547,6 +2806,7 @@ function hqDeal(prev, action, name, now=Date.now()){
       [deck[n],deck[j]]=[deck[j],deck[n]];
     }
     s={round,deck,seq:0,found:0,score:0,moves:0,matched:0,chain:0,open:[],lock:0,done:false};
+    if(fresh&&action.bot===true)Object.assign(s,{bot:true,turn:'you',botScore:0});
     if(fresh)return s;
   }
   if((s.matched & (1<<i)) || now<s.lock) return prev;
@@ -2555,8 +2815,43 @@ function hqDeal(prev, action, name, now=Date.now()){
   const first=s.open[0];
   if(first===i)return prev;
   const moves=s.moves+1;
-  if(s.deck[first]!==s.deck[i])return {...s,seq,by,moves,open:[first,i],chain:0,lock:now+870};
+  if(s.deck[first]!==s.deck[i])return {...s,seq,by,moves,open:[first,i],chain:0,lock:now+870,
+    ...(s.bot?{turn:side==='bot'?'you':'bot'}:{})};
   const found=s.found+1,chain=s.chain+1,gain=100+(chain-1)*25;
   return {...s,seq,by,moves,open:[],matched:s.matched|(1<<first)|(1<<i),found,chain,gain,
-          score:s.score+gain,done:found===6};
+          ...(byBot?{botScore:s.botScore+gain}:{score:s.score+gain}),done:found===6};
+}
+// The pairs bot remembers only cards it has seen face up, and forgets some.
+function pairsBotPick(s,mind,random=Math.random){
+  const free=[...Array(12).keys()].filter(i=>!(s.matched&(1<<i))&&!s.open.includes(i));
+  const known=i=>mind.has(i)?mind.get(i):null;
+  if(s.open.length===1){
+    const a=s.open[0],face=s.deck[a];
+    const match=free.find(i=>known(i)===face);
+    if(match!=null&&random()>.08)return match;
+    const unknown=free.filter(i=>known(i)==null);
+    return (unknown.length?unknown:free)[Math.floor(random()*(unknown.length||free.length))];
+  }
+  for(const i of free)for(const j of free)if(i<j&&known(i)!=null&&known(i)===known(j)&&random()>.1)return i;
+  const unknown=free.filter(i=>known(i)==null);
+  return (unknown.length?unknown:free)[Math.floor(random()*(unknown.length||free.length))];
+}
+function pairsBot(r,all){
+  const s=r.pairs;
+  if(!s?.bot)return;
+  const mind=r.pairsMind?.round===s.round?r.pairsMind:(r.pairsMind={round:s.round,cards:new Map()});
+  for(const i of s.open)mind.cards.set(i,s.deck[i]);
+  for(const i of mind.cards.keys())if(s.matched&(1<<i))mind.cards.delete(i);
+  if(s.done||s.turn!=='bot'||r.pairsBotSeq===s.round+'-'+s.seq)return;
+  r.pairsBotSeq=s.round+'-'+s.seq;
+  const wait=Math.max(0,s.lock-Date.now())+800+Math.floor(Math.random()*700);
+  const timer=setTimeout(()=>{
+    if(r.pairs!==s)return;
+    // A little forgetting keeps the bot human.
+    for(const i of [...mind.cards.keys()])if(Math.random()<.04)mind.cards.delete(i);
+    const index=pairsBotPick(s,mind.cards);
+    const next=hqDeal(s,{type:'pick',index,round:s.round},'Бот Ася',Date.now(),true);
+    if(next!==s&&next){r.pairs=next;all(r,{t:'pairs',pairs:next});pairsBot(r,all)}
+  },wait);
+  timer.unref?.();
 }
