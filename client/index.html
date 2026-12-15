@@ -24287,42 +24287,6 @@ const hq=(()=>{
    }
    return new THREE.LatheGeometry(pts,32);
  }
- function makeEggMonster(){
-   const T=THREE,g=new T.Group(),body=new T.Group();g.add(body);
-   const shell=new T.MeshStandardMaterial({map:eggSkin('#efe3c6',['#7d9a4a','#5c7a35','#a7b86a']),roughness:.55});
-   const egg=new T.Mesh(eggGeometry(1.9,.78,0,.72),shell);egg.position.y=.32;body.add(egg);
-   // Jagged rim where the top cracked open, and the loose cap.
-   const rim=new T.CylinderGeometry(.62,.62,.16,24,1,true),pos=rim.attributes.position;
-   for(let i=0;i<pos.count;i++)if(pos.getY(i)>0)pos.setY(i,pos.getY(i)+((i%2)?.12:-.04));
-   rim.computeVertexNormals();
-   const edge=new T.Mesh(rim,shell);edge.position.y=1.62;body.add(edge);
-   const cap=new T.Mesh(eggGeometry(1.9,.78,.72,1),shell);cap.position.y=.32;g.userData.cap=cap;body.add(cap);
-   const dark=new T.MeshStandardMaterial({color:0x1b1410,roughness:.4}),white=new T.MeshStandardMaterial({color:0xffffff,roughness:.3});
-   const glow=new T.MeshStandardMaterial({color:0xffe066,emissive:0xff9a1a,emissiveIntensity:.8});
-   for(const s of [-1,1]){
-     const eye=new T.Mesh(new T.SphereGeometry(.17,16,12),white);eye.position.set(s*.24,1.32,.6);body.add(eye);
-     const iris=new T.Mesh(new T.SphereGeometry(.09,12,10),glow);iris.position.set(s*.24,1.32,.75);body.add(iris);
-     const pupil=new T.Mesh(new T.SphereGeometry(.045,10,8),dark);pupil.position.set(s*.24,1.32,.83);body.add(pupil);
-     const brow=new T.Mesh(new T.BoxGeometry(.3,.06,.06),dark);brow.position.set(s*.24,1.55,.66);brow.rotation.z=-s*.42;body.add(brow);
-   }
-   const mouth=new T.Mesh(new T.SphereGeometry(.3,20,10,0,Math.PI*2,Math.PI*.5,Math.PI*.5),dark);
-   mouth.scale.set(1,.55,.45);mouth.position.set(0,1.02,.62);mouth.rotation.x=Math.PI;body.add(mouth);
-   for(let k=-3;k<=3;k++){const tooth=new T.Mesh(new T.ConeGeometry(.035,.09,6),white);tooth.position.set(k*.075,1.03,.71);tooth.rotation.x=Math.PI;body.add(tooth)}
-   const skin=new T.MeshStandardMaterial({color:0xd98b2b,roughness:.6}),legs=[],arms=[];
-   for(const s of [-1,1]){
-     const leg=new T.Group();leg.position.set(s*.3,.42,0);g.add(leg);
-     const shin=new T.Mesh(new T.CylinderGeometry(.07,.09,.42,10),skin);shin.position.y=-.21;leg.add(shin);
-     for(const a of [-.5,0,.5]){const toe=new T.Mesh(new T.CylinderGeometry(.03,.045,.22,8),skin);toe.rotation.x=Math.PI/2;toe.rotation.z=a;toe.position.set(Math.sin(a)*.08,-.41,.1);leg.add(toe)}
-     legs.push(leg);
-     const arm=new T.Group();arm.position.set(s*.72,1.05,0);body.add(arm);
-     const up=new T.Mesh(new T.CylinderGeometry(.06,.07,.5,10),skin);up.position.y=-.22;up.rotation.z=s*.3;arm.add(up);
-     for(const a of [-.4,0,.4]){const claw=new T.Mesh(new T.ConeGeometry(.03,.14,6),white);claw.position.set(s*.08+Math.sin(a)*.05,-.5,.05);claw.rotation.x=Math.PI;arm.add(claw)}
-     arms.push(arm);
-   }
-   g.userData={...g.userData,body,legs,arms,phase:0};
-   g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.raycast=()=>{}}});
-   return g;
- }
  function makeChick(){
    const T=THREE,g=new T.Group();
    const fluff=new T.MeshStandardMaterial({map:eggSkin('#ffd84a',['#ffe98a','#f4c23a']),roughness:.8});
@@ -24422,19 +24386,28 @@ const hq=(()=>{
      const at=bot||(s.monster===seat?null:remotes[s.monster]?.pos);
      if(at){
        want.add('M');
-       const g=monsterArt.pool.M??=(()=>{const g=makeEggMonster();monsterArt.layer.add(g);return g})();
-       g.visible=true;
-       const k=1-Math.exp(-12*dt);g.position.x+=(at.x-g.position.x)*k;g.position.z+=(at.z-g.position.z)*k;
-       const moving=bot?bot.run:Math.hypot(at.x-g.position.x,at.z-g.position.z)>.05;
-       g.rotation.y=bot?bot.yaw:(at.yaw??0)+Math.PI;
-       const u=g.userData;u.phase+=dt*(moving?11:2);
-       u.body.position.y=Math.abs(Math.sin(u.phase))*(moving?.12:.02);u.body.rotation.x=moving?.12:0;
-       u.legs.forEach((l,i)=>l.rotation.x=moving?Math.sin(u.phase+i*Math.PI)*.7:0);
-       u.arms.forEach((a,i)=>a.rotation.x=Math.sin(u.phase*.5+i)*.4-(moving?.6:0));
-       // Hatching: grow out of the shell, the cap flies off.
+       // The existing hunter model hatches from a cracked egg at the nest.
+       const pack=monsterArt.pool.M??=(()=>{
+         const hunter=detailedActor(true).group;
+         for(const o of hunter.children)if(o.isSprite||o.isLight)o.visible=false;
+         hunter.userData.gait={phase:0,walk:0,run:0,forward:1};
+         const shell=new THREE.Group(),skin=new THREE.MeshStandardMaterial({map:eggSkin('#efe3c6',['#7d9a4a','#5c7a35','#a7b86a']),roughness:.55,side:THREE.DoubleSide});
+         const bottom=new THREE.Mesh(eggGeometry(1.5,.62,0,.62),skin),cap=new THREE.Mesh(eggGeometry(1.5,.62,.62,1),skin);
+         shell.add(bottom,cap);shell.position.set(NEST.x,.05,NEST.z);shell.scale.setScalar(.75);
+         monsterArt.layer.add(hunter,shell);
+         return {hunter,shell,cap,x:at.x,z:at.z,phase:0,visible:true};
+       })();
+       const g=pack.hunter;g.visible=pack.visible=true;pack.shell.visible=true;
+       const k=1-Math.exp(-12*dt),ox=g.position.x,oz=g.position.z;
+       g.position.x+=(at.x-g.position.x)*k;g.position.z+=(at.z-g.position.z)*k;
+       const pace=Math.min(1,Math.hypot(g.position.x-ox,g.position.z-oz)/Math.max(.001,dt*6.6));
+       g.rotation.y=(bot?bot.yaw:(at.yaw??0))+Math.PI;
+       pack.phase+=dt*(7+4*pace);
+       g.userData.gait={phase:pack.phase,walk:Math.min(1,pace*3.2),run:pace,forward:1};
        const hatch=s.phase==='hatch'?Math.max(0,Math.min(1,1-s.left/3)):1;
-       g.scale.setScalar(.55+.45*hatch);
-       u.cap.position.set(0,.32+hatch*2.2,-hatch*1.2);u.cap.rotation.x=-hatch*2.4;u.cap.visible=hatch<.98;
+       g.scale.setScalar(.25+.75*Math.min(1,hatch*1.4));
+       pack.shell.rotation.z=s.phase==='hatch'?Math.sin(now*40)*.08*(1-hatch):0;
+       pack.cap.position.set(0,hatch*1.6,-hatch*.9);pack.cap.rotation.x=-hatch*2.2;pack.cap.visible=hatch<.97;
      }
      for(const b of s.bots){
        if(b.id==='BOT')continue;
@@ -24445,7 +24418,7 @@ const hq=(()=>{
        c.rotation.z=b.caught?1.4:0;c.position.y=b.caught?.1:Math.abs(Math.sin(now*14))*(b.run?.12:0);
      }
    }
-   for(const [id,g] of Object.entries(monsterArt.pool))if(!want.has(id))g.visible=false;
+   for(const [id,g] of Object.entries(monsterArt.pool))if(!want.has(id)){if(g.hunter){g.hunter.visible=false;g.shell.visible=false}else g.visible=false}
    if(s&&live&&performance.now()-monsterSeen>1000){monsterSeen=performance.now();monsterPanel()}
  }
  // Build another arena with its own code, then move it into the Dubai map.
