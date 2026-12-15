@@ -981,7 +981,7 @@ const clubPlan = (() => {
     }
     return next;
   }
-  return {normalize:input=>check(input)||defaults(),location,move};
+  return {normalize:input=>check(input)||defaults(),location,move,solid};
 })();
 function normalizeLayout(layout) { return clubPlan.normalize(layout); }
 function clubLocation(id,layout) { return clubPlan.location(id,layout); }
@@ -1389,6 +1389,162 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     if(h.caught.length===h.players.length-1)return clubHideFinish(r,'Ищущий нашёл всех!');
     clubHidePublish(r);
   }
+  // BEGIN MONSTER ROOM
+  // 18.7 · "Монстр-яйцо" at the nest. The server owns roles, bots, catches
+  // and the clock; clients only draw. Catches by a human monster use the
+  // same lag compensation as duel hits.
+  let monsterMap=null;
+  const monsterBots=['Цыпа','Желток','Скорлупка','Омлет','Пашот'];
+  function monsterView(r){
+    const g=r.monster;if(!g)return null;
+    return {phase:g.phase,mode:g.mode,owner:g.owner,monster:g.monster,caught:[...g.caught],reason:g.reason,
+      left:Math.max(0,Math.ceil(((g.phase==='play'?g.until:g.phase==='hatch'?g.start:g.until)-Date.now())/1000)),
+      players:g.players.map(q=>({seat:q.seat,name:q.name,role:q.role,...(q.bot?{bot:true}:{})})),
+      bots:Object.values(g.bots).map(b=>({id:b.id,x:Math.round(b.x*100)/100,z:Math.round(b.z*100)/100,yaw:Math.round((b.yaw||0)*100)/100,
+        run:b.path?.length?1:0,caught:g.caught.includes(b.id)?1:0}))};
+  }
+  function monsterPublish(r){if(r.monster)all(r,{t:'monster',state:monsterView(r)})}
+  function monsterReset(r){
+    const g=r.monster;if(!g)return;
+    clearInterval(g.tick);r.monster=null;all(r,{t:'monster',state:null});
+  }
+  function monsterEnd(r,reason){
+    const g=r.monster;if(!g||g.phase==='end')return;
+    clearInterval(g.tick);g.tick=null;
+    g.phase='end';g.reason=reason;g.until=Date.now()+8000;
+    for(const b of Object.values(g.bots))b.path=[];
+    monsterPublish(r);
+    const end=setTimeout(()=>{if(r.monster===g&&g.phase==='end')monsterReset(r)},8000);end.unref?.();
+  }
+  const monsterRunners=g=>g.players.filter(q=>q.seat!==g.monster);
+  function monsterCatch(r,id,by){
+    const g=r.monster;
+    if(g.caught.includes(id))return;
+    g.caught.push(id);
+    all(r,{t:'monster',op:'caught',id,by});
+    if(monsterRunners(g).every(q=>g.caught.includes(q.seat)))monsterEnd(r,'Монстр поймал всех!');
+  }
+  function monsterTick(r){
+    const g=r.monster;if(!g)return;
+    const now=Date.now(),dt=Math.min(.25,(now-(g.last||now))/1000)||.1;g.last=now;
+    if(r.play!=='hq'||r.map&&r.map!=='town')return monsterReset(r);
+    if(g.phase==='hatch'){if(now>=g.start){g.phase='play';monsterPublish(r)}return}
+    if(g.phase!=='play')return;
+    if(now>=g.until)return monsterEnd(r,'Время вышло. Бегуны продержались!');
+    const grid=monsterMap??=monsterGrid();
+    const person=seat=>[...r.people].find(q=>q.seat===seat);
+    // Humans are perceived as they were ~0.3 s ago: a human reaction time.
+    const late=q=>{const old=(q.trail||[]).filter(v=>now-v.at>=300).at(-1);return old||q.pos};
+    const runners=[];
+    for(const q of monsterRunners(g)){
+      if(g.caught.includes(q.seat))continue;
+      if(q.bot){const b=g.bots[q.seat];runners.push({id:q.seat,x:b.x,z:b.z,bot:b});continue}
+      const p=person(q.seat);if(!p?.pos)continue;
+      const inside=p.pos.h<2&&monsterFree(grid,p.pos.x,p.pos.z)||p.pos.h<2&&monsterSnap(grid,p.pos.x,p.pos.z)>=0&&
+        p.pos.x>MONSTER.x0&&p.pos.x<MONSTER.x1&&p.pos.z>MONSTER.z0&&p.pos.z<MONSTER.z1;
+      // Leaving the ground floor counts as caught after five seconds.
+      if(!inside){q.away??=now;if(now-q.away>5000){monsterCatch(r,q.seat,'zone');if(!r.monster||g.phase!=='play')return}}
+      else q.away=null;
+      const seen=late(p);runners.push({id:q.seat,x:seen.x,z:seen.z,now:p.pos});
+    }
+    const monster=g.monster==='BOT'?g.bots.BOT:person(g.monster)?.pos;
+    if(!monster)return;
+    if(g.monster==='BOT'){
+      monsterThink(grid,monster,runners,now);
+      monsterStep(grid,monster,monster.path,MONSTER.speed,dt);
+      for(const q of runners){
+        const at=q.now||q;
+        if(Math.hypot(at.x-monster.x,at.z-monster.z)<MONSTER.reach){monsterCatch(r,q.id,'BOT');if(!r.monster||g.phase!=='play')return}
+      }
+    }
+    for(const q of runners)if(q.bot){
+      runnerThink(grid,q.bot,monster,now);
+      monsterStep(grid,q.bot,q.bot.path,MONSTER.runner,dt);
+    }
+    if(now-(g.sent||0)>=100){g.sent=now;monsterPublish(r)}
+  }
+  function monsterStart(r){
+    const g=r.monster,{randomInt}=require('node:crypto');
+    const want=g.players.filter(q=>q.role==='monster');
+    g.mode=want.length?'one':'ai';
+    g.monster=want.length?want[randomInt(want.length)].seat:'BOT';
+    for(const q of g.players)if(q.seat!==g.monster)q.role='runner';
+    // Few people: bots join the runners so nobody runs alone.
+    let k=0;
+    while(monsterRunners(g).length<3&&k<monsterBots.length){
+      const id='E'+(k+1),start=monsterPoint(monsterMap??=monsterGrid(),monsterSnap(monsterMap,MONSTER.nest.x+[-2.6,2.6,0,-1.6,1.6][k],MONSTER.nest.z+[1.2,1.2,-2.4,-2,-2][k]));
+      g.players.push({seat:id,name:monsterBots[k],role:'runner',bot:true});
+      g.bots[id]={id,...start,yaw:0,path:[]};k++;
+    }
+    if(g.monster==='BOT')g.bots.BOT={id:'BOT',x:MONSTER.nest.x,z:MONSTER.nest.z,yaw:0,path:[]};
+    g.phase='hatch';g.start=Date.now()+3000;g.until=g.start+120000;g.caught=[];g.last=Date.now();
+    g.tick=setInterval(()=>monsterTick(r),50);g.tick.unref?.();
+    monsterPublish(r);
+  }
+  function monsterNear(p){
+    return p.pos&&p.pos.h<2&&Math.hypot(p.pos.x-MONSTER.nest.x,p.pos.z-MONSTER.nest.z)<3.2;
+  }
+  function monsterLeave(r,seat){
+    const g=r.monster;if(!g||!g.players.some(q=>q.seat===seat))return;
+    g.players=g.players.filter(q=>q.seat!==seat);
+    const humans=g.players.filter(q=>!q.bot);
+    if(!humans.length)return monsterReset(r);
+    if(g.owner===seat)g.owner=humans[0].seat;
+    if(g.phase==='lobby')return monsterPublish(r);
+    if(seat===g.monster)return monsterEnd(r,'Монстр ушёл из игры.');
+    if(monsterRunners(g).every(q=>g.caught.includes(q.seat)))return monsterEnd(r,'Монстр поймал всех!');
+    monsterPublish(r);
+  }
+  function monsterMessage(r,p,m){
+    if(r.play!=='hq'||!r.people.has(p)||r.map&&r.map!=='town')return;
+    const g=r.monster,seat=p.seat,me=g?.players.find(q=>q.seat===seat);
+    if(m.op==='watch')return send(p,{t:'monster',state:monsterView(r)});
+    if(m.op==='leave')return monsterLeave(r,seat);
+    if(m.op==='open'){
+      const role=m.role==='monster'?'monster':'runner';
+      if(g&&g.phase!=='end'&&g.phase!=='lobby'){
+        // E at the nest during a round: leave and become yourself again.
+        if(me)return monsterLeave(r,seat);
+        return bad(p,'Раунд уже идёт. Дождись следующего.');
+      }
+      if(!monsterNear(p)&&m.invite!==true)return bad(p,'Подойди к гнезду.');
+      if(!g||g.phase==='end'){
+        if(g)monsterReset(r);
+        r.monster={phase:'lobby',owner:seat,players:[],bots:{},caught:[],mode:'',monster:'',reason:'',until:0};
+      }
+      const h=r.monster,q=h.players.find(v=>v.seat===seat);
+      if(q)q.role=role;
+      else{
+        if(h.players.filter(v=>!v.bot).length>=6)return bad(p,'Уже шесть игроков.');
+        h.players.push({seat,name:p.name,role});
+      }
+      return monsterPublish(r);
+    }
+    if(!me)return;
+    if(m.op==='invite'){
+      const now=Date.now();
+      if(now-(g.invited||0)<4000)return;
+      g.invited=now;
+      for(const q of r.people)if(!g.players.some(v=>v.seat===q.seat))send(q,{t:'monster',op:'invite',from:p.name});
+      return;
+    }
+    if(m.op==='start'){
+      if(g.phase!=='lobby'||g.owner!==seat)return;
+      if(r.hiding&&r.hiding.phase!=='end')return bad(p,'Сначала закончите прятки.');
+      return monsterStart(r);
+    }
+    if(m.op==='catch'){
+      if(g.phase!=='play'||g.monster!==seat||!p.pos)return;
+      const id=m.to,q=g.players.find(v=>v.seat===id);
+      if(!q||q.seat===seat||g.caught.includes(id))return;
+      const near=v=>Math.abs(v.h-p.pos.h)<1.45&&Math.hypot(v.x-p.pos.x,v.z-p.pos.z)<=MONSTER.hand;
+      if(q.bot){const b=g.bots[id];if(!near({...b,h:0}))return}
+      else if(!seenAt([...r.people].find(v=>v.seat===id),near))return;
+      monsterCatch(r,id,seat);
+      if(r.monster===g&&g.phase==='play')monsterPublish(r);
+    }
+  }
+  // END MONSTER ROOM
   // BEGIN CLUB DURAK
   // All dealing, hidden hands and turn order live on the server. A seat is
   // always taken from the connection, never from an incoming card command.
@@ -2092,8 +2248,24 @@ function radioMessage(r,p,m){
     kick:{reach:2.5,points:13,delay:790},
     low:{reach:2.12,points:8,delay:620},
     upper:{reach:1.72,points:22,delay:1100},
+    // 18.7: a short-range clinch. It cannot be blocked but hits lightly.
+    grab:{reach:1.5,points:4,delay:650,unblockable:true},
     block:{delay:980}
   };
+  // 18.7 · Three combos for every fighter, in the spirit of army hand-to-hand
+  // drills: each needs the previous moves to land within 1.2 s of each other.
+  const duelCombos=[
+    {id:'series',name:'Серия',moves:['quick','quick','heavy'],bonus:10},
+    {id:'sweep',name:'Подсечка и добивание',moves:['low','upper'],bonus:12},
+    {id:'throw',name:'Захват и бросок',moves:['grab','heavy'],bonus:16}
+  ];
+  function duelCombo(chain){
+    for(const c of duelCombos){
+      const tail=chain.slice(-c.moves.length);
+      if(tail.length===c.moves.length&&tail.every((e,i)=>e.move===c.moves[i]&&e.landed))return c;
+    }
+    return null;
+  }
   const duelMember=(r,p)=>r.duel?.a===p||r.duel?.b===p;
   const duelling=(r,p)=>!!r.duel?.start&&duelMember(r,p);
   // Lag compensation. A player sees others slightly in the past: the pose
@@ -2219,7 +2391,8 @@ function radioMessage(r,p,m){
     if(now<actor.ready)return;
     actor.ready=now+move.delay;
     const hit={seat,to,move:m.move,damage:0,blocked:false,miss:false};
-    if(m.move==='block')actor.guard=now+760;
+    actor.chain=(actor.chain||[]).filter(e=>now-e.at<=1200);
+    if(m.move==='block'){actor.guard=now+760;actor.chain=[]}
     else{
       const lands=v=>{
         const dx=v.x-p.pos.x,dz=v.z-p.pos.z,distance=Math.hypot(dx,dz);
@@ -2227,11 +2400,17 @@ function radioMessage(r,p,m){
       };
       hit.miss=!p.pos||!seenAt(other,lands);
       if(!hit.miss){
-        hit.blocked=now<defender.guard&&m.move!=='low';
-        const points=hit.blocked?Math.floor(move.points*.15):move.points;
+        // A swept fighter is down for a moment and cannot guard.
+        hit.blocked=now<defender.guard&&m.move!=='low'&&!move.unblockable&&!(now<(defender.down||0));
+        let points=hit.blocked?Math.floor(move.points*.15):move.points;
+        // Swept or held in a clinch, the defender cannot guard for a moment.
+        if(m.move==='low'||m.move==='grab')defender.down=now+900;
+        actor.chain.push({move:m.move,at:now,landed:!hit.blocked});
+        const combo=!hit.blocked&&duelCombo(actor.chain);
+        if(combo){points+=combo.bonus;hit.combo=combo.name;hit.comboId=combo.id;actor.chain=[]}
         hit.damage=Math.min(defender.hp,points);
         defender.hp-=hit.damage;
-      }
+      }else actor.chain=[];
     }
     all(r,duelPacket(d,'state',{hit}));
     if(!defender.hp)duelFinish(r,'ko');
@@ -2276,7 +2455,7 @@ function radioMessage(r,p,m){
     if(r.owner===p||duelMember(r,p))duelFinish(r,'leave');
     r.contacts?.delete(p);
     if(r.contacts)for(const targets of r.contacts.values())targets.delete(p);
-    radioLeave(r,p);clubHideExit(r,p);durakLeave(r,p);pokerLeave(r,p);chessLeave(r,p);
+    radioLeave(r,p);clubHideExit(r,p);durakLeave(r,p);pokerLeave(r,p);chessLeave(r,p);monsterLeave(r,p.seat);
     if(r.owner===p){clearTimeout(r.sunrise);return}
     let changed=false;
     if(r.spots[p.seat]){delete r.spots[p.seat];changed=true}
@@ -2309,6 +2488,7 @@ function radioMessage(r,p,m){
       if(!host||!['town','dust','market','maze'].includes(m.map)||m.map===r.map)return;
       if(r.hiding&&r.hiding.phase!=='end')return fail('Сначала закончи прятки.');
       if(['poker','durak','chess'].some(k=>r[k]?.phase==='play'))return fail('Сначала закончите партию за столом.');
+      if(r.monster&&r.monster.phase!=='end')monsterReset(r);
       if(Object.keys(r.locks).length)return fail('Поставьте столы перед переходом.');
       duelFinish(r,'mode');r.contacts?.clear();
       clearTimeout(r.sunrise);r.sunrise=null;
@@ -2322,6 +2502,7 @@ function radioMessage(r,p,m){
       if(r.hiding&&r.hiding.phase!=='end'){duelFinish(r,'mode');r.contacts?.clear()}
       return;
     }
+    if(m.t==='monster')return monsterMessage(r,p,m);
     if(m.t==='poker')return poker(r,p,m);
     if(m.t==='durak')return durak(r,p,m);
     if(m.t==='chess')return chess(r,p,m);
@@ -2627,7 +2808,7 @@ function radioMessage(r,p,m){
     ))clubReveal(r,p.seat);
     if(m.t==='radio')return radioMessage(r,p,m);
     if(m.t==='watch'||m.t==='refresh'||m.t==='mark')return sync(p,m);
-    if(p.club&&['choose','launch','dispatch','back','sit','rise','carry','drop','place','bonk','kick','travel','getSketch','draw','hiding','poker','durak','chess'].includes(m.t)){
+    if(p.club&&['choose','launch','dispatch','back','sit','rise','carry','drop','place','bonk','kick','travel','getSketch','draw','hiding','poker','durak','chess','monster'].includes(m.t)){
       clubMessage(p,m);
       if(duelMember(r,p))duelCheck(r);
       return;
@@ -2855,3 +3036,157 @@ function pairsBot(r,all){
   },wait);
   timer.unref?.();
 }
+
+// BEGIN MONSTER CORE
+// 18.7 · "Монстр-яйцо". Pure helpers for the server-run chase on the
+// townhouse ground floor: a walkability grid from the same collision boxes
+// as desk placement, A* with corner-cutting, line of sight, and the bot
+// brains. Bots are smarter, not faster: they plan routes, predict, ambush
+// at doorways and lose track of what they cannot see.
+const MONSTER={x0:-14.1,x1:14.3,z0:-11.7,z1:11.95,cell:.35,nest:{x:-9.03,z:5.6},speed:6.6,runner:5.6,reach:1.05,hand:1.7};
+function monsterGrid(boxes=typeof clubPlan==='undefined'?[]:clubPlan.solid){
+  const W=Math.ceil((MONSTER.x1-MONSTER.x0)/MONSTER.cell),H=Math.ceil((MONSTER.z1-MONSTER.z0)/MONSTER.cell);
+  const open=new Uint8Array(W*H),floor=boxes.filter(b=>b[4]===0||b[4]===-1);
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+    const x=MONSTER.x0+(i+.5)*MONSTER.cell,z=MONSTER.z0+(j+.5)*MONSTER.cell;
+    open[j*W+i]=floor.some(b=>Math.abs(x-b[0])<b[2]+.2&&Math.abs(z-b[1])<b[3]+.2)?0:1;
+  }
+  const g={W,H,open};
+  // Doorways: open cells squeezed between walls on two opposite sides.
+  g.doors=[];
+  for(let j=2;j<H-2;j++)for(let i=2;i<W-2;i++){
+    if(!open[j*W+i])continue;
+    const shut=(di,dj)=>!open[(j+dj)*W+i+di];
+    if(shut(-2,0)&&shut(2,0)&&!shut(0,-2)&&!shut(0,2)||shut(0,-2)&&shut(0,2)&&!shut(-2,0)&&!shut(2,0))g.doors.push(j*W+i);
+  }
+  return g;
+}
+const monsterCell=(g,x,z)=>{
+  const i=Math.floor((x-MONSTER.x0)/MONSTER.cell),j=Math.floor((z-MONSTER.z0)/MONSTER.cell);
+  return i<0||j<0||i>=g.W||j>=g.H?-1:j*g.W+i;
+};
+const monsterPoint=(g,c)=>({x:MONSTER.x0+(c%g.W+.5)*MONSTER.cell,z:MONSTER.z0+(Math.floor(c/g.W)+.5)*MONSTER.cell});
+function monsterFree(g,x,z){const c=monsterCell(g,x,z);return c>=0&&!!g.open[c]}
+// Nearest walkable cell, so a goal next to furniture still resolves.
+function monsterSnap(g,x,z){
+  const c=monsterCell(g,x,z);
+  if(c>=0&&g.open[c])return c;
+  let best=-1,d=Infinity;
+  const ci=Math.floor((x-MONSTER.x0)/MONSTER.cell),cj=Math.floor((z-MONSTER.z0)/MONSTER.cell);
+  for(let dj=-4;dj<=4;dj++)for(let di=-4;di<=4;di++){
+    const i=ci+di,j=cj+dj;if(i<0||j<0||i>=g.W||j>=g.H||!g.open[j*g.W+i])continue;
+    if(di*di+dj*dj<d){d=di*di+dj*dj;best=j*g.W+i}
+  }
+  return best;
+}
+function monsterSees(g,a,b){
+  const steps=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/(MONSTER.cell*.5));
+  for(let k=1;k<steps;k++){
+    const t=k/steps;
+    if(!monsterFree(g,a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t))return false;
+  }
+  return true;
+}
+function monsterPath(g,from,to){
+  const s=monsterSnap(g,from.x,from.z),e=monsterSnap(g,to.x,to.z);
+  if(s<0||e<0)return [];
+  const W=g.W,cost=new Float32Array(g.open.length).fill(Infinity),prev=new Int32Array(g.open.length).fill(-1);
+  const heap=[[0,s]],h=c=>Math.hypot(c%W-e%W,Math.floor(c/W)-Math.floor(e/W));
+  cost[s]=0;
+  let n=0;
+  while(heap.length&&n++<20000){
+    let bi=0;for(let k=1;k<heap.length;k++)if(heap[k][0]<heap[bi][0])bi=k;
+    const [,c]=heap[bi];heap[bi]=heap.at(-1);heap.pop();
+    if(c===e)break;
+    const ci=c%W,cj=Math.floor(c/W);
+    for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){
+      if(!di&&!dj)continue;
+      const i=ci+di,j=cj+dj;if(i<0||j<0||i>=W||j>=g.H)continue;
+      const k=j*W+i;if(!g.open[k])continue;
+      if(di&&dj&&(!g.open[cj*W+i]||!g.open[j*W+ci]))continue;
+      const v=cost[c]+(di&&dj?1.414:1);
+      if(v<cost[k]){cost[k]=v;prev[k]=c;heap.push([v+h(k),k])}
+    }
+  }
+  if(prev[e]<0&&e!==s)return [];
+  const cells=[];for(let c=e;c!==-1;c=prev[c]){cells.push(c);if(c===s)break}
+  cells.reverse();
+  // String-pull: skip every waypoint still in plain sight (cuts corners).
+  const pts=cells.map(c=>monsterPoint(g,c)),out=[];
+  let at={x:from.x,z:from.z};
+  for(let k=0;k<pts.length;k++){
+    if(k===pts.length-1||!monsterSees(g,at,pts[k+1])){out.push(pts[k]);at=pts[k]}
+  }
+  return out;
+}
+// Walk along a planned path at a fixed speed. Returns the new pose.
+function monsterStep(g,me,path,speed,dt){
+  let left=speed*dt;
+  while(left>0&&path.length){
+    const p=path[0],dx=p.x-me.x,dz=p.z-me.z,d=Math.hypot(dx,dz);
+    if(d<=left){me.x=p.x;me.z=p.z;left-=d;path.shift();continue}
+    me.x+=dx/d*left;me.z+=dz/d*left;me.yaw=Math.atan2(-dx,-dz);left=0;
+  }
+  return me;
+}
+// The AI monster. It perceives with a reaction delay (callers pass poses
+// from ~0.3 s ago), sees only along open lines, predicts where a runner is
+// heading, and when it has lost everyone it waits at the doorway nearest
+// to where they were last seen.
+function monsterThink(g,bot,runners,now,random=Math.random){
+  const mind=bot.mind??={seen:{},plan:0,goal:null,wait:0};
+  let best=null;
+  for(const q of runners){
+    const d=Math.hypot(q.x-bot.x,q.z-bot.z);
+    if(d<16&&monsterSees(g,bot,q)){
+      const old=mind.seen[q.id];
+      const dt=old?Math.max(.1,(now-old.at)/1000):1;
+      mind.seen[q.id]={x:q.x,z:q.z,vx:old?(q.x-old.x)/dt:0,vz:old?(q.z-old.z)/dt:0,at:now};
+      if(!best||d<best.d)best={q,d};
+    }
+  }
+  if(now<mind.plan&&bot.path?.length)return bot.path;
+  mind.plan=now+350+random()*200;
+  if(best){
+    const s=mind.seen[best.q.id],lead=Math.min(1.1,best.d/MONSTER.speed);
+    let gx=s.x+s.vx*lead,gz=s.z+s.vz*lead;
+    if(!monsterFree(g,gx,gz)){gx=s.x;gz=s.z}
+    mind.goal={x:gx,z:gz,kind:'chase'};
+  }else{
+    const memory=Object.values(mind.seen).filter(v=>now-v.at<7000).sort((a,b)=>b.at-a.at)[0];
+    if(memory&&mind.goal?.kind!=='search'&&mind.goal?.kind!=='ambush'){
+      mind.goal={x:memory.x+memory.vx*.8,z:memory.z+memory.vz*.8,kind:'search'};
+    }else if(!mind.goal||Math.hypot(mind.goal.x-bot.x,mind.goal.z-bot.z)<.6){
+      if(mind.goal?.kind==='ambush'&&now<mind.wait)return [];
+      // Ambush at the doorway nearest the last known position.
+      const ref=memory||runners[Math.floor(random()*runners.length)]||bot;
+      const doors=g.doors.map(c=>monsterPoint(g,c)).sort((a,b)=>Math.hypot(a.x-ref.x,a.z-ref.z)-Math.hypot(b.x-ref.x,b.z-ref.z));
+      const door=doors[Math.floor(random()*Math.min(3,doors.length))]||monsterPoint(g,monsterSnap(g,ref.x,ref.z));
+      mind.goal={...door,kind:'ambush'};mind.wait=now+2500+random()*1500;
+    }
+  }
+  return bot.path=monsterPath(g,bot,mind.goal);
+}
+// A runner bot: when the monster is close and in sight, it flees to the
+// spot that is far away and out of the monster's line of sight.
+function runnerThink(g,bot,monster,now,random=Math.random){
+  const mind=bot.mind??={plan:0};
+  if(now<mind.plan&&bot.path?.length)return bot.path;
+  mind.plan=now+450+random()*300;
+  const d=Math.hypot(monster.x-bot.x,monster.z-bot.z),seen=d<11&&monsterSees(g,monster,bot);
+  if(!seen&&d>5){
+    if(random()<.7)return bot.path=[];
+  }
+  let best=null;
+  for(let k=0;k<26;k++){
+    const a=random()*Math.PI*2,r=3+random()*7,x=bot.x+Math.cos(a)*r,z=bot.z+Math.sin(a)*r;
+    if(!monsterFree(g,x,z))continue;
+    const p={x,z},far=Math.hypot(x-monster.x,z-monster.z);
+    // Never run past the monster; prefer cover.
+    const toward=(x-bot.x)*(monster.x-bot.x)+(z-bot.z)*(monster.z-bot.z)>0;
+    const score=far+(monsterSees(g,monster,p)?0:5)-(toward?8:0)-r*.15;
+    if(!best||score>best.score)best={p,score};
+  }
+  return bot.path=best?monsterPath(g,bot,best.p):[];
+}
+// END MONSTER CORE

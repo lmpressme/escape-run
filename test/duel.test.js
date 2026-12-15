@@ -168,3 +168,30 @@ test('Duel | one pair on every HQ map, ordinary activities remain open to specta
   a.close();assert.equal(c.last().reason,'leave');
   assert.equal(b.packet('home').seat,'H');
 });
+
+test('Duel | 18.7 combos: a series lands only in rhythm',t=>{
+  const {a,tick,start}=room(t);
+  start();tick(3000);
+  const hit=()=>a.events('state').at(-1).hit;
+  a.act('quick');tick(1300);a.act('quick');tick(1300);a.act('heavy');
+  assert.equal(hit().combo,undefined);assert.equal(hit().damage,19);
+  tick(1000);a.act('quick');tick(400);a.act('quick');tick(400);a.act('heavy');
+  assert.equal(hit().combo,'Серия');assert.equal(hit().damage,19+10);
+  assert.equal(a.last().hp.G1,100-37-47);
+});
+
+test('Duel | 18.7 combos: sweep and finisher through a guard, clinch and throw',t=>{
+  const {a,b,tick,start}=room(t);
+  start();tick(3000);
+  const hit=()=>a.events('state').at(-1).hit;
+  // The sweep puts the opponent down: the upper lands through a raised guard.
+  a.act('low');b.act('block');tick(650);a.act('upper');
+  assert.equal(hit().combo,'Подсечка и добивание');assert.equal(hit().blocked,false);
+  assert.equal(hit().damage,22+12);
+  // A clinch ignores the block; the throw needs it to have landed.
+  tick(1200);b.act('block');a.act('grab');
+  assert.equal(hit().blocked,false);assert.equal(hit().damage,4);
+  tick(700);a.act('heavy');
+  assert.equal(hit().combo,'Захват и бросок');assert.equal(hit().damage,19+16);
+  assert.equal(a.last().hp.G1,100-8-34-4-35);
+});

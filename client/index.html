@@ -4,7 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b151c"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="referrer" content="no-referrer">
-<script>if(navigator.maxTouchPoints>0||'ontouchstart' in window)document.documentElement.classList.add('phone')</script>
+<script>if(navigator.maxTouchPoints>0||'ontouchstart' in window)document.documentElement.classList.add('phone')
+// 18.7 · Network hint. Sits in the first kilobytes so it still shows when a
+// provider cuts long downloads (seen in Russia since 2025). Once per reason.
+window.whyNetHint=function(reason){
+  var shown=window.whyNetHint.shown||(window.whyNetHint.shown={});
+  if(shown[reason]||shown.closed)return;shown[reason]=1;
+  var text={load:'Игра грузится слишком долго.',hq:'Не получается связаться с сервером игры.',ping:'Связь с сервером очень медленная.'}[reason]||'Плохая связь.';
+  var old=document.getElementById('whyNetHint');if(old)old.remove();
+  var box=document.createElement('div');box.id='whyNetHint';box.setAttribute('role','alert');
+  box.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483647;max-width:min(560px,calc(100vw - 24px));'+
+    'background:#10232a;color:#eafff7;border:1px solid #f5b958;border-radius:10px;padding:12px 40px 12px 14px;font:14px/1.4 system-ui,sans-serif;box-shadow:0 8px 30px #0008';
+  box.innerHTML='<b style="color:#f5b958">'+text+'</b><br>Если ты в России, включи VPN и обнови страницу. Без VPN часть провайдеров обрывает загрузку.'+
+    '<br><button type="button" style="margin-top:8px;margin-right:8px;background:#f5b958;color:#10232a;border:0;border-radius:6px;padding:6px 12px;font:inherit;cursor:pointer">Обновить</button>'+
+    '<button type="button" aria-label="Закрыть" style="position:absolute;right:8px;top:6px;background:none;border:0;color:#eafff7;font-size:20px;cursor:pointer">×</button>';
+  box.children[2].onclick=function(){location.reload()};
+  box.lastChild.onclick=function(){shown.closed=1;box.remove()};
+  (document.body||document.documentElement).appendChild(box);
+};
+setTimeout(function(){if(document.readyState!=='complete')window.whyNetHint('load')},20000);
+addEventListener('load',function(){var b=document.getElementById('whyNetHint');if(b&&window.whyNetHint.shown.load&&!window.whyNetHint.shown.hq&&!window.whyNetHint.shown.ping)b.remove()});
+</script>
 <title>Why Not?</title>
 <meta name="apple-mobile-web-app-title" content="Why Not?">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20fill='%230b1113'%20width='64'%20height='64'%20rx='14'/%3E%3Cpath%20fill='%23c2ff35'%20d='M15%2024C17%2013%2025%207%2037%207C48%207%2054%2013%2052%2022C50%2032%2037%2032%2035%2041H23C24%2029%2038%2027%2039%2021C40%2016%2030%2015%2028%2024ZM22%2045H35L32%2057H19Z'/%3E%3C/svg%3E">
@@ -2477,6 +2497,10 @@ html.phone #menuScreen .soundMenu #clubOpen{grid-column:1/-1;max-width:100%}
 #whyCount{top:18%;font:bold clamp(19px,3.2vw,33px) var(--body);color:#fff;text-shadow:0 2px 5px #000,0 0 15px #0008}
 #whyDuel .whyCombos{bottom:max(18px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1fr) auto;grid-template-rows:auto auto 4px;gap:4px;padding:6px;background:#081115df;border-radius:13px;box-shadow:0 10px 40px #0005}
 #whyDuel .whyCombos i{height:4px;color:var(--lime)}
+#whyDuel .whyComboHint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 118px);white-space:nowrap;max-width:96vw;overflow:hidden;text-overflow:ellipsis;font:600 12px var(--mono,monospace);color:#ffe19d;background:#081115c8;padding:4px 10px;border-radius:8px;pointer-events:none}
+#whyCount.combo{color:#ffcf5a;animation:whyCombo .9s ease-out}
+@keyframes whyCombo{0%{transform:translateX(-50%) scale(1.6);opacity:.2}30%{transform:translateX(-50%) scale(1.08);opacity:1}100%{transform:translateX(-50%) scale(1)}}
+@media(max-width:560px){#whyDuel .whyComboHint{display:none}}
 #hqHud #whyDuel .whyCombos button{font-weight:600;justify-content:start;gap:9px;background:#20303af5;border-color:#ffffff20}
 #hqHud #whyDuel .whyCombos button:active{background:#576954}
 #whyDuel kbd{font:600 13px var(--mono);color:var(--lime);margin:0}
@@ -2808,10 +2832,8 @@ html.phone #menuScreen .soundMenu #clubOpen{grid-column:1/-1;max-width:100%}
     <input id="effectsGain" type="range" min="0" max="100" value="91">
     <div class="prefRow bkGain"><label for="storyVoiceGain">Голос</label><output for="storyVoiceGain"></output></div><input id="storyVoiceGain" class="bkGain" type="range" min="0" max="100" value="85"><div class="trackBox">
       <small id="trackMap">Музыка карты · Dust</small>
-      <div class="prefRow"><strong id="trackName">EsDeeKid — Mist</strong><button type="button" id="trackPreview">▶ Играть</button></div>
+      <div class="prefRow"><strong id="trackName">Музыки нет · добавь свой MP3</strong><button type="button" id="trackPreview">▶ Играть</button></div>
       <div id="songList" role="group" aria-label="Плейлист">
-        <button type="button" data-song="mist">01 · Mist</button>
-        <button type="button" data-song="alarm">02 · Alarm</button>
       </div>
       <small id="casePiece" class="bkGain" hidden></small><p id="songHelp">Музыка включается сама только в первом раунде.</p>
       <div class="pairBtns"><button type="button" id="trackPick">Выбрать MP3</button><input id="trackFile" type="file" accept=".mp3,audio/mpeg" hidden><button id="trackDefault" type="button">Вернуть музыку карты</button></div>
@@ -3326,9 +3348,9 @@ function soundSwitch(){sceneFoley.cue('switch')}
 
 // Decode only the selected song. The same local mix drives preview and gameplay.
 const escapeTrack=(()=>{
-  const mist={name:'EsDeeKid — Mist',url:'music/mist.mp3'};
-  const alarm={name:'Boys Noize — Alarm',url:'music/alarm.mp3'};
-  const maps={dust:mist,market:alarm,maze:alarm,town:mist};
+  // 18.7: the two stock songs were removed (rights, page size). Players add their own MP3.
+  const none={name:'Музыки нет · добавь свой MP3',none:true};
+  const maps={dust:none,market:none,maze:none,town:none};
   const labels={dust:'Dust',market:'Магазин',maze:'Бункер',town:'Таунхаус'};
   // The score is created before the game's selectedMap binding is initialized.
   let map='dust',custom=null,loaded=null,pending=null;
@@ -3344,7 +3366,7 @@ const escapeTrack=(()=>{
   let playedHere=false,queued=null;
   const quick=byId('trackQuick'),gain=byId('musicGain');
   const list=Array.from(byId('songList').querySelectorAll('button'));
-  const songs={mist,alarm};
+  const songs={};
   let sharing=false;
 
   function name(text){
@@ -3483,9 +3505,6 @@ const escapeTrack=(()=>{
       if(promise?.then)promise.then(resolve,reject);
     });
   }
-  // Stock songs are separate files, fetched on first play, not part of the page.
-  const fetched={};
-  function fetchSong(s){return (fetched[s.url]??=fetch(s.url).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer()}).catch(e=>{delete fetched[s.url];throw e})).then(b=>b.slice(0))}
   function stock(embedded){
     if(Uint8Array.fromBase64)return Uint8Array.fromBase64(embedded).buffer;
     const raw=atob(embedded),bytes=new Uint8Array(raw.length);
@@ -3500,10 +3519,11 @@ const escapeTrack=(()=>{
       await saved;
       if(token!==revision)return;
       const song=wanted();
+      if(song.none){name(song.name);return}
       if(buffer&&loaded===song)return;
       name('Загрузка · '+song.name);
       try{
-        const bytes=song.blob?await song.blob.arrayBuffer():await fetchSong(song);
+        const bytes=song.blob?await song.blob.arrayBuffer():stock(song.data);
         if(token!==revision)return;
         const decoded=await decode(bytes);
         if(token!==revision)return;
@@ -3587,10 +3607,10 @@ const escapeTrack=(()=>{
     if(document.hidden)stop(.021,true);
     else if(ctx){if(ctx.state==='interrupted'||ctx.state==='suspended')ctx.resume().catch(()=>{});update()}
   });
-  name(mist.name);sync();
+  name(none.name);sync();
   return {
     radioLibrary(){
-      const a=Object.entries(songs).map(([key,s])=>({key,name:s.name,blob:()=>fetchSong(s).then(b=>new Blob([b],{type:'audio/mpeg'}))}));
+      const a=Object.entries(songs).map(([key,s])=>({key,name:s.name,blob:()=>new Blob([stock(s.data)],{type:'audio/mpeg'})}));
       if(custom?.blob)a.push({key:'file',name:custom.name,file:custom.blob});
       return a;
     },
@@ -4214,12 +4234,12 @@ function clubArc(f){
     const b=sat(f.beat||0),age=1-sat(f.damage||0),move=f.move;
     const ease=u=>{u=sat(u);return u*u*(3-2*u)};
     const pulse=(u,a,c,d,e)=>ease((u-a)/(c-a))*ease((e-u)/(e-d));
-    const quick=move==='quick',heavy=move==='heavy',upper=move==='upper',kick=move==='kick';
+    const quick=move==='quick',heavy=move==='heavy',upper=move==='upper',kick=move==='kick',grab=move==='grab';
     const quickDraw=quick?pulse(b,0,.105,.13,.32):0;
-    const jab=quick?pulse(b,.09,.32,.44,.95):0;
+    const jab=quick?pulse(b,.09,.32,.44,.95):grab?pulse(b,.05,.3,.62,.98):0;
     const wind=heavy?pulse(b,0,.28,.33,.55):0;
     const swing=heavy?pulse(b,.27,.53,.62,1):0;
-    const scoop=upper?pulse(b,0,.24,.29,.53):0;
+    const scoop=upper?pulse(b,0,.24,.29,.53):grab?.7*pulse(b,.1,.35,.6,1):0;
     const rise=upper?pulse(b,.20,.49,.60,1):0;
     const lifted=kick?pulse(b,.01,.29,.67,.99):0;
     const reach=kick?pulse(b,.27,.49,.59,.81):0;
@@ -9787,8 +9807,9 @@ function thirdPerson(dt){
  const reach=eye.distanceTo(stop)/Math.max(.001,eye.distanceTo(p.desired));
  // Pull in immediately at an obstruction, spring back when the corridor opens.
  p.arm=Math.min(reach,p.arm+(1-p.arm)*(1-Math.exp(-10*dt)));
- const distance=p.arm*length;
- if(distance<(beast?1.32:.95)){
+ const distance=p.arm*length,side=hq.duelling?hq.duelCam:null;
+ if(!side)p.duelEye=null;
+ if(distance<(beast?1.32:.95)&&!side){
    if(p.actor)p.actor.visible=false;
    return false;
  }
@@ -9807,7 +9828,18 @@ function thirdPerson(dt){
  }
  p.focus+=(focus-p.focus)*(1-Math.exp(-dt*22));
  p.point.copy(eye).addScaledVector(p.forward,p.focus);
- if(hq.duelling){p.point.copy(eye).addScaledVector(p.forward,1.03);p.point.y-=.5}
+ if(side){
+   // 18.7 · Fighting-game camera: from the side, both fighters in frame.
+   // The side with more room is kept for the whole bout.
+   const mid=p.drift.set(side.mx,side.my+1.02,side.mz),far=Math.max(3.4,Math.min(6.2,side.gap*.95+2.7));
+   const room=s=>{p.desired.set(side.mx+side.nx*s*far,side.my+1.42,side.mz+side.nz*s*far);return chasePosition(mid,p.desired).distanceTo(mid)};
+   if(p.duelId!==side.id){p.duelId=side.id;p.duelSide=room(1)>=room(-1)?1:-1;p.duelEye=null}
+   p.desired.set(side.mx+side.nx*p.duelSide*far,side.my+1.42,side.mz+side.nz*p.duelSide*far);
+   const stop=chasePosition(mid,p.desired);
+   if(!p.duelEye)p.duelEye=stop.clone();
+   else p.duelEye.lerp(stop,1-Math.exp(-7*dt));
+   viewer.position.copy(p.duelEye);p.point.copy(mid);
+ }else if(hq.duelling){p.point.copy(eye).addScaledVector(p.forward,1.03);p.point.y-=.5}
  if(hq.disguise){
    // Use the shoulder camera only while hidden. Lower the look-at point
    // so the player can judge how their own outline fits the scene.
@@ -14152,6 +14184,7 @@ const partyRoom=(()=>{
    const badge=by('pingBadge'),path=hosting?(rows.length>1?'Макс.':'Пинг'):guestConn?.viaRelay?'Сервер':'P2P';
    badge.textContent=path+' · '+(worst?worst+' мс':'…');
    badge.style.color=worst>160?'#ff9588':worst>90?'#ffe19d':'#b6f6df';
+   if(worst>450)window.whyNetHint?.('ping');
    const box=by(hosting?'hostPings':'guestPings');
    box.textContent=rows.map(([id,c])=>(id?(name(id)||id)+' ':'До комнаты ')+(c.rtt?c.rtt+' мс':'…')+(c.viaRelay?' ⬡':'')).join('    ');
    box.title='Время туда и обратно. Значок ⬡ означает подключение через сервер.';
@@ -24146,7 +24179,7 @@ const radio=(()=>{
   const read=k=>{try{return localStorage.getItem('escape.stereo.'+k)}catch{return null}};
   const save=(k,v)=>{try{localStorage.setItem('escape.stereo.'+k,String(v))}catch{}};
   let volume=Math.max(0,Math.min(100,Number(read('volume')??55)||0)),muted=read('mute')==='1';
-  let song=null,network=null,pipe=null,wrap=null,files=[],chosen='mist',nonce=0,pending=null;
+  let song=null,network=null,pipe=null,wrap=null,files=[],chosen='',nonce=0,pending=null;
   let clock=0,localRoom='',timer,frame,display=0,locked=false,err='',uploading=false;
   const tell=(op,data={})=>send({t:'radio',room:house,op,...data});
   const library=()=>escapeTrack.radioLibrary().map(s=>({...s,token:s.key})).concat(files);
@@ -24173,7 +24206,7 @@ const radio=(()=>{
   }
   function stop(){
     clearInterval(timer);timer=null;clock=0;nonce++;
-    pending=null;localRoom='';files=[];chosen='mist';wrap=null;uploading=false;
+    pending=null;localRoom='';files=[];chosen='';wrap=null;uploading=false;
     release();
   }
   function sync(){
@@ -24303,7 +24336,7 @@ const radio=(()=>{
   }
   function finish(){
     if(!song?.start||pipe||err)return;
-    if(song.key!=='file'){const want=song;return Promise.resolve(library().find(s=>s.key===song.key).blob()).then(b=>{if(song===want)audioFile(b)},()=>{})}
+    if(song.key!=='file'){const s=library().find(s=>s.key===song.key);return s?audioFile(s.blob()):undefined}
     if(!network)return;
     if(network.out||network.offset===song.size){
       const data=network.bytes;clearTimeout(network.timeout);network=null;
@@ -24364,7 +24397,7 @@ const radio=(()=>{
   }
   function render(container){
     wrap=container;
-    const list=library();if(!list.some(s=>s.token===chosen))chosen='mist';
+    const list=library();if(!list.some(s=>s.token===chosen))chosen=list[0]?.token||'';
     const track=list.find(s=>s.token===chosen);
     const allow=ready&&control();
     container.innerHTML='<section class="hqRadio">'+
@@ -24372,8 +24405,8 @@ const radio=(()=>{
       '<div class="hrLocal"><button type="button" data-rmute></button><label>У меня <input type="range" min="0" max="100" data-rvolume><span data-rvol></span></label><button type="button" data-runlock hidden>Слушать</button></div>'+
       '<div class="hrHeading"><strong>Моя библиотека</strong><label class="hrAdd">+ Добавить MP3<input type="file" accept="audio/mpeg,.mp3" multiple></label></div>'+
       '<div class="hrList">'+list.map((s,i)=>'<button type="button" data-rpick="'+i+'" aria-pressed="'+(s.token===chosen)+'"><b>'+String(i+1).padStart(2,'0')+'</b><span>'+esc(s.name)+'</span><small>'+(s.key==='file'?(s.file.size/1048576).toFixed(1)+' МБ':'В игре')+'</small></button>').join('')+'</div>'+
-      '<p class="hrWarn">'+(!ready?'Нет связи с группой.':!allow?'Сейчас играет музыка другого участника. Сменить её может диджей или хозяин группы.':track.key==='file'?'«Включить всем» передаст аудиофайл и его название через сервер всем в группе, включая тех, кто войдёт позже. Копия на сервере хранится в памяти до остановки или смены трека.':'«Включить всем» запустит встроенный трек для всей группы.')+'</p>'+
-      '<div class="hqBtns"><button type="button" class="accent" data-rplay '+(allow&&!uploading?'':'disabled')+'>Включить всем</button>'+(song&&allow?'<button type="button" data-rstop>Остановить всем</button>':'')+'</div>'+
+      '<p class="hrWarn">'+(!ready?'Нет связи с группой.':!allow?'Сейчас играет музыка другого участника. Сменить её может диджей или хозяин группы.':track?.key==='file'?'«Включить всем» передаст аудиофайл и его название через сервер всем в группе, включая тех, кто войдёт позже. Копия на сервере хранится в памяти до остановки или смены трека.':'«Включить всем» запустит встроенный трек для всей группы.')+'</p>'+
+      '<div class="hqBtns"><button type="button" class="accent" data-rplay '+(allow&&!uploading&&track?'':'disabled')+'>Включить всем</button>'+(song&&allow?'<button type="button" data-rstop>Остановить всем</button>':'')+'</div>'+
       '<small class="hrFoot">MP3 до 8 МБ · Добавленные здесь файлы доступны до выхода из группы. Общий уровень музыки регулируется в настройках звука.</small></section>';
     const el=k=>container.querySelector(k);
     el('[data-rmute]').onclick=toggle;
@@ -26294,6 +26327,7 @@ const radio=(()=>{
      invites=[];where={};lastProbe=0;
      if(ready&&!owns())nextHome=house;ready=live=false;radio.stop();if(active||inMatch){remoteBack=true;try{backToMenu()}finally{remoteBack=false}view('lobby')}if(voice)stopVoice();members=[];online=[];house='';header();
      redraw('lobby','team','sync','mine','friends');notice('Связь прервалась. Подключаюсь снова…');
+     if(attempts>=2)window.whyNetHint?.('hq');
      reconnect=setTimeout(connect,Math.min(15000,1000*2**Math.min(4,attempts++)));
    };
  }
@@ -26547,8 +26581,13 @@ const radio=(()=>{
  // The room owns timing, contact and scores. Clients animate only accepted moves.
  const moves184={
    quick:['KeyI','I','Ш','Прямой',390],heavy:['KeyO','O','Щ','Сильный',940],kick:['KeyP','P','З','Ногой',790],
-   block:['KeyK','K','Л','Блок',760],low:['KeyL','L','Д','Подсечка',620],upper:['Semicolon',';','Ж','Апперкот',1100]
+   block:['KeyK','K','Л','Блок',760],low:['KeyL','L','Д','Подсечка',620],upper:['Semicolon',';','Ж','Апперкот',1100],
+   grab:['KeyU','U','Г','Захват',650]
  };
+ // 18.7 · Combos are judged by the server; this is only the reminder.
+ const combos187='Серия · I I O   ·   Подсечка и добивание · L ;   ·   Захват и бросок · U O';
+ // Fighting-game line: the axis between both fighters, fixed at the bell.
+ let duelAxis=null;
  let duel=null,challenge=null,duelUntil=0,stance={},duelNote='',duelNoteEnd=0,duelClock=0;
  let punchLeft=false,lastFist=-Infinity;
  const contestant=(d,id)=>!!d&&(id===d.from||id===d.to);
@@ -26584,6 +26623,11 @@ const radio=(()=>{
        }
      }
      duel=m;duelClock=now;
+     if(started&&contestant(m,seat)){
+       const r=remotes[m.from===seat?m.to:m.from];
+       if(r?.pos){const dx=r.pos.x-player.x,dz=r.pos.z-player.z,d=Math.hypot(dx,dz)||1;duelAxis={x:dx/d,z:dz/d}}
+       else duelAxis=null;
+     }
      const h=m.hit;
      if(h&&moves184[h.move]){
        const a=stance[h.seat]??={};
@@ -26599,7 +26643,12 @@ const radio=(()=>{
        if(fighting()){
          duelNote=h.move==='block'?'Блок':h.miss?'Мимо':(h.blocked?'Блок · ':'')+(h.to===seat?'Тебе ':'Сопернику ')+'−'+h.damage;
          duelNoteEnd=now+690;
+         if(h.combo){
+           duelNote=(h.seat===seat?'Комбо! ':'Комбо соперника · ')+h.combo+' −'+h.damage;duelNoteEnd=now+1400;
+           $('whyCount')?.classList.remove('combo');void $('whyCount')?.offsetWidth;$('whyCount')?.classList.add('combo');
+         }
        }
+       if(h.combo&&h.damage)clubImpact({...h,rear:true},true);
      }
    }
    duelUI(now,true);
@@ -26622,6 +26671,7 @@ const radio=(()=>{
    let op;
    if(fighting()){
      op=code==='KeyG'?'kick':code==='KeyN'?'cancel':Object.keys(moves184).find(k=>moves184[k][0]===code);
+     // A and D are taken by the line: they would only push out of it.
      if(!op)return ['KeyJ','KeyF','KeyH','KeyX','KeyR','KeyE'].includes(code);
    }else if(challenge&&performance.now()<duelUntil){
      if(code==='KeyN')op=challenge.op==='invite'&&challenge.to===seat?'decline':'cancel';
@@ -26642,6 +26692,12 @@ const radio=(()=>{
    if(hidden)return;
    if(live){
      const foe=duel.from===seat?duel.to:duel.from,r=remotes[foe];
+     if(r?.goal&&duelAxis&&!duel.count){
+       // Pull back onto the shared line: only the sideways drift is removed.
+       const vx=player.x-r.pos.x,vz=player.z-r.pos.z,along=vx*duelAxis.x+vz*duelAxis.z;
+       const px=vx-duelAxis.x*along,pz=vz-duelAxis.z*along,off=Math.hypot(px,pz);
+       if(off>.02&&off<1.6){player.x-=px*.12;player.z-=pz*.12}
+     }
      if(r?.goal){
        player.yaw=localYaw=Math.atan2(player.x-r.pos.x,player.z-r.pos.z);
        player.pitch=Math.max(-.46,Math.min(.26,Math.atan2(r.pos.h-yOff-.21,Math.max(1.6,Math.hypot(r.pos.x-player.x,r.pos.z-player.z)))));
@@ -26653,7 +26709,8 @@ const radio=(()=>{
        const own=seat===duel.from;
        el.innerHTML='<div class="whyScores">'+bar(seat,own?duel.fromName:duel.toName)+'<strong>'+duel.left+'</strong>'+bar(foe,own?duel.toName:duel.fromName)+'</div>'+
          '<div id="whyCount"></div><div class="whyCombos">'+Object.entries(moves184).map(([id,[,key,ru,title]])=>btn('duel','<kbd>'+key+' / '+ru+'</kbd>'+title,'',id)).join('')+
-         btn('duel','N · Закончить','end','cancel')+'<i><u id="whyCool"></u></i></div>';
+         btn('duel','N · Закончить','end','cancel')+'<i><u id="whyCool"></u></i></div>'+
+         '<div class="whyComboHint">'+combos187+'   ·   W / S · вперёд и назад</div>';
      }
      const label=$('whyCount'),cool=$('whyCool'),wait=duel.cool[seat]*1000;
      if(label)label.textContent=duel.count?'Бой через '+duel.count:now<duelNoteEnd?duelNote:duel.left>58?'Бой!':'';
@@ -27074,7 +27131,14 @@ const radio=(()=>{
    showTablePieces();mood?.tick(t,step);renderGame(t,step,false);
    if(!page&&!prefs.open&&!townLift.riding&&!blind())marks(peers);
  }
- return {get active(){return active},renderCards,get duelling(){return fighting()},get punchLeft(){return punchLeft},get fight(){return fighting()?fightPose(seat,performance.now()):null},get disguise(){return active&&memoryMine()?masks.get(seat)?.mesh:null},get tableLive(){return tableLive()},get blocked(){return !!page},get inMatch(){return inMatch},get isOwner(){return !!p&&owns()},get groupSize(){return members.length},get mapName(){return maps[world]},
+ return {get active(){return active},renderCards,get duelling(){return fighting()},
+  get duelCam(){
+    if(!fighting())return null;
+    const r=remotes[duel.from===seat?duel.to:duel.from];
+    if(!r?.pos)return null;
+    const dx=r.pos.x-player.x,dz=r.pos.z-player.z,gap=Math.hypot(dx,dz)||1;
+    return {id:duel.from+'>'+duel.to,mx:(player.x+r.pos.x)/2,mz:(player.z+r.pos.z)/2,my:Math.min(yOff,r.pos.h),nx:-dz/gap,nz:dx/gap,gap};
+  },get punchLeft(){return punchLeft},get fight(){return fighting()?fightPose(seat,performance.now()):null},get disguise(){return active&&memoryMine()?masks.get(seat)?.mesh:null},get tableLive(){return tableLive()},get blocked(){return !!page},get inMatch(){return inMatch},get isOwner(){return !!p&&owns()},get groupSize(){return members.length},get mapName(){return maps[world]},
    pauseAction(a){if(active&&['travel','status','lounge','friends','wardrobe'].includes(a))click(a,'').catch(error)},
    dress:dressed,get look(){return dressed().look},get username(){return p?.name},get id(){return p?.id},
    get point(){return pointing},get kick(){return kick},get punch(){return punch},get duck(){return crouch()},get useLabel(){return useLabel},tick,close,action,hit,pressHand,ownBody,key,dispatch,directDone};
