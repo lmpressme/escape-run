@@ -1091,7 +1091,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
   function clubHideView(r){
     const h=r.hiding;
     if(!h)return null;
-    return {owner:h.owner,players:[...h.players],phase:h.phase,seeker:h.seeker,
+    return {owner:h.owner,players:[...h.players],phase:h.phase,seeker:h.seeker,ready:[...h.ready],
       ...(h.memory?{memory:true,props:{...h.props}}:{}),
       caught:[...h.caught],left:Math.max(0,Math.ceil((h.until-Date.now())/1000)),reason:h.reason};
   }
@@ -1127,7 +1127,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
   function clubHideFinish(r,reason){
     const h=r.hiding;
     if(h.memory){h.props={};h.origins={}}
-    h.phase='end';h.reason=reason;h.until=Date.now()+8000;
+    h.phase='end';h.ready=[];h.reason=reason;h.until=Date.now()+8000;
     clubHidePublish(r);
   }
   function clubHideAdvance(r){
@@ -1135,10 +1135,20 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     if(!h||h.until>Date.now())return;
     if(h.phase==='invite'||h.phase==='end')return clubHideReset(r);
     if(h.phase==='hide'){
-      h.phase='seek';h.until+=h.memory?180000:120000;
+      h.phase='seek';h.ready=[];h.until+=h.memory?180000:120000;
       if(h.until>Date.now())return clubHidePublish(r);
     }
     clubHideFinish(r,'Время вышло! Прячущиеся победили.');
+  }
+  function clubHideCheckReady(r){
+    const h=r.hiding;
+    if(h.phase==='hide'&&h.players.every(id=>id===h.seeker||h.ready.includes(id))){
+      // Only shorten the hiding phase. Use the same transition as a timer
+      // expiry so the seeker still gets the full search interval.
+      h.until=Math.min(h.until,Date.now());
+      return clubHideAdvance(r);
+    }
+    clubHidePublish(r);
   }
   function clubHideLeave(r,seat){
     const h=r.hiding;
@@ -1146,6 +1156,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     if(h.phase==='end'||h.owner===seat&&h.phase==='invite')return clubHideReset(r);
     clubReveal(r,seat,false);
     h.players=h.players.filter(id=>id!==seat);
+    h.ready=h.ready.filter(id=>id!==seat);
     h.caught=h.caught.filter(id=>id!==seat);
     if(h.owner===seat)return clubHideFinish(r,'Организатор завершил прятки.');
     if(h.phase!=='invite'){
@@ -1153,7 +1164,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
       if(h.players.length<2)return clubHideFinish(r,'Остался один игрок.');
       if(h.caught.length===h.players.length-1)return clubHideFinish(r,'Ищущий нашёл всех!');
     }
-    clubHidePublish(r);
+    clubHideCheckReady(r);
   }
   function clubHideExit(r,p){
     if(p===r.owner)return clubHideReset(r);
@@ -1192,7 +1203,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
       if(op==='invite'){
         if(h&&h.phase!=='end')return bad(p,'В этом доме уже предложили прятки.');
         if(h)clearTimeout(h.timer);
-        r.hiding={owner:seat,players:[seat],phase:'invite',seeker:'',caught:[],reason:'',until:Date.now()+60000};
+        r.hiding={owner:seat,players:[seat],phase:'invite',seeker:'',caught:[],ready:[],reason:'',until:Date.now()+60000};
         if(m.memory===true)Object.assign(r.hiding,{memory:true,props:{},origins:{}});
       }else{
         if(!h||h.phase!=='invite'||h.players.includes(seat)||h.players.length>=6)return;
@@ -1202,6 +1213,11 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     }
     if(!h||!h.players.includes(seat))return;
     if(op==='leave')return clubHideLeave(r,seat);
+    if(op==='ready'){
+      if(h.phase!=='hide'||seat===h.seeker||h.ready.includes(seat))return;
+      h.ready.push(seat);
+      return clubHideCheckReady(r);
+    }
     if(op==='morph')return clubMorph(r,p,m,busy);
     if(op==='start'){
       if(h.phase!=='invite'||seat!==h.owner)return;
@@ -1234,9 +1250,9 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
   // always taken from the connection, never from an incoming card command.
   const durakRank=c=>['6','7','8','9','10','J','Q','K','A'].indexOf(c.slice(0,-1));
   const durakSuit=c=>c.slice(-1);
-  function durakLobby(players,message='Собираем игроков.'){
+  function durakLobby(players,message='Собираем игроков.',variant='throw'){
     return {players:players.map(({seat,name})=>({seat,name,hand:[],out:false})),
-      owner:players[0].seat,phase:'lobby',actor:'',attacker:'',defender:'',taking:false,
+      owner:players[0].seat,phase:'lobby',actor:'',attacker:'',defender:'',taking:false,variant,nextVariant:'',
       stock:[],trump:'',discard:0,pairs:[],limit:0,passed:[],last:'',winners:[],loser:'',draw:false,
       round:0,message};
   }
@@ -1252,9 +1268,23 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     const score=c=>(durakSuit(c)===durakSuit(d.trump)?4:'SHCD'.indexOf(durakSuit(c)))*10+durakRank(c);
     for(const q of d.players)q.hand.sort((a,b)=>score(a)-score(b));
   }
+  function durakDefense(d){
+    return !d.taking&&d.actor===d.defender?d.pairs.findIndex(pair=>!pair[1]):-1;
+  }
+  function durakTransfer(d,q){
+    // A transfer adds a real card to the attack. After the first cover
+    // the defender has committed to this bout, even against later throws.
+    if(!q||q.out||d.variant!=='transfer'||d.phase!=='play'||d.actor!==q.seat||
+       durakDefense(d)!==0||d.pairs.length>=6||d.pairs.some(pair=>pair[1]))return;
+    const to=durakNext(d,q.seat),limit=Math.min(6,durakPlayer(d,to).hand.length);
+    if(to===q.seat||d.pairs.length>=limit)return;
+    const rank=durakRank(d.pairs[0][0]),cards=[];
+    q.hand.forEach((c,i)=>{if(durakRank(c)===rank)cards.push(i)});
+    if(cards.length)return {to,limit,cards};
+  }
   function durakLegal(d,q){
     if(!q||q.out||d.phase!=='play'||d.actor!==q.seat)return [];
-    const defense=q.seat===d.defender,attack=d.pairs.at(-1)?.[0];
+    const defense=q.seat===d.defender,attack=d.pairs[durakDefense(d)]?.[0];
     const allowed=[];
     for(let i=0;i<q.hand.length;i++){
       const c=q.hand[i];
@@ -1273,7 +1303,7 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
   function durakSend(r,p){
     const d=r.durak;
     if(!d)return send(p,{t:'durak',table:null});
-    const q=durakPlayer(d,p.seat),owner=p.seat===d.owner,actions=[];
+    const q=durakPlayer(d,p.seat),owner=p.seat===d.owner,actions=[],transfer=durakTransfer(d,q);
     const add=(op,label)=>actions.push({op,label});
     if(!q){
       if(d.phase!=='play'&&d.players.length<6)add('join','Сесть за стол');
@@ -1290,6 +1320,8 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     }
     send(p,{t:'durak',table:{
       owner:d.owner,phase:d.phase,actor:d.actor,attacker:d.attacker,defender:d.defender,
+      variant:d.variant,nextVariant:d.nextVariant,defendIndex:durakDefense(d),
+      transfer:transfer?.cards||[],transferTo:transfer?.to||'',
       taking:d.taking,limit:d.limit,round:d.round,rev:d.rev,message:d.message,
       players:d.players.map(v=>({name:v.name,seat:v.seat,count:v.hand.length,out:v.out})),
       hand:q?q.hand.slice():[],actions,legal:durakLegal(d,q),
@@ -1312,18 +1344,18 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     if(!rest.length)return durakReset(r);
     // Do not recycle a departing hand into the seat of a new arrival, or
     // hand out a victory when someone disconnects. A new deal is explicit.
-    r.durak=durakLobby(rest,d.phase==='play'?'Игрок вышел. Раздача отменена.':'Собираем игроков.');
+    r.durak=durakLobby(rest,d.phase==='play'?'Игрок вышел. Раздача отменена.':'Собираем игроков.',d.nextVariant||d.variant);
     durakBroadcast(r);
   }
   function durakLead(d,seat,prefix=''){
     const defender=durakNext(d,seat);
-    Object.assign(d,{actor:seat,attacker:seat,defender,round:d.round+1,
+    Object.assign(d,{actor:seat,attacker:seat,first:'',defender,round:d.round+1,
       limit:Math.min(6,durakPlayer(d,defender).hand.length),taking:false,passed:[],last:'',
       message:prefix+'Ходит '+durakPlayer(d,seat).name+'.'});
   }
   function durakDeal(r){
     const draw=require('node:crypto').randomInt;
-    const d=r.durak=durakLobby(r.durak.players);
+    const d=r.durak=durakLobby(r.durak.players,undefined,r.durak.variant);
     d.phase='play';
     for(const suit of 'SHCD')for(const face of ['6','7','8','9','10','J','Q','K','A'])d.stock.push(face+suit);
     for(let i=d.stock.length-1;i>0;i--){
@@ -1345,9 +1377,11 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     if(d.taking)defender.hand.push(...cards);
     else d.discard+=cards.length;
     d.pairs=[];
+    if(d.nextVariant){d.variant=d.nextVariant;d.nextVariant=''}
     // Refill clockwise starting with the original attacker. The defender
     // always draws last. Nobody goes out until all refills are complete.
-    const order=[durakPlayer(d,d.attacker),...durakAround(d,d.attacker).slice(0,-1)];
+    const first=d.first||d.attacker;
+    const order=[durakPlayer(d,first),...durakAround(d,first).slice(0,-1)];
     for(const q of order.filter(q=>q!==defender).concat(defender)){
       if(!q.out)while(d.stock.length&&q.hand.length<6)q.hand.push(d.stock.shift());
     }
@@ -1380,29 +1414,48 @@ function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,pee
     const d=r.durak,seat=p.seat,q=d&&durakPlayer(d,seat);
     if(m.op==='watch')return durakSend(r,p);
     if(m.op==='leave')return durakLeave(r,p);
-    if(m.rev!=null&&m.rev!==(d?.rev??0))return durakSend(r,p);
+    // Several guests may sit down against the same lobby snapshot. Only
+    // the owner can deal and that decision must use the latest roster.
     if(m.op==='join'){
       if(q)return durakSend(r,p);
       if(d&&(d.phase==='play'||d.players.length>=6))return bad(p,'Дождись следующей раздачи.');
       const people=d?d.players.slice():[];
-      people.push({seat,name:p.name});r.durak=durakLobby(people);
+      people.push({seat,name:p.name});r.durak=durakLobby(people,undefined,d?.variant);
       return durakBroadcast(r);
     }
+    if(m.rev!=null&&m.rev!==(d?.rev??0))return durakSend(r,p);
     if(!q)return;
+    if(m.op==='variant'){
+      if(d.owner!==seat||!['throw','transfer'].includes(m.variant))return;
+      if((d.nextVariant||d.variant)===m.variant)return durakSend(r,p);
+      if(d.phase==='play')d.nextVariant=m.variant===d.variant?'':m.variant;
+      else d.variant=m.variant;
+      return durakBroadcast(r);
+    }
     if(m.op==='start'||m.op==='next'){
       if(d.owner!==seat||d.players.length<2||d.phase!==(m.op==='start'?'lobby':'end'))
         return bad(p,'Карты раздаёт хозяин стола. Нужно от двух до шести игроков.');
       durakDeal(r);return durakBroadcast(r);
     }
     if(d.phase!=='play'||d.actor!==seat)return;
-    if(m.op==='take'&&seat===d.defender){
+    if(m.op==='transfer'){
+      const transfer=durakTransfer(d,q);
+      if(!transfer?.cards.includes(m.card))return bad(p,'Этой картой нельзя перевести ход.');
+      const [c]=q.hand.splice(m.card,1);
+      d.first||=d.attacker;
+      d.pairs.push([c,null]);d.passed=[];
+      d.attacker=d.last=seat;d.defender=d.actor=transfer.to;d.limit=transfer.limit;
+      d.message=q.name+' переводит. Отбивается '+durakPlayer(d,d.defender).name+'.';
+    }else if(m.op==='take'&&seat===d.defender){
       d.taking=true;d.passed=[];durakOffer(r,d,d.last);
     }else if(m.op==='pass'&&seat!==d.defender&&d.pairs.length){
       d.passed.push(seat);durakOffer(r,d,seat);
     }else if(m.op==='play'&&Number.isInteger(m.card)&&durakLegal(d,q).includes(m.card)){
       const [c]=q.hand.splice(m.card,1);d.passed=[];
       if(seat===d.defender){
-        d.pairs.at(-1)[1]=c;durakOffer(r,d,d.last);
+        d.pairs[durakDefense(d)][1]=c;
+        if(durakDefense(d)<0)durakOffer(r,d,d.last);
+        else d.message=q.name+' продолжает отбиваться.';
       }else{
         d.pairs.push([c,null]);d.last=seat;
         if(d.taking)durakOffer(r,d,seat);
@@ -1612,7 +1665,8 @@ function poker(r,p,m){
   if(r.play!=='hq'||!r.people.has(p))return;
   if(m.op==='watch')return pokerView(r,p);
   if(m.op==='leave')return pokerLeave(r,p);
-  if(m.rev!=null&&m.rev!==(r.poker?.rev??0))return pokerView(r,p);
+  // Other seats joining the lobby must not invalidate a concurrent join.
+  if(m.op!=='join'&&m.rev!=null&&m.rev!==(r.poker?.rev??0))return pokerView(r,p);
   let t=r.poker;
   if(m.op==='join'){
     if(!t)t=r.poker={owner:p.seat,phase:'lobby',players:[],round:0,dealer:'',actor:'',price:0,board:[],street:'',winners:[],message:'Ожидаем игроков'};

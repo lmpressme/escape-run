@@ -2385,8 +2385,31 @@ html.phone #menuScreen .soundMenu #clubOpen{grid-column:1/-1;max-width:100%}
 #hqSheet .whyOptions strong{font-size:17px}
 #hqSheet .whyOptions small{color:#aecac3;font-size:12px}
 #hqSheet .whyOptions kbd{font:700 12px var(--mono);position:absolute;top:7px;left:8px;border:1px solid #95ccb34d;padding:2px 5px;border-radius:5px;color:#aaefce}
-#hqPanel.whyLive{display:grid;place-items:end center;background:linear-gradient(0deg,#050e16bf,transparent 35%,transparent 85%,#050e1677);backdrop-filter:none;-webkit-backdrop-filter:none;touch-action:manipulation}
-#hqPanel.whyLive #hqSheet{box-sizing:border-box;width:min(100%,970px);max-height:42vh;position:static;display:block;animation:none;transform:none;overflow:auto;
+#clubTable :is(.ct-variant,.ct-choice,.whyHandTools,.whyPages),#hqSheet .whyView{display:flex;align-items:center;justify-content:center;gap:5px}
+#clubTable :is(.ct-variant,.ct-choice,.whyHandTools){flex-wrap:wrap;font:600 12px var(--body);color:#c3dcdf;margin:3px 0}
+#clubTable .ct-variant span{color:#ffe0a5}
+#clubTable :is(.ct-choice,.whyPages)[hidden]{display:none}
+#clubTable :is(.ct-choice,.ct-variant,.whyPages) button{font:600 12px var(--body);padding:5px 10px;min-height:31px;line-height:1.2;border-radius:8px;background:#1b3640;border:1px solid #ffffff28}
+#clubTable .ct-variant button[aria-pressed=true],#clubTable .ct-choice button[data-choice=play]{color:#102929;background:#95e9c5;opacity:1}
+#clubTable .ct-choice button[data-choice=transfer]{color:#13212a;background:#ffdc96}
+#clubTable .ct-variant button:not(:disabled):hover,#hqSheet .whyView button:hover{border-color:#95e9c5}
+#clubTable .ct-choice b{color:#fff;font-size:15px}
+#clubTable .whyHandTools span{font-weight:500;color:#bbd2d8}
+#hqPanel.whyLive #hqSheet .whyTop .whyView button,#clubTable .whyPages button{display:grid;place-items:center;font:500 25px/1 var(--body);min-width:34px;padding:0}
+#hqSheet .whyView{gap:2px;margin-right:5px}
+@media(max-width:490px){
+ #hqPanel.whyLive #hqSheet .whyTop:has(.whyView) h2{display:none}
+ #hqPanel.whyLive #hqSheet .whyTop .whyView button{min-width:29px}
+ #hqPanel.whyLive #hqSheet .whyTop .whyView{margin-right:1px}
+}
+@media(max-height:540px){
+ #clubTable .whyHandTools span{display:none}
+ #clubTable .ct-variant{margin:0}
+ #clubTable .ct-variant button{padding:2px 7px;min-height:26px}
+}
+
+#hqPanel.whyLive{display:grid;place-items:end center;background:linear-gradient(0deg,#050e16bf,transparent 35%,transparent 85%,#050e1677);backdrop-filter:none;-webkit-backdrop-filter:none;touch-action:none}
+#hqPanel.whyLive #hqSheet{touch-action:pan-y;box-sizing:border-box;width:min(100%,970px);max-height:42vh;position:static;display:block;animation:none;transform:none;overflow:auto;
  border:0;box-shadow:none;background:none;outline:none;padding:0;border-radius:12px;overscroll-behavior:contain}
 #hqPanel.whyLive #hqSheet #hqBody{min-height:0;max-height:none;overflow:visible;margin:0;padding:9px 13px;background:#081b23dc;border:1px solid #bfe8ea36;border-radius:13px}
 #hqPanel.whyLive #hqSheet[data-view=chooseGame]{max-height:60vh;max-width:690px}
@@ -2553,6 +2576,9 @@ html.phone #menuScreen .soundMenu #clubOpen{grid-column:1/-1;max-width:100%}
 }
 </style>
 <style>
+#hqHud #clubRun[data-hq=hideReady]{background:#c0f769;color:#162611;border-color:#e5ffb4;font-weight:750;justify-content:center}
+#hqHud #clubRun{position:absolute;display:block;max-width:95vw;font-size:clamp(12px,1.55vw,15px);min-height:30px}
+#clubBlind{text-align:center}
 #whyMask{position:absolute;top:calc(15vh + 46px);left:50%;transform:translateX(-50%);display:flex;justify-content:center;max-width:94vw;width:max-content;gap:5px;flex-wrap:wrap;z-index:3;pointer-events:auto}
 #hqHud #whyMask button{min-height:35px;padding:7px 10px;gap:6px;font-size:13px}
 #whyMask kbd{font:600 12px var(--mono);color:#bbcccf}
@@ -2738,7 +2764,7 @@ html.phone #menuScreen .soundMenu #clubOpen{grid-column:1/-1;max-width:100%}
  </div>
 </section>
 <div class="scrim show" id="menuScreen">
-<div class="eyebrow">Сборка 18.2</div>
+<div class="eyebrow">Сборка 18.3</div>
 <div class="soundMenu"><button type="button" class="settingsBtn" id="clubOpen">Друзья и лобби</button><button type="button" class="settingsBtn" id="mainGuide">Как играть</button><button type="button" class="settingsBtn" id="mainPrefs"><svg width="18" height="16" viewBox="0 0 18 16" stroke="currentColor" stroke-width="1.6" fill="none"><path d="M0 4h4m4 0h10M0 12h10m4 0h4"/><circle cx="6" cy="4" r="2"/><circle cx="12" cy="12" r="2"/></svg>Настройки</button></div>
   <h1>Why Not?</h1>
   <section id="whyStage" aria-label="Мой персонаж">
@@ -2794,7 +2820,7 @@ html.phone #menuScreen .soundMenu #clubOpen{grid-column:1/-1;max-width:100%}
   <button class="pbtn ghost danger" id="btnHostCancel">Отмена</button>
 </div>
 <div class="scrim" id="joinScreen">
-  <div class="eyebrow">вход по коду · сборка 18.2</div><h1 style="color:#5fb8c4">ВОЙТИ</h1>
+  <div class="eyebrow">вход по коду · сборка 18.3</div><h1 style="color:#5fb8c4">ВОЙТИ</h1>
   <div class="join-row"><input class="join-input" id="joinInput" maxlength="4" placeholder="0000" inputmode="numeric"><button class="pbtn" id="btnJoinGo" style="width:auto">→</button></div>
 <label class="partyRoute"><input type="checkbox" id="relayOnly">Сразу через резервный сервер</label>
 <div class="partyInfo">Автовход сравнит маршруты, если прямое соединение медленное.</div>
@@ -4291,6 +4317,7 @@ function createCinema(r){
       run(occlude,raw,lit);
     }
     if(drawView){r.clearDepth();r.render(view,gunCam)}
+    if(cam===viewer&&hq.tableLive)hq.renderCards(r,cam);
     if(video.glow){
       bright.uniforms.cut.value=1;run(bright,lit,small);
       bright.uniforms.cut.value=0;run(bright,small,medium);run(bright,medium,large);
@@ -11068,6 +11095,76 @@ function whyPieces(root,tables,seats){
    });
    stock=new T.MeshBasicMaterial({map,alphaTest:.44,vertexColors:true});
  }
+ // The local hand uses the same atlas as the cards on the felt. Keep
+ // these meshes outside batch(stage) so each face can be ray-picked.
+ let fan=null;
+ function createFan(){
+   atlas();
+   const scene=new T.Scene(),rig=new T.Group(),ray=new T.Raycaster();
+   const uv=new T.Vector2(),slots=[],surfaces=[],materials=new Set();
+   scene.add(rig);
+   function material(tint){
+     const m=new T.MeshBasicMaterial({map:stock.map,alphaTest:.46,color:tint,side:T.FrontSide});
+     materials.add(m);return m;
+   }
+   const paper=material(0xffffff),muted=material(0x959faa);
+   const line=material(0x55443b),lit=material(0x20ff9b),accent=material(0xffce6a);
+   function slot(){
+     const mesh=new T.Mesh(faces.get('back'),paper);
+     const edge=new T.Mesh(mesh.geometry,line);
+     edge.scale.set(1.039,1.03,1);edge.position.z=-.00024;
+     mesh.add(edge);rig.add(mesh);surfaces.push(mesh);
+     const item={mesh,edge,lift:0};slots.push(item);return item;
+   }
+   function paint(r,cam,v){
+     const {hand,start,count,hover,raised,playable,width,height,ceiling,dt}=v;
+     const n=Math.min(count,hand.length-start);
+     if(!n)return;
+     const h=Math.min(196,Math.max(62,Math.min(height*.208,(ceiling-height*.50)*.89)),width*.31);
+     const w=h/1.40,gap=Math.min(w*.78,(width*.91-w*1.25)/Math.max(1,n-1));
+     rig.position.copy(cam.position);rig.quaternion.copy(cam.quaternion);
+     for(let j=0;j<Math.max(n,slots.length);j++){
+       const s=slots[j]||slot(),{mesh,edge}=s;
+       mesh.visible=j<n;if(!mesh.visible)continue;
+       const index=j+start,card=hand[index],hi=index===hover,up=index===raised;
+       if(mesh.userData.card!==card){s.lift=0;mesh.userData.card=card}
+       mesh.userData.index=index;
+       const can=playable?.includes(index);
+       mesh.material=playable&&!can&&!hi&&!up?muted:paper;
+       edge.material=can?lit:up||hi?accent:line;
+       edge.scale.set(can?1.066:1.039,can?1.068:1.03,1);
+       mesh.geometry=edge.geometry=faces.get(card)||faces.get('back');
+       const target=up?1:hi?.64:0;
+       s.lift+=(target-s.lift)*(1-Math.exp(-24*dt));
+       const f=j-(n-1)*.5,slope=f/Math.max(2,(n-1)*.5);
+       // Order the fanned edges in depth. The lifted card clears its neighbours.
+       const depth=.398-.003*j-(hi||up?.04:0);
+       const unit=2*depth/(height*cam.projectionMatrix.elements[5]);
+       const size=1+.115*s.lift;
+       const side=height<540&&width>height*1.35?Math.min(width*.28,Math.max(0,width*.46-.61*w-.5*gap*(n-1))):0;
+       const px=f*gap-side,py=ceiling-9-h*(.594-.045*slope*slope+.19*s.lift+(can?.06:0));
+       mesh.position.set(px*unit,(height*.5-py)*unit,-depth);
+       mesh.rotation.set(-.13-.03*s.lift,0,-.12*slope*(1-.6*s.lift),'YXZ');
+       mesh.scale.set(w*unit*size,h*unit*size,1);
+     }
+     scene.updateMatrixWorld(true);
+     r.clearDepth();r.render(scene,cam);
+   }
+   function pick(x,y,cam){
+     ray.setFromCamera(uv.set(x,y),cam);
+     const hit=ray.intersectObjects(surfaces,false).find(h=>{
+       if(!h.object.visible)return false;
+       // Ignore transparent rounded corners of the printed face.
+       const v=h.object.worldToLocal(h.point.clone());
+       return Math.hypot(Math.max(0,Math.abs(v.x)-.42),1.4*Math.max(0,Math.abs(v.y)-.443))<.081;
+     });
+     return hit?hit.object.userData.index:-1;
+   }
+   return {paint,pick,dispose(){scene.clear();for(const m of materials)m.dispose()}};
+ }
+ function paintHand(r,cam,v){if(!fan)fan=createFan();fan.paint(r,cam,v)}
+ function hitCard(x,y,cam){return fan?fan.pick(x,y,cam):-1}
+
  function face(g,key,w,h,y,rx,ry=0){
    atlas();mesh(g,faces.get(key)||faces.get('back'),0,y,0,w,h,1,0xffffff,rx,ry,0,stock);
  }
@@ -11218,14 +11315,14 @@ function whyPieces(root,tables,seats){
    for(const obj of stage.children)obj.geometry?.dispose();
    stage.clear();layouts.clear();
  }
- function update(tableState={},pairs,me,seatMap={},games={}){
+ function update(tableState={},pairs,me,seatMap={},games={},focus=-1){
    if(!alive)return;
    const ids=Object.keys(games).filter(id=>games[id]>0&&games[id]<=tables.length*4);
    if(!ids.length&&!prev)return;
    const now=performance.now();
    if(lastPairs!==pairs){lastPairs=pairs;until=now+900}
    const show=pairs?.open?.length!==2||now<until;
-   const stamp=ids.length?[me,show,highlight,chosen,options.join(','),...ids.map(id=>[id,games[id],seatMap?.[id]].join(':'))].join('|'):'';
+   const stamp=ids.length?[me,show,highlight,chosen,focus,options.join(','),...ids.map(id=>[id,games[id],seatMap?.[id]].join(':'))].join('|'):'';
    if(stamp===prev&&states[0]===tableState.durak&&states[1]===tableState.poker&&states[2]===tableState.chess&&states[3]===pairs)return;
    prev=stamp;states=[tableState.durak,tableState.poker,tableState.chess,pairs];
    clear();
@@ -11249,7 +11346,7 @@ function whyPieces(root,tables,seats){
      layouts.set(j,{game,inverse:g.matrixWorld.clone().invert()});
      if(cardsMode){
        cards(g,game,d);
-       for(const p of d?.players||[])spread(stage,chair(p.seat),p,me,game,d);
+       for(const p of d?.players||[])if(p.seat!==me||focus!==j)spread(stage,chair(p.seat),p,me,game,d);
      }else if(chess)board(g,j,d);
      else tiles(g,j,d,show);
    }
@@ -11259,10 +11356,11 @@ function whyPieces(root,tables,seats){
    if(!alive)return;
    alive=false;clear();stage.parent?.remove(stage);
    for(const setting of oldSettings)setting.visible=true;
+   fan?.dispose();fan=null;
    for(const geo of faces.values())geo.dispose();
    faces.clear();stock?.map.dispose();stock?.dispose();stock=null;
  }
- return {update,dispose,pick,hint};
+ return {update,dispose,pick,hint,paintHand,hitCard};
 }
 
 function townRooms(root,block){
@@ -13390,7 +13488,7 @@ function genCode(){return String(Math.floor(1000+Math.random()*9000));}
 // The host owns the roster. A signaling offer, a failed ICE exchange and
 // a click are not players. Only a confirmed data channel occupies a seat.
 const partyRoom=(()=>{
- const by=id=>document.getElementById(id),build='18.2';
+ const by=id=>document.getElementById(id),build='18.3';
  const secure=location.protocol==='https:';
  const peerOptions={
    host:location.hostname,port:Number(location.port)||(secure?443:80),
@@ -14682,7 +14780,7 @@ const roomVoice=(()=>{
     label(byId('voiceStatus'),{off:'Микрофон',pending:'Доступ…',muted:'Без звука',live:'В эфире'}[state]);
     mic.setAttribute('aria-label',{off:'Включить микрофон для всей комнаты',pending:'Отменить запрос микрофона',muted:'Включить передачу голоса',live:'Заглушить микрофон'}[state]);
     stop.hidden=state==='off';play.hidden=!blocked&&(!ctx||ctx.state==='running');
-    label(byId('voiceError'),problem||(!wireOn&&hostLink||[...members.values()].some(m=>!m.voice)?'Для общего голоса всем нужна сборка 18.2':''));
+    label(byId('voiceError'),problem||(!wireOn&&hostLink||[...members.values()].some(m=>!m.voice)?'Для общего голоса всем нужна сборка 18.3':''));
     label(byId('voiceRoute'),wireOn?'Голос комнаты · '+(members.size+1)+' из 6':'Прямой голос');
     label(byId('voiceWho'),speakers.map(id=>{
       const p=[...members.values()].find(m=>m.id===id);
@@ -22742,7 +22840,7 @@ function clubDraw(container,strokes,send){
 
 // Render only the per-seat table sent by the server. The board never guesses
 // a legal move, an opponent's cards or an amount that can be wagered.
-function clubTables(container,type,table,selfSeat,send){
+function clubTables(container,type,table,selfSeat,send,physical=false){
   const chess=type==='chess',poker=type==='poker',durak=type==='durak';
   const t=table||{phase:'lobby',players:[],actions:[{op:'join',label:'Сесть за стол'}]};
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -22751,6 +22849,8 @@ function clubTables(container,type,table,selfSeat,send){
   const $=s=>container.querySelector(s);
   const rules={
     durak:['Подкидывай карты и отбивайся. Выигрывает тот, кто первым избавится от карт, когда колода закончится.',
+      'В переводном до первой защиты можно положить карту того же достоинства. Следующий игрок должен иметь достаточно карт, чтобы принять всю атаку.',
+      'Ведущий выбирает правила до раздачи. Если розыгрыш уже начался, смена вступит в силу после взятия или отбоя.',
       'Отбивайся старшей картой той же масти или козырем. Козырь можно побить только старшим козырем.',
       'Подкидывай карты тех же значений, которые уже есть на столе. За ход можно подкинуть до шести карт с учётом размера руки защитника.',
       'Не можешь отбиться — нажми «Взять». Когда колода закончится, проигрывает последний с картами.'],
@@ -22794,7 +22894,7 @@ function clubTables(container,type,table,selfSeat,send){
   const status=!table?'Свободный стол':lobby?(t.players.length+' / '+limit+' за столом'):end?'Итог партии':
     turn?'Твой ход':'Ходит '+(actor?.name||'соперник');
   const cue=!table?(chess?'Два игрока':'От двух до шести игроков'):lobby&&t.players.length===1&&me?'Пригласи друзей сесть за стол.':
-    turn&&durak?(selfSeat===t.defender?'Побей карту или возьми.':!t.pairs.length?'Выбери карту для атаки.':'Подкинь карту или пропусти ход.'):t.message;
+    turn&&durak?(!t.legal.length&&!t.transfer?.length?'Нажми «'+(t.actions.find(a=>a.op==='take'||a.op==='pass')?.label||'Пас')+'».':selfSeat===t.defender?defenseCue():!t.pairs.length?'Выбери карту для атаки.':'Подкинь карту или пропусти ход.'):t.message;
   function controls(){
     const primary=['join','start','next','call','pass','take'];
     const action=a=>'<button type="button" data-op="'+esc(a.op)+'" class="'+
@@ -22807,13 +22907,51 @@ function clubTables(container,type,table,selfSeat,send){
     return '<div class="ct-controls">'+(note?'<div class="ct-note">'+note+'</div>':'')+
       actions.map(action).join('')+adjust+(raise?action({...raise,label:raise.label+' · '+t.minRaise}):'')+'</div>';
   }
+  function defenseCue(){
+    const c=t.pairs[t.defendIndex]?.[0],face=c?c.slice(0,-1)+suits[c.slice(-1)]+'︎':'карту';
+    return 'Побей '+face+(t.transfer?.length?', переведи на '+(id(t.transferTo)?.name||'соседа'):'')+' или возьми.';
+  }
+  function variantName(v){return v==='transfer'?'Переводной':'Подкидной'}
+  function variantSelector(){
+    if(!table||!durak)return '';
+    const owner=selfSeat===t.owner;
+    const choose=v=>'<button type="button" data-variant="'+v+'" aria-pressed="'+(v===t.variant)+'" '+
+      (v===(t.nextVariant||t.variant)?'disabled':'')+'>'+variantName(v)+'</button>';
+    const main=owner?choose('throw')+choose('transfer'):'<strong>'+variantName(t.variant)+'</strong>';
+    return '<div class="ct-variant" role="group" aria-label="Правила дурака">'+main+
+      (t.nextVariant?'<span>Следующий заход · '+variantName(t.nextVariant)+'</span>':'')+'</div>'+
+      '<div class="ct-choice" hidden role="group" aria-label="Как сыграть карту">'+
+      '<b></b><button type="button" data-choice="play">Побить</button>'+
+      '<button type="button" data-choice="transfer">Перевести</button>'+
+      '<button type="button" data-choice="cancel" aria-label="Отмена">×</button></div>';
+  }
+  function chooseCard(i){
+    if(!durak||!turn||!t.hand[i])return;
+    const play=t.legal.includes(i),transfer=t.transfer?.includes(i);
+    if(play&&transfer){
+      const box=$('.ct-choice'),c=t.hand[i];box.dataset.card=i;
+      box.querySelector('b').textContent=c.slice(0,-1)+suits[c.slice(-1)]+'︎';
+      box.hidden=false;
+      return;
+    }
+    if(play||transfer)send({op:transfer?'transfer':'play',card:i});
+  }
+  function handTools(){
+    if(!me||me.out||me.fold||end||!t.hand?.length)return '';
+    const tip=poker?'Нажми на карту, чтобы рассмотреть её':!turn?'Нажми на карту, чтобы приподнять её':
+      t.legal.length||t.transfer?.length?'Выбери подсвеченную карту':'Подходящих карт нет';
+    return '<div class="whyHandTools"><span>'+tip+
+      '</span><div class="whyPages" hidden><button type="button" data-hq="fanPage" data-id="-1" aria-label="Предыдущие карты">‹</button>'+
+      '<b id="whyFanRange"></b><button type="button" data-hq="fanPage" data-id="1" aria-label="Следующие карты">›</button></div></div>';
+  }
+  container.chooseCard=chooseCard;
   function cardsTable(){
     if(lobby)return '<div class="ct-felt ct-intro"><div class="ct-fan" aria-hidden="true">'+
       '<span class="ct-back"></span>'+card(poker?'KH':'6D')+card('AS')+'</div>'+
-      '<div class="ct-tag">'+(poker?'52 карты  ·  1 000 фишек':'36 карт  ·  Подкидной')+'</div></div>';
-    const hand=(t.hand||[]).map((c,i)=>durak?'<button type="button" data-card="'+i+'" '+
-      (turn&&t.legal.includes(i)?'':'disabled')+'>'+card(c)+'</button>':card(c)).join('');
-    const pocket=hand?'<div class="ct-pocket"><div class="ct-tag">'+(me?.fold?'Пас':'Твои карты')+'</div><div class="ct-hand">'+hand+'</div></div>':'';
+      '<div class="ct-tag">'+(poker?'52 карты  ·  1 000 фишек':'36 карт  ·  '+variantName(t.variant))+'</div></div>';
+    const hand=physical?'':(t.hand||[]).map((c,i)=>durak?'<button type="button" data-card="'+i+'" '+
+      (turn&&(t.legal.includes(i)||t.transfer?.includes(i))?'':'disabled')+'>'+card(c)+'</button>':card(c)).join('');
+    const pocket=physical?handTools():hand?'<div class="ct-pocket"><div class="ct-tag">'+(me?.fold?'Пас':'Твои карты')+'</div><div class="ct-hand">'+hand+'</div></div>':'';
     if(poker){
       const street={preflop:'Префлоп',flop:'Флоп',turn:'Тёрн',river:'Ривер',showdown:'Вскрытие'}[t.street];
       return '<div class="ct-felt"><div class="ct-fee"><span>'+esc(street)+'</span><div>'+disk+' Банк <b>'+t.pot+'</b></div></div>'+
@@ -22868,7 +23006,7 @@ function clubTables(container,type,table,selfSeat,send){
   const rulesOpen=$('.ct-rules')?.open;
   container.innerHTML='<div class="ct-root '+(chess?'ct-chess':poker?'ct-poker':'ct-durak')+'">'+
     '<div class="ct-status" role="status"><span class="'+(turn?'go':end?'finished':'')+'">'+esc(status)+'</span>'+
-      '<div>'+esc(cue)+'</div></div><div class="ct-layout"><div class="ct-arena">'+
+      '<div>'+esc(cue)+'</div></div><div class="ct-layout"><div class="ct-arena">'+variantSelector()+
       (chess?'<div class="ct-board" aria-label="Шахматная доска"></div>':cardsTable())+'</div>'+
       '<div class="ct-side">'+(!table?'<div class="ct-introtext">'+rules[0]+'</div>':'')+
       controls()+roster()+history+'</div></div>'+
@@ -22893,7 +23031,9 @@ function clubTables(container,type,table,selfSeat,send){
     if(!b||b.disabled||!root.contains(b)||!root.isConnected)return;
     if(confirm&&confirm.button!==b){confirm.button.textContent=confirm.label;confirm=null}
     const d=b.dataset;
-    if(d.card!=null){send({op:'play',card:+d.card});return}
+    if(d.variant){send({op:'variant',variant:d.variant});return}
+    if(d.choice){const box=$('.ct-choice');box.hidden=true;if(d.choice!=='cancel')send({op:d.choice,card:+box.dataset.card});return}
+    if(d.card!=null){chooseCard(+d.card);return}
     if(d.max){setBet(t.maxRaise);return}
     if(d.op){
       if(['leave','resign'].includes(d.op)&&!confirm&&t.phase==='play'){
@@ -23070,7 +23210,7 @@ function hqPairsView(container, state, send){
 }
 
 
-/* ШТАБ · 18.2. Profile data never travels on the public room channel. */
+/* ШТАБ · 18.3. Profile data never travels on the public room channel. */
 function hqEscape(v){
  return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
@@ -23125,6 +23265,7 @@ const hq=(()=>{
    if(next==='lobby'&&!active)next='';
    if(!next)zone='';
    page=next;
+   resetTableLook();
    expandedTable=false;modal.classList.toggle('whyLive',tableLive());lastPose=0;
    if(!next){
      modal.hidden=true;sheet.replaceChildren();document.body.classList.remove('hqOpen');
@@ -23135,7 +23276,7 @@ const hq=(()=>{
    document.body.classList.add('hqOpen');modal.hidden=false;
    if(next==='team'||next==='mine')taskTab=next;
    if(['game','draw','chess','poker','durak'].includes(next)&&p.clock?.end)pause();
-   draw();if(Object.hasOwn(games,next))send({t:next,op:'watch'});sheet.scrollTop=0;sheet.focus({preventScroll:true});
+   draw();if(Object.hasOwn(games,next))enterTable(next);sheet.scrollTop=0;sheet.focus({preventScroll:true});
  }
  function auth(){
    const all=vault.list();
@@ -23463,17 +23604,173 @@ const radio=(()=>{
    return !!(active&&atTable&&!expandedTable&&zone==='game'&&
      (page==='chooseGame'||page==='game'||Object.hasOwn(games,page)));
  }
+ // The seat stays anchored. Only the gaze and its network pose turn.
+ const tableLook={yaw:0,target:0,drag:null,hover:-1,raised:-1,first:0,stamp:null,shown:null};
+ const physicalCards=()=>tableLive()&&(page==='durak'||page==='poker');
+ const fanLimit=()=>innerWidth<480?6:innerWidth<820?8:10;
+ function stopTableLook(){
+   tableLook.drag=null;tableLook.hover=tableLook.raised=-1;
+   modal.style.cursor='';tableLook.shown=null;
+ }
+ function resetTableLook(){
+   stopTableLook();tableLook.target=tableLook.yaw=tableLook.first=0;tableLook.stamp=null;
+ }
+ function lookTable(dir){
+   if(!tableLive())return;
+   const delta=dir==='left'?.31:dir==='right'?-.31:0;
+   tableLook.target=delta?Math.max(-1.1,Math.min(1.1,tableLook.target+delta)):0;
+   lastPose=0;
+ }
+ function getTableYaw(){
+   return atTable?Math.atan2(player.x-atTable.x,player.z-atTable.z)+tableLook.yaw:player.yaw;
+ }
+ function liveHand(){
+   const d=tableState[page];
+   if(!physicalCards()||d?.phase!=='play'||!d.hand?.length)return null;
+   const me=d.players.find(q=>q.seat===seat);
+   return me&&!me.out&&!me.fold?d:null;
+ }
+ function turnPage(dir){
+   const d=liveHand();if(!d)return;
+   const cap=fanLimit(),pages=Math.ceil(d.hand.length/cap);
+   tableLook.first=((Math.floor(tableLook.first/cap)+Number(dir)+pages)%pages)*cap;
+   stopTableLook();handLabel(d);
+ }
+ function handLabel(d){
+   const info=$('whyFanRange');if(!info?.parentElement||!d)return;
+   const a=tableLook.first,b=Math.min(a+fanLimit(),d.hand.length);
+   const text=(a+1)+'–'+b+' / '+d.hand.length;
+   if(info.textContent!==text)info.textContent=text;
+   info.parentElement.hidden=d.hand.length<=fanLimit();
+ }
+ function syncHand(){
+   const d=liveHand();stopTableLook();tableLook.stamp=d;
+   const cap=fanLimit();
+   tableLook.first=0;
+   if(d?.actor===seat&&page==='durak'){
+     const ix=Math.min(...d.legal,...(d.transfer||[]));
+     if(Number.isFinite(ix))tableLook.first=Math.floor(ix/cap)*cap;
+   }
+   if(d)handLabel(d);
+ }
+ function renderCards(r,cam){
+   const d=liveHand();
+   if(!d||!tablePieces?.paintHand){tableLook.shown=null;return}
+   if(tableLook.stamp!==d||tableLook.cap!==fanLimit()){
+     tableLook.cap=fanLimit();syncHand();
+   }
+   const hand=d.hand;
+   const playable=page==='durak'&&seat===d.actor?d.legal.concat(d.transfer||[]):null;
+   const now=performance.now(),dt=Math.min(.08,(now-(tableLook.last||0))*.001);
+   tableLook.last=now;
+   tablePieces.paintHand(r,cam,{hand,playable,start:tableLook.first,count:fanLimit(),hover:tableLook.hover,
+     raised:tableLook.raised,width:innerWidth,height:innerHeight,ceiling:sheet.getBoundingClientRect().top,dt});
+   tableLook.shown=d;
+ }
+ function handAt(e){
+   if(!tableLook.shown||tableLook.shown!==liveHand())return -1;
+   return tablePieces.hitCard(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight,viewer);
+ }
+ function playFace(i){
+   const d=liveHand();if(!d||!d.hand[i]||d!==tableLook.shown)return;
+   if(page==='durak'&&seat===d.actor){
+     const op=d.transfer?.includes(i)?'transfer':d.legal.includes(i)?'play':'';
+     if(op==='transfer'&&d.legal.includes(i)){
+       tableLook.raised=i;$('clubTable').chooseCard(i);return;
+     }
+     if(op){
+       if(send({t:'durak',op,card:i,rev:d.rev})){
+         tableLook.hover=tableLook.raised=-1;tableLook.shown=null;
+       }
+       return;
+     }
+   }
+   tableLook.raised=tableLook.raised===i?-1:i;
+ }
+ function tableGazeButtons(){
+   const turn=(id,text,label)=>'<button type="button" data-hq="lookTable" data-id="'+id+'" title="'+label+'" aria-label="'+label+'">'+text+'</button>';
+   return '<div class="whyView" role="group" aria-label="Обзор за столом">'+turn('left','‹','Посмотреть влево · A')+
+     turn('reset','<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/></svg>','Смотреть прямо · Home')+
+     turn('right','›','Посмотреть вправо · D')+'</div>';
+ }
+ function tablePointer(e){
+   return tableLive()&&page!=='chooseGame'&&e.target===modal;
+ }
+ modal.addEventListener('pointerdown',e=>{
+   if(!tablePointer(e)||e.button!==0||e.isPrimary===false||tableLook.drag)return;
+   tableLook.drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:tableLook.yaw,
+     card:handAt(e),snapshot:tableState[page],moved:false};
+   modal.setPointerCapture?.(e.pointerId);
+ });
+ modal.addEventListener('pointermove',e=>{
+   const p=tableLook.drag;
+   if(p){
+     if(p.id!==e.pointerId)return;
+     const dx=e.clientX-p.x;
+     if(Math.hypot(dx,e.clientY-p.y)>6)p.moved=true;
+     if(p.moved){
+       tableLook.hover=-1;modal.style.cursor='grabbing';
+       tableLook.target=Math.max(-1.1,Math.min(1.1,p.yaw-2.38*dx/Math.min(940,innerWidth)));
+     }
+   }else if(tableLive()&&e.pointerType!=='touch'){
+     const hit=tablePointer(e)?handAt(e):-1;
+     tableLook.hover=hit;
+     modal.style.cursor=tablePointer(e)?(hit>=0||page==='chess'||page==='game'?'pointer':'grab'):'';
+   }
+ });
+ modal.addEventListener('pointerup',e=>{
+   const p=tableLook.drag;
+   if(!p||p.id!==e.pointerId)return;
+   tableLook.drag=null;modal.style.cursor='';
+   if(p.moved||Math.hypot(e.clientX-p.x,e.clientY-p.y)>6||!tableLive()||p.snapshot!==tableState[page])return;
+   if(p.card>=0){
+     if(handAt(e)===p.card)playFace(p.card);
+   }else if(physicalCards())tableLook.raised=-1;
+   else tablePoint(e);
+ });
+ function endTableDrag(){tableLook.drag=null;tableLook.hover=-1;modal.style.cursor=''}
+ for(const name of ['lostpointercapture','pointercancel'])modal.addEventListener(name,e=>{
+   if(tableLook.drag?.id===e.pointerId)endTableDrag();
+ });
+ modal.addEventListener('pointerleave',()=>{if(!tableLook.drag)endTableDrag()});
+ addEventListener('blur',endTableDrag);
+ function tableKey(e){
+   if(!tableLive()||page==='chooseGame'||e.altKey||e.ctrlKey||e.metaKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName))return false;
+   const dir={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',Home:'reset'}[e.code];
+   if(dir){lookTable(dir);return true}
+   if((e.code==='BracketLeft'||e.code==='BracketRight')&&liveHand()){
+     turnPage(e.code==='BracketRight'?1:-1);return true;
+   }
+   return false;
+ }
+
+ // Join only before the deal and only at the table where the host is seated.
+ function enterTable(game){
+   const d=tableState[game];
+   const join=physicalCards()&&belongs(atTable,seated)&&
+     (!d||d.phase!=='play'&&d.players.length<6&&!d.players.some(q=>q.seat===seat));
+   send({t:game,op:join?'join':'watch'});
+ }
+ function followTable(game){
+   if(!active||!seated||!patio||prefs.open||hiding()||page&&page!=='chooseGame'||!['poker','durak'].includes(game))return;
+   const d=tableState[game];
+   if(!d||d.phase!=='lobby'||d.players.length>=6||d.players.some(q=>q.seat===seat))return;
+   const place=patio.tables.find(t=>belongs(t,seated));
+   if(!place||!place.ids.includes(seatMap[d.owner]))return;
+   atTable=place;tableOpen(game);
+ }
+
  function drawAtTable(){
    const choose=page==='chooseGame',pairsPage=page==='game';
    const title=choose?'Настольные игры':pairsPage?'Пары':games[page];
    sheet.innerHTML='<div class="whyTop"><h2 id="hqHeading">'+title+'</h2>'+
-    (!choose?btn('chooseGame','Игры')+btn('liveToggle',page==='chess'||pairsPage?'Доска':'Подробнее'):'')+
+    (!choose?tableGazeButtons()+btn('chooseGame','Игры')+btn('liveToggle',page==='chess'||pairsPage?'Доска':'Подробнее'):'')+
     btn('close','Закрыть','subtle')+'</div><div id="hqBody">'+
     (choose?tablePicker():pairsPage?'<div id="hqPairs"></div>':tablePage())+'</div>';
    if(pairsPage)drawPairs();
    else if(!choose)renderTable();
  }
- function tableCamera(){
+ function tableCamera(yaw=0){
    // Preserve the participant's side of the table. The aiming point is above
    // the surface so that both other faces and the open cards remain visible.
    const t=atTable,dx=player.x-t.x,dz=player.z-t.z,d=Math.hypot(dx,dz);
@@ -23485,8 +23782,9 @@ const radio=(()=>{
    const extra=Math.min(.64,Math.max(0,.82-aspect)*1.5);
    const eye=board?1.28+extra:Math.max(.84,yOff+1.14-t.y)+extra*.56;
    camera.position.set(t.x+nx*dist,t.y+eye,t.z+nz*dist);
-   const rise=board ? (innerHeight<540 ? -.32 : -.08) : (t.old ? .175 : .118);
+   const rise=board ? (innerHeight<540 ? -.32 : -.08) : (innerHeight<540?.08:-.04);
    camera.lookAt(t.x,t.y+rise,t.z);
+   if(yaw)camera.rotation.set(-Math.atan2(eye-rise,dist),Math.atan2(nx,nz)+yaw,0,'YXZ');
  }
  function clearTablePieces(){
    tablePieces?.dispose();tablePieces=null;
@@ -23496,7 +23794,7 @@ const radio=(()=>{
    if(!tablePieces)tablePieces=whyPieces(root,patio.tables,seats);
    const gamesHere={[seat]:tableNumber()};
    for(const id in remotes)if(remotes[id].goal?.tableNo)gamesHere[id]=remotes[id].goal.tableNo;
-   tablePieces.update(tableState,pairs,seat,seatMap,gamesHere);
+   tablePieces.update(tableState,pairs,seat,seatMap,gamesHere,physicalCards()?patio.tables.indexOf(atTable):-1);
  }
  function tableHint(){
    if(!tablePieces?.hint||!patio||!atTable)return;
@@ -23535,6 +23833,7 @@ const radio=(()=>{
    scene.add(group);return ()=>{scene.remove(group);mat.dispose();light.dispose();geo.dispose()};
  }
  function removeWorld(){
+   propHints.clear();
    clearMasks();clearImpacts();
    mood?.dispose();mood=null;gate?.();gate=null;speaker?.dispose();speaker=null;
    clearTablePieces();patio?.dispose();patio=atTable=null;
@@ -23940,7 +24239,8 @@ const radio=(()=>{
    const type=page,table=tableState[type];
    if(page==='chess'&&atTable)tablePieces?.hint(patio.tables.indexOf(atTable),null,[]);
    $('clubTable').replaceChildren();
-   clubTables($('clubTable'),type,table||null,seat,m=>send({...m,t:type,rev:table?.rev}));
+   if(physicalCards()){stopTableLook();tableLook.stamp=null}
+   clubTables($('clubTable'),type,table||null,seat,m=>send({...m,t:type,rev:table?.rev}),physicalCards());
  }
  // Memory hide-and-seek uses the same participants and server clock
  // as classic rounds. Never show a target-specific cue to the seeker.
@@ -23991,6 +24291,81 @@ const radio=(()=>{
    const r=remotes[id];
    if(r?.goal)r.group.visible=true;
  }
+ // A recorded bell for "На память". Positions are listener-relative so
+ // turning the camera pans the cue without moving the global audio listener.
+ function propAudioHints(){
+   const voices=new Map(),slots=new Map();
+   let context,clip,loading=false,data=null,stamp=0;
+   function warm(){
+     if(loading||clip||typeof CASE_LIBRARY==='undefined')return;
+     const a=getAudio();if(!a||!a.createPanner)return;
+     context=a;loading=true;
+     const raw=atob(CASE_LIBRARY.chime),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+     a.decodeAudioData(bytes.buffer).then(buffer=>{if(a===context)clip=buffer})
+       .catch(()=>{}).finally(()=>{loading=false});
+   }
+   function release(id){
+     const v=voices.get(id);if(!v)return;
+     voices.delete(id);
+     for(const src of v.sources){src.stop();src.disconnect()}
+     v.gain.disconnect();v.pan.disconnect();
+   }
+   function clear(){
+     for(const id of voices.keys())release(id);
+     slots.clear();data=null;
+   }
+   function sync(next,me){
+     if(!next?.memory||next.seeker!==me||next.phase!=='seek')return clear();
+     if(!data){
+       const hiding=next.players.filter(id=>id!==me);
+       hiding.forEach((id,i)=>slots.set(id,{first:hiding.length===1?20:16+i*4,index:i}));
+       warm();
+     }
+     if(data?.left!==next.left)stamp=performance.now();
+     data=next;
+     for(const id of voices.keys())if(!data.props?.[id]||data.caught.includes(id))release(id);
+   }
+   function ring(slot,cycle,elapsed){
+     const a=context,pan=a.createPanner(),gain=a.createGain(),sources=[];
+     pan.panningModel='HRTF';pan.distanceModel='inverse';
+     pan.refDistance=4;pan.rolloffFactor=.64;
+     pan.connect(gain);gain.connect(volumeBus(a,'effectsGain'));
+     const now=a.currentTime;
+     gain.gain.value=.32;
+     gain.gain.setValueAtTime(.32,now+Math.max(0,5.56-elapsed));
+     gain.gain.linearRampToValueAtTime(0,now+6-elapsed);
+     const tune=[0,4,7,4,0,7,12,7],beats=[0,.38,1.05,1.85,2.78,3.16,3.91,4.8];
+     for(let j=0;j<beats.length;j++){
+       if(beats[j]+.16<elapsed)continue;
+       const src=a.createBufferSource(),at=now+Math.max(0,beats[j]-elapsed);
+       src.buffer=clip;src.playbackRate.value=2**((tune[j]+slot.index*2-4)/12);
+       src.connect(pan);src.start(at);src.stop(now+6-elapsed);sources.push(src);
+     }
+     return {pan,gain,sources,cycle};
+   }
+   function tick(p,h,actors){
+     if(!data||!clip)return;
+     const seconds=180-data.left+(performance.now()-stamp)*.001;
+     for(const [id,slot] of slots){
+       const q=actors[id],t=seconds-slot.first,cycle=Math.floor(t/20),part=t%20;
+       if(seconds>=180||t<0||part>=6||!q?.goal||!data.props?.[id]||data.caught.includes(id)){
+         if(voices.has(id))release(id);continue;
+       }
+       let v=voices.get(id);
+       if(!v||v.cycle!==cycle){
+         release(id);v=ring(slot,cycle,part);voices.set(id,v);
+       }
+       const dx=q.pos.x-p.x,dz=q.pos.z-p.z,c=Math.cos(p.yaw),s=Math.sin(p.yaw);
+       const x=dx*c-dz*s,z=dz*c+dx*s,y=(q.pos.h||0)+.71-h-1.56;
+       const n=v.pan,now=context.currentTime;
+       if(n.positionX){
+         n.positionX.setTargetAtTime(x,now,.025);n.positionY.setTargetAtTime(y,now,.025);n.positionZ.setTargetAtTime(z,now,.025);
+       }else n.setPosition(x,y,z);
+     }
+   }
+   return {sync,tick,clear};
+ }
+ const propHints=propAudioHints();
  function clearMasks(){for(const id of masks.keys())releaseMask(id)}
  function updateMasks(){
    const props=run?.memory&&['hide','seek'].includes(run.phase)?run.props:null;
@@ -24031,10 +24406,27 @@ const radio=(()=>{
    return clubAim(points,3.2);
  }
 
+ function canFinishHiding(){
+   return active&&run?.phase==='hide'&&seat!==run.seeker&&run.players.includes(seat)&&!run.ready?.includes(seat);
+ }
+ function finishHiding(){
+   if(!canFinishHiding())return;
+   if(send({t:'hiding',op:'ready'})&&page==='lounge')view('');
+ }
+ function hideProgress(){
+   return (run.ready?.length||0)+' / '+(run.players.length-1);
+ }
  function playText(){
    if(!run)return '';
    if(run.phase==='invite')return (run.memory?'На память · ':'Прятки · ')+run.players.length+' из '+members.length+' · '+(isTouch?'Войти':'H');
    if(run.phase==='end')return run.reason;
+   if(run.phase==='hide'&&run.players.includes(seat)){
+     const time=' · '+fmtTime(run.left);
+     if(run.seeker===seat)return 'Готовы '+hideProgress()+time;
+     const main=canFinishHiding()?'Я спрятался'+(isTouch?'':'  [H]'):'Ждём остальных';
+     const item=run.memory&&memoryMine()?memoryNames[memoryMine().kind]+' · ':'';
+     return item+main+' · '+hideProgress()+time;
+   }
    const who=members.find(m=>m.seat===run.seeker)?.name||'Водящий';
    if(run.memory){
      const action=run.seeker===seat?(isTouch?'Проверь предмет':'Проверь предмет · E'):run.caught.includes(seat)?'Тебя нашли':
@@ -24048,13 +24440,14 @@ const radio=(()=>{
    const joined=run?.players.includes(seat),inviting=run?.phase==='invite';
    const free=!run||run.phase==='end';
    const intro=free?'<p>Выбери вариант, чтобы позвать друзей из дома. Для старта нужно хотя бы двое.</p>':
-     run.memory?'<h3>На память</h3><p>Минута на маскировку, три на поиск. '+(isTouch?'Нажми на предмет вверху экрана.':'1 — кресло, 2 — диван, 3 — куст, 4 — дерево. R — повернуть, X — снять.')+' С места лучше не сходить, иначе маскировка спадёт. Водящий подходит, смотрит на подозрительный предмет и нажимает '+(isTouch?'«Проверить».':'E.')+'</p>':
-     '<p>Водящий закрывает глаза на 20 секунд. За следующие две минуты нужно найти остальных. Чтобы поймать, подойди, посмотри на игрока и нажми E.</p>';
+     run.memory?'<h3>На память</h3><p>До минуты на маскировку, три на поиск. Нажмите «Я спрятался», чтобы начать поиск раньше, когда все будут готовы. '+(isTouch?'Нажми на предмет вверху экрана.':'1 — кресло, 2 — диван, 3 — куст, 4 — дерево. R — повернуть, X — снять.')+' Каждые 20 секунд водящий слышит звон со стороны предмета. При движении маскировка спадёт. Водящий подходит, смотрит на подозрительный предмет и нажимает '+(isTouch?'«Проверить».':'E.')+'</p>':
+     '<p>Водящий закрывает глаза максимум на 20 секунд. Когда все нажмут «Я спрятался», поиск начнётся сразу. За следующие две минуты нужно найти остальных. Чтобы поймать, подойди, посмотри на игрока и нажми E.</p>';
    return intro+(run?'<div class="hqNote"><b>'+esc(playText())+'</b><p>'+run.players.map(id=>esc(members.find(m=>m.seat===id)?.name||id)).join(' · ')+'</p></div>':'')+
     (free?'<div class="whyRounds">'+
       btn('hideOp','<strong>На память</strong><small>1 мин спрятаться · 3 мин искать</small><span>Превратись в кресло, диван, куст или дерево. Кто заметит лишний предмет?</span>','solid','memory')+
       btn('hideOp','<strong>Классика</strong><small>20 с спрятаться · 2 мин искать</small><span>Ищи укрытие в доме и во дворе. Облик игрока не меняется.</span>','','invite')+'</div>':
       '<div class="hqBtns">'+
+      (canFinishHiding()?btn('hideReady','Я спрятался','solid'):'')+
       (inviting&&run.owner===seat?btn('hideOp','Начать','solid','start',run.players.length<2):'')+
       (inviting&&!joined?btn('hideOp','Присоединиться','solid','join'):'')+
       (joined?btn('hideOp',inviting&&run.owner===seat?'Отменить':'Выйти из пряток','','leave'):'')+'</div>')+
@@ -24064,6 +24457,7 @@ const radio=(()=>{
    const last=run;
    run=next;
    if(!active)return;
+   propHints.sync(run,seat);
    if(hiding()&&last?.phase!==run.phase){
      if(p.clock?.end)pause();
      if(page==='lounge'||blind()&&page)view('');
@@ -24071,10 +24465,10 @@ const radio=(()=>{
    }
    updateMaskBar();
    const label=$('clubRun'),mask=$('clubBlind');
-   mask.hidden=!blind();if(blind())mask.textContent='Ты водишь   ·   '+run.left;
+   mask.hidden=!blind();if(blind())mask.textContent='Ты водишь · '+fmtTime(run.left)+' · Готовы '+hideProgress();
    label.hidden=!run||blind()||(!run.players.includes(seat)&&run.phase!=='invite');
-   label.dataset.hq='lounge';label.textContent=playText();
-   if(!run||!last||last.phase!==run.phase||last.players.length!==run.players.length||last.caught.length!==run.caught.length)redraw('lounge');
+   label.dataset.hq=canFinishHiding()?'hideReady':'lounge';label.textContent=playText();
+   if(!run||!last||last.phase!==run.phase||last.players.length!==run.players.length||last.caught.length!==run.caught.length||last.ready?.length!==run.ready?.length)redraw('lounge');
  }
 
  // Do not discard a draft or move focus when a teammate acts.
@@ -24292,11 +24686,15 @@ const radio=(()=>{
    if(a==='travel'&&active){if(!id)return view('travel');if(owns())send({t:'travel',map:id});return}
    if(a==='kick')return kickFriend();
    if(a==='morph')return memoryTry(id);
+   if(a==='hideReady')return finishHiding();
    if(a==='hideOp')return send(id==='memory'?{t:'hiding',op:'invite',memory:true}:{t:'hiding',op:id});
    if(a==='lounge')return view(a);
    if(a==='duck'){changeStance(!duckHeld);return}
    if(Object.hasOwn(games,a)&&zone==='game')return view(a);
+   if(a==='lookTable')return lookTable(id);
+   if(a==='fanPage')return turnPage(id);
    if(a==='liveToggle'&&zone==='game'&&atTable){
+     stopTableLook();tableLook.stamp=null;
      expandedTable=!expandedTable;modal.classList.toggle('whyLive',tableLive());
      draw();sheet.scrollTop=0;return;
    }
@@ -24441,7 +24839,7 @@ const radio=(()=>{
  for(const target of [modal,hud]){
    target.addEventListener('click',e=>{
      const b=e.target.closest('[data-hq]');if(b&&!b.disabled)click(b.dataset.hq,b.dataset.id).catch(error);
-     else if(e.target===modal){if(tableLive())tablePoint(e);else view('')}
+     else if(e.target===modal){if(!tableLive())view('')}
      else if(tableLive()&&page==='chess')tableHint();
    });
    for(const type of ['mousedown','pointerdown','touchstart','touchend','touchmove','click'])target.addEventListener(type,e=>e.stopPropagation());
@@ -24449,6 +24847,7 @@ const radio=(()=>{
  modal.addEventListener('submit',e=>{e.preventDefault();submit(e.target).catch(error)});
  modal.addEventListener('change',e=>{if(e.target.dataset.assign)send({t:'task',op:'assign',id:e.target.dataset.assign,assignee:e.target.value})});
  addEventListener('keydown',e=>{
+   if(page&&tableKey(e)){e.preventDefault();e.stopImmediatePropagation();return}
    if(page==='chooseGame'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
      const choice=tableDigit(e);
      if(choice){e.preventDefault();view(choice);return}
@@ -24640,7 +25039,12 @@ const radio=(()=>{
    case 'period':mood?.setNight(m.night);if(m.wake)notice('Доброе утро!');break;
    case 'sketch':lines=m.strokes;pad?.update(lines);break;
    case 'hiding':gameRun(m.run);break;
-   case 'chess':case 'poker':case 'durak':tableState[m.t]=m.table;if(page===m.t)renderTable();break;
+   case 'chess':case 'poker':case 'durak':{
+     const old=tableState[m.t];tableState[m.t]=m.table;
+     if(page===m.t)renderTable();
+     else if(!old||!old.players.length||old.phase==='end'&&m.table?.phase==='lobby')followTable(m.t);
+     break;
+   }
    case 'win':if(!p.awards[m.id]){p.wins??={};p.wins[m.game]=(p.wins[m.game]||0)+1;award(m.id,10)}break;
    case 'roster':roster(m.members);break;
    case 'board':
@@ -24788,7 +25192,7 @@ const radio=(()=>{
    mood=hqMood();mood.setNight(c.night);hideAllMenus();spawn(seat==='H'?0:Number(seat[1]));state='play';startTime=performance.now();elapsed=0;resetFrameScene();
    active=true;loading=false;lastHUD='';lastPose=lastRender=0;seatMap={};locks={};taskTab='team';zone='';
    document.body.classList.add('inHQ');hud.hidden=false;
-   hud.innerHTML='<div id="hqLeft"></div><div id="hqMid"></div><div id="hqRight"></div><div id="hqMarks"></div><i id="hqSight"></i><div id="hqBar"></div><div id="hqHint"></div><div id="clubRun" hidden></div><div id="whyMask" hidden role="group" aria-label="Маскировка"></div><div id="clubBlind" hidden></div>';
+   hud.innerHTML='<div id="hqLeft"></div><div id="hqMid"></div><div id="hqRight"></div><div id="hqMarks"></div><i id="hqSight"></i><div id="hqBar"></div><div id="hqHint"></div><button type="button" id="clubRun" hidden></button><div id="whyMask" hidden role="group" aria-label="Маскировка"></div><div id="clubBlind" hidden></div>';
    visualBoard();roster(members);furniture(c);gameRun(c.hiding||null);header();
    notice(isTouch?'Подойди к доске или компьютеру и нажми действие':'WASD · идти     E · действие     Tab · меню     B · камера');
    requestLock();
@@ -24798,7 +25202,7 @@ const radio=(()=>{
    if(!active&&!inMatch)return;
    const wasHQ=active;
    if(page){disposePanel();page='';modal.hidden=true;sheet.replaceChildren()}
-   modal.classList.remove('whyLive');expandedTable=false;
+   modal.classList.remove('whyLive');expandedTable=false;resetTableLook();
    active=inMatch=false;document.body.classList.remove('clubMatch','inHQ','hqOpen');
    if(!remoteBack&&ready)send({t:owns()?'back':'return'});
    if(!wasHQ)return;
@@ -24833,7 +25237,12 @@ const radio=(()=>{
      Object.assign(player,{x:now.x,z:now.z,yaw:now.yaw,pitch:now.kind==='bed'?.48:-.07});
      yOff=now.y;localYaw=now.yaw;
      if(now.kind==='bed'&&mood.night)notice('Когда все лягут, наступит утро.');
+     for(const game of ['durak','poker'])followTable(game);
    }else if(!now&&seated){
+     for(const game of ['durak','poker']){
+       const d=tableState[game];
+       if(d?.phase==='lobby'&&d.players.some(q=>q.seat===seat))send({t:game,op:'leave'});
+     }
      const q=prior;seated=prior=null;clearMovement();resetMotion();Object.assign(player,{x:q.x,z:q.z,yaw:q.yaw,pitch:q.pitch});yOff=q.h;
      localYaw=player.yaw;velY=0;grounded=true;
    }
@@ -24842,7 +25251,7 @@ const radio=(()=>{
  function sitting(id){const k=seatMap[id];return k&&(seats.find(v=>v.id===k)||set.seats().find(v=>v.id===k))}
  function pose(){
    const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
-   send({t:'pose',x:player.x,z:player.z,h:yOff,yaw:angle(player.yaw),body:angle(localYaw),pitch:player.pitch,duck:crouch(),slide:motion.low||0,point:pointing,tableNo:tableNumber(),
+   send({t:'pose',x:player.x,z:player.z,h:yOff,yaw:angle(tableLive()?getTableYaw():player.yaw),body:angle(localYaw),pitch:tableLive()?-.18:player.pitch,duck:crouch(),slide:motion.low||0,point:pointing,tableNo:tableNumber(),
      status:statusNow(),activity:p.clock?.end?'work':'',left:left()});
  }
  function sitDesk(){
@@ -24903,7 +25312,10 @@ const radio=(()=>{
    if(!active||prefs.open||e.metaKey||e.altKey||e.ctrlKey&&actionFor(e)!=='slide')return false;
    const code=e.code;
    if(actionFor(e)==='slide'){if(!e.repeat)changeStance(down);return true}
-   if(down&&!e.repeat&&code==='KeyH'){view('lounge');return true}
+   if(down&&!e.repeat&&code==='KeyH'){
+     if(!page&&canFinishHiding())finishHiding();else view('lounge');
+     return true;
+   }
    if(blind())return true;
    if(!page&&memoryCan()){
      const digit=/^(?:Digit|Numpad)([1-4])$/.exec(code);
@@ -25064,6 +25476,7 @@ const radio=(()=>{
    kick=Math.max(0,kick-dt/.56);rear=Math.max(0,rear-dt/1.6);
    punch=Math.max(0,punch-dt/.42);ouch=Math.max(0,ouch-dt/.42);
    if(statusNow()!==lastState)header();
+   if(tableLive())tableLook.yaw+=(tableLook.target-tableLook.yaw)*(1-Math.exp(-dt*16));
    if(now-lastPose>65){lastPose=now;pose()}
    if((page&&!tableLive()||prefs.open||blind())&&now-lastRender<67)return;
    const step=Math.max(dt,Math.min(.14,(now-lastRender)*.001));lastRender=now;
@@ -25090,14 +25503,15 @@ const radio=(()=>{
    const jolt=ouch>0?Math.sin(Math.min(1,(1-ouch)/.43)*Math.PI)*ouch*ouch:0;
    camera.rotation.set(player.pitch+.034*jolt,player.yaw+.039*jolt,.029*jolt,'YXZ');
    if(impacts)updateImpacts(now);
-   if(tableLive())tableCamera();scoreTick(t,step);pulseActors(step,t);
+   if(tableLive())tableCamera(tableLook.yaw);scoreTick(t,step);pulseActors(step,t);
    for(const r of Object.values(remotes))if(r.goal){r.group.position.y=r.pos.h}
+   if(memorySeeking())propHints.tick(player,yOff,remotes);
    if(run?.memory||masks.size)updateMasks();
    radio.tick(player,yOff);speaker?.tick(t,radio.bands,radio.active);
    showTablePieces();mood?.tick(t,step);renderGame(t,step,false);
    if(!page&&!prefs.open&&!townLift.riding&&!blind())marks(peers);
  }
- return {get active(){return active},get disguise(){return active&&memoryMine()?masks.get(seat)?.mesh:null},get tableLive(){return tableLive()},get blocked(){return !!page},get inMatch(){return inMatch},get isOwner(){return !!p&&owns()},get groupSize(){return members.length},get mapName(){return maps[world]},
+ return {get active(){return active},renderCards,get disguise(){return active&&memoryMine()?masks.get(seat)?.mesh:null},get tableLive(){return tableLive()},get blocked(){return !!page},get inMatch(){return inMatch},get isOwner(){return !!p&&owns()},get groupSize(){return members.length},get mapName(){return maps[world]},
    pauseAction(a){if(active&&['travel','status','lounge','friends','wardrobe'].includes(a))click(a,'').catch(error)},
    dress:dressed,get look(){return dressed().look},get username(){return p?.name},get id(){return p?.id},
    get point(){return pointing},get kick(){return kick},get punch(){return punch},get duck(){return crouch()},get useLabel(){return useLabel},tick,close,action,hit,pressHand,ownBody,key,dispatch,directDone};

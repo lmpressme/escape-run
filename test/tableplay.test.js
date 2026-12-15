@@ -26,7 +26,7 @@ function scene(){
       const m=new T.Mesh(geo,material);
       m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.set(rx,ry,rz);parent.add(m);
     },
-    canvas(w,h,draw){draw(new Proxy({},{get:()=>noop}));return {dispose:noop}},
+    canvas(w,h,draw){draw(new Proxy({},{get:()=>noop}));return new T.Texture()},
     oval:noop,box:noop,cyl:noop,batch:noop
   };
   const api=vm.createContext({THREE:T,Art:art,performance,hqPairArt:Array.from({length:6},()=>['x'])});
@@ -43,11 +43,128 @@ function game(api,world,variant,me,players,data={},pairState=null){
   root.updateMatrixWorld(true);
   return {pieces,root,t,seats};
 }
-function project(api,t,seat,page,width,height){
+function project(api,t,seat,page,width,height,yaw=0){
   const camera=new T.PerspectiveCamera(83,width/height,.05,300);
   Object.assign(api,{atTable:t,player:seat,yOff:seat.y,camera,page,innerWidth:width,innerHeight:height});
-  api.tableCamera();camera.updateMatrixWorld(true);
+  api.tableCamera(yaw);camera.updateMatrixWorld(true);
   return camera;
+}
+
+// Only the rasterizer is mocked. Picking is done by the shipped raycaster in
+// the actual hand scene, using a camera rotated and translated at the table.
+function paintFan(pieces,camera,settings){
+  let overlay;
+  const order=[];
+  const renderer={
+    clearDepth(){order.push('depth')},
+    render(fan,cam){
+      assert.equal(cam,camera);
+      assert.ok(fan.isScene);
+      order.push('draw');overlay=fan;
+    }
+  };
+  pieces.paintHand(renderer,camera,settings);
+  assert.deepEqual(order,['depth','draw']);
+  const cards=[];
+  overlay.traverseVisible(m=>{if(m.userData.index!=null)cards.push(m)});
+  const point=(card,x=0,y=0)=>card.localToWorld(new T.Vector3(x,y,0)).project(camera);
+  const hit=p=>pieces.hitCard(p.x,p.y,camera);
+  return {overlay,cards,point,hit};
+}
+const privateCards=['AS','7C','8D','9S','10H','2D','JC','KD','QC','QS','4D','3S','9H'];
+test('3D hand | pick visible cards and reject clipped corners and stale pages at all six seats',()=>{
+  const api=scene();
+  const {t,seats,pieces}=game(api,'town','durak','H',{H:'patio0'});
+  const hand=privateCards;
+  for(const [width,height,count] of [[1366,768,10],[375,812,6],[844,390,10],[320,568,6],[760,1024,8],[568,320,8],[1024,1366,10]]){
+    const ceiling=height*.78;
+    for(const [j,seat] of seats.entries()){
+      const camera=project(api,t,seat,'durak',width,height,j%2?.63:-.48);
+      if(width<height){camera.fov=95;camera.updateProjectionMatrix()}
+      const cfg={hand,start:0,count,hover:-1,raised:-1,width,height,ceiling,dt:.08};
+      const {cards,point,hit}=paintFan(pieces,camera,cfg);
+      assert.equal(cards.length,count);
+      for(const [i,mesh] of cards.entries()){
+        assert.equal(mesh.userData.index,i);
+        // In the narrow layout the next card can cover part of the face.
+        // Its printed left corner must stay inside the playable viewport.
+        const p=point(mesh,-42/130,65/182); // rank is at (-42,-65) in a 130×182 atlas slot
+        assert.ok(Math.abs(p.x)<1&&p.y<1&&height*(1-p.y)/2<ceiling);
+        assert.equal(hit(p),i,'wrong rank at '+width+'×'+height+' for '+seat.id+' card '+i);
+      }
+      assert.equal(hit({x:0,y:.99}),-1);
+      assert.equal(hit(point(cards[0],-.495,.495)),-1);
+      assert.equal(hit(point(cards.at(-1),.495,.495)),-1);
+      const old=point(cards[0],-.31,.31);
+      const next=paintFan(pieces,camera,{...cfg,start:hand.length-1});
+      assert.equal(next.cards.length,1);
+      assert.equal(next.hit(old),-1);
+      assert.equal(next.hit(next.point(next.cards[0])),hand.length-1);
+    }
+  }
+  pieces.dispose();
+});
+test('3D hand | nearest printed face wins an overlap and hover lifts the selected card',()=>{
+  const api=scene();
+  const {t,seats,pieces}=game(api,'maze','durak','H',{H:'patio4'});
+  const width=375,height=812,ceiling=594;
+  const camera=project(api,t,seats[4],'durak',width,height,.34);
+  const cfg={hand:privateCards,start:6,count:6,hover:-1,raised:-1,width,height,ceiling,dt:.08};
+  const {cards,hit,point}=paintFan(pieces,camera,cfg);
+  const a=cards[2],b=cards[3],center=point(a);
+  const between=center.clone().lerp(point(b),.5);
+  const ray=new T.Raycaster();
+  ray.setFromCamera(between,camera);
+  assert.equal(new Set(ray.intersectObjects([a,b],false).map(h=>h.object)).size,2);
+  assert.equal(hit(between),9);
+  for(const state of [{hover:8},{raised:8}]){
+    const frame=paintFan(pieces,camera,{...cfg,...state});
+    assert.ok(frame.point(a).y>center.y);
+    assert.equal(frame.hit(between),8);
+    assert.equal(frame.hit(frame.point(b,0,-.24)),9);
+  }
+  pieces.dispose();
+});
+for(const type of ['durak','poker']){
+  test('3D hand | '+type+' never duplicates private faces in the world and frees its resources',()=>{
+    const api=scene(),hand=['AS','KD'],seatMap={H:'patio1',G1:'patio4',G2:'patio5'};
+    const d={phase:'play',players:Object.keys(seatMap).map(seat=>({seat,count:2})),hand,board:[],pairs:[],stock:0};
+    const state={[type]:d},playing={H:names.indexOf(type)+1};
+    const {t,seats,pieces,root}=game(api,'dust',type,'H',seatMap,d);
+    const world=()=>atlasFaces(root).filter(f=>f.value!=='back').map(f=>f.value);
+    assert.deepEqual(world(),hand);
+    const camera=project(api,t,seats[1],type,1280,720);
+    assert.equal(pieces.hitCard(0,0,camera),-1);
+    // Same table and revision: focus alone must invalidate the static batch.
+    pieces.update(state,null,'H',seatMap,playing,0);
+    root.updateMatrixWorld(true);
+    assert.deepEqual(world(),[]);
+    const held=atlasFaces(root).filter(q=>q.pos.z-t.z>.4);
+    assert.equal(held.length,8);
+    assert.ok(held.every(f=>f.value==='back'));
+    const {overlay,cards,point,hit}=paintFan(pieces,camera,{
+      hand,start:0,count:10,hover:-1,raised:-1,width:1280,height:720,ceiling:540,dt:.08,playable:[1]
+    });
+    assert.ok(!root.getObjectById(overlay.id));
+    assert.deepEqual(atlasFaces(overlay).map(f=>f.value),['AS','AS','KD','KD']);
+    assert.equal(hit(point(cards[1])),1);
+    const p=point(cards[0]);
+    const resources=new Set();
+    overlay.traverse(m=>{
+      if(m.isMesh)for(const o of [m.material,m.geometry,m.material.map])resources.add(o);
+    });
+    const events=[];
+    for(const obj of resources)obj.addEventListener('dispose',()=>events.push(obj));
+    pieces.update(state,null,'H',seatMap,playing);
+    assert.deepEqual(world(),hand);
+    assert.equal(events.length,0);
+    pieces.dispose();pieces.dispose();
+    assert.equal(events.length,resources.size);
+    assert.equal(new Set(events).size,resources.size);
+    assert.equal(root.children.length,0);
+    assert.equal(overlay.children.length,0);
+    assert.equal(hit(p),-1);
+  });
 }
 function atlasFaces(root){
   const faces=[];
@@ -116,4 +233,32 @@ test('six viewpoints, four maps, portrait and landscape: board centres and all s
     }
     pieces.dispose();
   }
+});
+
+test('3D hand | a trump of equal rank asks the defender whether to beat or transfer',()=>{
+  const render=vm.runInNewContext('('+source('clubTables')+')');
+  const choices=[],caption={},box={hidden:true,dataset:{},querySelector:()=>caption};
+  const root={contains:()=>true,isConnected:true};
+  const host={querySelector:s=>s==='.ct-root'?root:s==='.ct-choice'?box:null};
+  const table={hand:['6D','7D','6H'],players:[{name:'A',seat:'H'},{name:'B',seat:'G1'}],
+    phase:'play',variant:'transfer',trump:'8D',stock:24,discard:0,actor:'H',owner:'H',
+    defender:'H',defendIndex:0,pairs:[['6S',null]],actions:[],legal:[0,1],transfer:[0,2],transferTo:'G1'};
+  render(host,'durak',table,'H',x=>choices.push(JSON.stringify(x)),true);
+  assert.ok(!host.innerHTML.includes('data-card='));
+  assert.match(host.innerHTML,/data-variant="transfer" aria-pressed="true"/);
+  const click=dataset=>root.onclick({target:{closest:()=>({dataset})}});
+  host.chooseCard(0);assert.equal(choices.length,0);assert.equal(box.hidden,false);
+  assert.match(caption.textContent,/6♦/);
+  click({choice:'cancel'});assert.ok(box.hidden);assert.equal(choices.length,0);
+  host.chooseCard(0);click({choice:'play'});
+  host.chooseCard(0);click({choice:'transfer'});
+  host.chooseCard(1);host.chooseCard(2);
+  click({variant:'throw'});
+  assert.deepEqual(choices.map(s=>JSON.parse(s)),[
+    {op:'play',card:0},{op:'transfer',card:0},{op:'play',card:1},{op:'transfer',card:2},
+    {op:'variant',variant:'throw'}
+  ]);
+  render(host,'durak',{...table,nextVariant:'throw'},'G1',()=>{},true);
+  assert.doesNotMatch(host.innerHTML,/data-variant=/);
+  assert.match(host.innerHTML,/Следующий заход · Подкидной/);
 });

@@ -970,3 +970,21 @@ test('Club | kick swings without a target, server chooses contact and rear react
    }
  }
 });
+
+test('Club poker | simultaneous seats use the same lobby snapshot but deal requires the final roster',()=>{
+  const {room,players,poker}=pokerFixture(1);
+  const snap=room.poker.rev;
+  for(const seat of ['G1','G2']){
+    const guest={seat,name:seat};
+    players.push(guest);room.people.add(guest);
+    poker(room,guest,{t:'poker',op:'join',rev:snap});
+    poker(room,guest,{t:'poker',op:'join',rev:snap});
+  }
+  assert.deepEqual(room.poker.players.map(x=>x.seat),['H','G1','G2']);
+  poker(room,players[0],{t:'poker',op:'start',rev:snap});
+  assert.equal(room.poker.phase,'lobby');
+  poker(room,players[0],{t:'poker',op:'start',rev:room.poker.rev});
+  assert.equal(room.poker.phase,'play');
+  const drawn=players.flatMap(p=>p.table.hand);
+  assert.equal(drawn.length,6);assert.equal(new Set(drawn).size,6);
+});
