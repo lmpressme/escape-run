@@ -288,20 +288,1481 @@ function attachHeadquarters(wss) {
   function roster(r){
     all(r,{t:'roster',members:[...r.people].map(profile)});
   }
+
+// Authoritative HQ placement. World metres, floor height 0 or 5, yaw a
+// clockwise index in the same four-direction basis as the client. Regenerate
+// the three arrays together when editing buildTown / hqFurnish / clubSeats.
+const clubPlan = (() => {
+  // Axis-aligned collision shapes [x,z,halfWidth,halfDepth,floorIndex].
+  // -1 applies to both floors. Includes the exact seat and bed support pads.
+  const solid = [
+    [-4.2468,-11.8262,0.622,0.1938,0],
+    [-0.5666,-11.8262,1.5083,0.1938,0],
+    [-14.132,-10.7024,0.1938,1.3175,0],
+    [-14.132,-5.9361,0.1938,2.2087,0],
+    [-14.132,1.0982,0.1938,3.5856,0],
+    [-14.132,6.4069,0.1938,0.4831,0],
+    [-4.676,-10.4118,0.1947,1.2205,0],
+    [-8.3197,-10.5086,0.1938,1.5113,0],
+    [-7.7675,-9.1911,0.3585,0.1938,0],
+    [-5.1905,-9.1911,0.3585,0.1938,0],
+    [-13.7444,-11.8262,0.1938,0.1938,0],
+    [-8.707,-11.8262,0.1936,0.1938,0],
+    [-3.8666,-7.8349,0.6167,0.0775,0],
+    [-1.5406,-7.8349,0.1593,0.0775,0],
+    [-0.1423,-7.8349,1.084,0.0775,0],
+    [-2.9323,-5.6649,1.551,0.0775,0],
+    [-0.1423,-5.6649,1.084,0.0775,0],
+    [-1.3038,-10.9096,0.0775,0.7228,0],
+    [-1.3038,-8.1181,0.0775,0.8287,0],
+    [-1.3038,-5.3237,0.0775,0.7257,0],
+    [-1.3038,-3.3105,0.0775,0.0474,0],
+    [-8.3582,-7.0111,0.155,1.9863,0],
+    [-8.3582,-3.3689,0.155,0.1058,0],
+    [-11.0707,-3.1081,2.8675,0.155,0],
+    [-4.6383,-7.8036,0.155,0.3413,0],
+    [-4.6383,-5.4402,0.155,0.6271,0],
+    [-1.3058,-3.1081,2.2475,0.155,0],
+    [-4.6382,4.5082,0.155,0.1756,0],
+    [-4.6382,6.2132,0.155,0.2894,0],
+    [-4.3019,4.4876,0.1813,0.155,0],
+    [-0.892,4.4876,1.8337,0.155,0],
+    [-4.251,11.8887,0.2322,0.1938,0],
+    [0.7865,11.8887,0.1553,0.1938,0],
+    [-4.677,8.8663,0.1938,1.9762,0],
+    [1.9298,-9.1912,0.6006,0.1938,0],
+    [4.6811,-9.1912,0.6006,0.1938,0],
+    [5.4755,-10.7024,0.1938,1.3175,0],
+    [9.428,-11.8263,3.7588,0.1938,0],
+    [14.233,-11.245,0.1938,0.3875,0],
+    [14.233,-5.6262,0.1938,0.5813,0],
+    [3.8475,-5.2774,0.041,0.155,0],
+    [6.185,-5.2774,0.9041,0.155,0],
+    [9.2703,-5.2774,0.6311,0.155,0],
+    [11.2612,-5.2774,0.1198,0.155,0],
+    [11.3352,-3.9696,0.1938,1.4628,0],
+    [11.3352,-0.2496,0.1938,0.3972,0],
+    [12.7841,-5.2387,1.2552,0.1938,0],
+    [11.5828,-0.0462,0.0539,0.1938,0],
+    [6.0722,2.7054,0.155,0.3878,0],
+    [2.8325,4.6425,1.5033,0.155,0],
+    [6.0565,4.6425,0.1707,0.155,0],
+    [5.5142,-6.7887,0.155,1.3562,0],
+    [2.4917,2.1626,1.1625,0.155,0],
+    [5.0957,2.1626,1.1315,0.155,0],
+    [9.3354,-0.0075,0.566,0.155,0],
+    [-2.9255,-10.9375,1.4338,0.5813,0],
+    [0.1919,-10.8826,0.6336,0.6335,0],
+    [0.6102,-9.1991,0.2463,0.3488,0],
+    [-0.3176,-8.3619,0.1937,0.3643,0],
+    [0.5317,-6.1687,0.3326,0.31,0],
+    [0.5349,-7.3386,0.3294,0.31,0],
+    [-0.4606,-5.1379,0.1938,0.3643,0],
+    [-2.9308,-5.2154,1.4332,0.2868,0],
+    [0.5703,-4.4249,0.2867,1.0463,0],
+    [-13.8129,0.5631,0.041,0.601,0],
+    [-13.6015,0.7604,0.217,1.8303,0],
+    [-1.7543,5.2829,0.6204,0.5241,0],
+    [3.4779,5.4378,0.6204,0.5241,0],
+    [2.7321,2.7672,0.1938,0.3643,0],
+    [4.9407,2.6575,0.8603,0.2547,0],
+    [1.7012,3.3251,0.2868,1.0463,0],
+    [3.8092,2.5717,0.155,0.5641,0],
+    [3.8092,4.4317,0.155,0.0558,0],
+    [7.425,11.5878,0.2783,0.041,0],
+    [7.425,11.3617,0.9543,0.217,0],
+    [-13.6089,6.6963,0.3294,0.1938,0],
+    [-5.0064,6.6963,0.5231,0.1938,0],
+    [1.5726,11.8887,0.2434,0.1938,0],
+    [7.1939,11.8887,1.5028,0.1938,0],
+    [13.7951,11.8887,0.2442,0.1938,0],
+    [-12.3882,-9.3387,1.4338,1.2788,0],
+    [-12.1557,-5.821,1.7825,0.078,0],
+    [-13.3661,-4.5033,0.487,1.124,0],
+    [-12.1054,-5.2942,0.1939,0.3643,0],
+    [-10.4506,-5.3029,0.0775,0.4411,0],
+    [-10.4506,-3.365,0.0775,0.1019,0],
+    [-11.9717,-3.5951,0.3488,0.2463,0],
+    [-8.6203,-9.1916,0.041,0.601,0],
+    [-8.8464,-9.1916,0.217,1.8303,0],
+    [11.4031,-10.0825,1.2787,1.4338,0],
+    [6.2255,-7.3699,0.5563,0.0775,0],
+    [8.318,-7.3699,0.1412,0.0775,0],
+    [1.936,-3.8847,0.5216,0.5061,0],
+    [6.0007,-9.4343,0.2463,0.3488,0],
+    [6.1187,-8.2079,0.3642,0.1938,0],
+    [8.3817,-9.54,0.0775,2.0925,0],
+    [9.2343,-11.8262,3.9525,0.1938,1],
+    [8.9478,-5.2387,0.9536,0.1938,1],
+    [12.784,-5.2387,1.6427,0.1938,1],
+    [14.233,-11.245,0.1938,0.3875,1],
+    [14.233,-5.82,0.1938,0.3875,1],
+    [9.3555,-10.0825,1.2787,1.4338,1],
+    [-4.5802,-11.8262,0.2906,0.1938,1],
+    [0.8448,-11.8262,0.4844,0.1938,1],
+    [-7.1036,-3.1091,0.3227,0.1559,1],
+    [-5.0121,-3.1091,0.2189,0.1559,1],
+    [-1.7708,-3.1091,2.7125,0.1559,1],
+    [8.188,-5.0062,0.1938,0.041,1],
+    [8.188,-0.085,0.1938,0.2325,1],
+    [-10.8375,-0.6281,3.1007,0.155,1],
+    [-13.9382,-11.8262,0.3875,0.1938,1],
+    [-8.5133,-11.8262,0.3874,0.1938,1],
+    [-4.677,-11.5635,0.1938,0.0689,1],
+    [-4.677,-9.7422,0.1938,0.3574,1],
+    [-0.6083,-9.3382,1.4337,1.2788,1],
+    [4.8805,-1.5558,1.2322,1.1997,1],
+    [11.4042,-0.0462,3.0225,0.1938,1],
+    [-12.388,-8.219,1.4337,1.2788,1],
+    [-0.8408,-6.1315,1.7825,0.0775,1],
+    [-7.6377,-7.6798,0.4806,1.2013,1],
+    [-5.2737,-6.9098,0.3643,0.1939,1],
+    [-2.5457,-5.589,0.0775,0.465,1],
+    [-6.0362,-8.6258,1.0495,0.287,1],
+    [-12.3882,7.543,1.4337,1.2788,1],
+    [-8.6204,-8.0872,0.041,0.601,1],
+    [-8.8465,-8.0872,0.217,0.9733,1],
+    [-7.8423,7.5745,0.041,0.601,1],
+    [-8.0683,7.5746,0.217,1.8303,1],
+    [2.8793,9.457,1.4337,1.2788,1],
+    [12.5286,7.596,1.4337,1.2788,1],
+    [7.8871,8.9764,0.041,0.601,1],
+    [7.661,8.9764,0.217,1.8303,1],
+    [12.7217,0.7133,1.2012,0.4805,1],
+    [12.623,2.9531,0.1937,0.3643,1],
+    [13.7077,2.1712,0.2463,0.3488,1],
+    [12.6678,3.4801,1.3714,0.0775,1],
+    [8.4114,7.6394,0.041,0.601,1],
+    [8.6375,7.6394,0.217,1.8303,1],
+    [11.2189,0.7611,0.0775,0.6136,1],
+    [11.2189,3.6286,0.0775,0.8589,1],
+    [14.233,2.6101,0.1938,2.4625,1],
+    [14.233,8.2676,0.1938,1.955,1],
+    [-7.583,8.1688,0.155,3.5262,1],
+    [-4.7155,9.0989,0.0775,1.7435,1],
+    [-6.1065,11.1403,1.2014,0.4805,1],
+    [-6.9756,8.4451,0.3642,0.1938,1],
+    [-7.0965,9.7977,0.2463,0.3488,1],
+    [-6.8456,7.2779,0.5824,0.0775,1],
+    [-4.7531,7.2779,0.1151,0.0775,1],
+    [-0.6083,9.6732,1.4337,1.2787,1],
+    [-4.5276,9.1561,0.041,0.601,1],
+    [-4.3015,9.026,0.217,1.7002,1],
+    [-14.132,-10.5086,0.1938,1.1238,1],
+    [-14.132,-5.9361,0.1938,2.2087,1],
+    [-14.132,1.0982,0.1938,3.5856,1],
+    [-14.132,8.0732,0.1938,2.1494,1],
+    [-5.8784,11.8888,1.8596,0.1938,1],
+    [1.0299,11.8888,0.3987,0.1938,1],
+    [6.2723,11.8888,0.1938,0.1938,1],
+    [7.8502,11.8888,0.1441,0.1938,1],
+    [-7.0681,4.4876,0.6699,0.155,1],
+    [-1.9533,4.4876,2.895,0.155,1],
+    [-4.6383,-6.6339,0.155,1.5109,1],
+    [-8.3583,-7.0602,0.1551,1.9372,1],
+    [3.8522,2.1626,2.523,0.155,1],
+    [8.1147,2.1626,0.1895,0.155,1],
+    [2.6777,2.8833,1.2323,0.4805,1],
+    [2.4125,5.2896,0.1937,0.3643,1],
+    [1.6608,4.3412,0.2463,0.3488,1],
+    [3.6349,5.8051,2.4994,0.0775,1],
+    [4.0417,2.8955,0.0775,0.5779,1],
+    [4.0417,5.298,0.0775,0.4296,1],
+    [6.0567,5.3401,0.0775,0.3875,1],
+    [6.0567,2.705,0.0775,0.3875,1],
+    [-4.3761,-8.9326,0.041,0.601,1],
+    [8.1492,6.0763,0.155,3.7587,1],
+    [8.7896,4.4101,0.4854,0.0775,1],
+    [-7.4918,-5.278,0.7115,0.155,1],
+    [-5.0893,-5.278,0.296,0.155,1],
+    [3.7782,-3.1074,2.449,0.155,0],
+    [3.6541,-4.4249,0.155,1.1625,0],
+    [2.8792,-8.2435,1.4337,0.6588,0],
+    [1.4127,-5.6649,0.0835,0.0775,0],
+    [3.196,-5.6649,0.4599,0.0775,0],
+    [1.6608,-5.045,0.2463,0.3488,0],
+    [3.0497,-5.0451,0.3643,0.1939,0],
+    [6.9861,-11.0661,1.2012,0.4811,0],
+    [4.7082,-0.0075,1.519,0.155,0],
+    [-6.6921,-9.1911,1.8213,0.1938,1],
+    [4.7082,-3.1074,1.519,0.155,1],
+    [4.7082,-0.0075,1.519,0.155,1],
+    [5.5142,-8.0794,0.155,0.0655,1],
+    [5.5142,-5.9482,0.155,0.5157,1],
+    [-8.3197,-11.5688,0.1938,0.0637,1],
+    [-8.3197,-9.7475,0.1938,0.3626,1],
+    [4.8805,-1.5558,1.2322,1.1997,0],
+    [6.0722,6.9558,0.155,2.1582,0],
+    [6.0722,11.4662,0.155,0.2287,0],
+    [-4.6382,4.6632,0.0775,0.041,1],
+    [-2.4373,2.3168,1.519,0.155,0],
+    [-2.4373,-0.9381,1.519,0.155,0],
+    [-2.6095,0.6767,1.2322,1.1997,0],
+    [8.1492,0.2228,0.155,0.0753,1],
+    [8.1492,1.9279,0.155,0.0797,1],
+    [3.4991,-9.1913,2.1699,0.1938,1],
+    [5.4754,-11.5635,0.1939,0.069,1],
+    [5.4754,-9.7423,0.1939,0.3573,1],
+    [14.2212,10.292,0.0697,0.992,0],
+    [12.989,11.8963,1.054,0.041,0],
+    [-11.2257,-11.8068,2.325,0.0581,0],
+    [14.2136,-8.5325,0.0581,2.325,0],
+    [-2.8498,-11.8455,0.775,0.0581,0],
+    [-1.6938,11.9081,2.325,0.0581,0],
+    [3.7536,11.9081,1.9375,0.0581,0],
+    [3.3055,-9.2105,0.775,0.0581,0],
+    [-11.2257,-11.8455,2.325,0.0581,1],
+    [-1.9645,-11.8455,2.325,0.0581,1],
+    [14.2523,-8.5325,0.0581,2.325,1],
+    [3.7536,11.9082,2.325,0.0581,1],
+    [-1.6938,11.9082,2.325,0.0581,1],
+    [1.1355,-8.3774,0.1938,3.255,1],
+    [1.1355,5.1364,0.1938,0.8001,1],
+    [1.1355,9.8039,0.1938,2.0849,1],
+    [-14.132,-8.7648,0.1938,0.62,0],
+    [-14.132,-3.1074,0.1938,0.62,0],
+    [-14.132,5.3038,0.1938,0.62,0],
+    [-14.132,11.4625,0.1938,0.62,0],
+    [-4.677,-8.7648,0.1938,0.62,0],
+    [5.4755,-8.7649,0.1938,0.62,0],
+    [13.8067,-11.8263,0.62,0.1938,0],
+    [1.1355,-0.393,0.1938,4.7294,0],
+    [10.5214,-5.2387,0.62,0.1938,0],
+    [10.5214,-0.0462,0.62,0.1938,0],
+    [-4.1733,-3.1081,0.62,0.155,0],
+    [-4.677,5.3038,0.1938,0.62,0],
+    [-4.677,11.4625,0.1938,0.62,0],
+    [14.233,11.4625,0.1938,0.62,0],
+    [8.3965,10.0288,0.4023,0.1938,1],
+    [13.744,10.0288,0.2952,0.1938,1],
+    [-13.6476,10.0288,0.2906,0.1938,1],
+    [-8.2225,10.0288,0.4845,0.1938,1],
+    [-7.5819,-3.8945,0.1561,1.2285,1],
+    [-7.5819,-0.6228,0.1561,0.4932,1],
+    [-7.5819,2.8765,0.1561,1.4561,1],
+    [-12.6207,0.0927,1.2013,0.4805,1],
+    [-12.522,2.6424,0.1938,0.3643,1],
+    [-12.3106,3.1694,1.6276,0.0775,1],
+    [-10.6055,0.1404,0.0775,0.6135,1],
+    [-10.6055,3.1629,0.0775,1.0139,1],
+    [3.8241,-5.2774,2.4948,0.155,1],
+    [7.9316,-5.2774,0.0627,0.155,1],
+    [-13.5662,1.4644,0.2868,1.5113,1],
+    [-8.203,4.0993,0.4651,0.0775,1],
+    [-4.15,-8.9326,0.217,0.9733,1],
+    [-12.6207,-1.3488,1.2012,0.4805,1],
+    [-12.522,-3.8985,0.1938,0.3643,1],
+    [-12.3106,-4.4255,1.6276,0.0775,1],
+    [-10.6055,-4.419,0.0775,1.0139,1],
+    [-10.6055,-1.3966,0.0775,0.6135,1],
+    [-13.5662,-2.7205,0.2868,1.5113,1],
+    [8.188,11.1525,0.1938,0.93,1],
+    [7.0861,11.8887,0.62,0.1938,0],
+    [-11.3913,9.2411,0.4224,1.4002,0],
+    [-9.7827,11.4924,0.434,0.4219,0],
+    [-6.6718,9.2411,0.4224,1.4002,0],
+    [-8.9687,9.3784,1.1031,0.5914,0],
+    [-8.2404,11.4924,0.434,0.4219,0],
+    [-1.9473,8.2771,0.7362,1.2013,0],
+    [-2.887,9.1352,0.2062,0.1746,0],
+    [-2.887,8.3358,0.2062,0.1746,0],
+    [-2.887,7.5267,0.2062,0.1746,0],
+    [3.9094,8.2772,0.7362,1.2013,0],
+    [4.8491,7.4191,0.2062,0.1746,0],
+    [4.8491,8.2186,0.2062,0.1746,0],
+    [4.8491,9.0276,0.2062,0.1746,0],
+    [14.233,5.6926,0.1938,0.62,0],
+    [-2.4373,2.3168,1.519,0.155,1],
+    [-2.4373,-0.9381,1.519,0.155,1],
+    [-2.6095,0.6767,1.2322,1.1997,1],
+    [-4.677,11.4625,0.1938,0.62,1],
+    [3.6664,-8.6261,1.4991,0.2872,1],
+    [4.563,-5.882,0.1939,0.3643,1],
+    [13.0042,-8.1852,0.5037,0.5038,1],
+    [-14.1707,8.8663,0.155,1.9762,0],
+    [-11.7258,6.727,1.5577,0.062,0],
+    [-6.3318,6.727,0.7983,0.062,0],
+    [14.2136,2.4938,0.0581,2.5788,0],
+    [12.9542,-0.0656,1.3175,0.0581,0],
+    [-14.132,-8.7648,0.1938,0.62,1],
+    [-14.132,-3.1074,0.1938,0.62,1],
+    [-14.132,5.3038,0.1938,0.62,1],
+    [-4.677,-8.7648,0.1938,0.62,1],
+    [5.4755,-8.7649,0.1938,0.62,1],
+    [13.8067,-11.8263,0.62,0.1938,1],
+    [1.1355,-0.393,0.1938,4.7294,1],
+    [10.5214,-5.2387,0.62,0.1938,1],
+    [10.5214,-0.0462,0.62,0.1938,1],
+    [-4.1733,-3.1081,0.62,0.155,1],
+    [-4.677,5.3038,0.1938,0.62,1],
+    [-4.677,11.4625,0.1938,0.62,1],
+    [7.0861,11.8887,0.62,0.1938,1],
+    [14.233,5.6926,0.1938,0.62,1],
+    [1.1355,-8.5712,0.1938,3.4488,0],
+    [1.1355,7.0197,0.1938,2.6833,0],
+    [1.1355,11.846,0.1938,0.2365,0],
+    [1.1355,-17.0112,0.1938,4.9912,0],
+    [0.0542,-11.9737,14.3607,0.041,1],
+    [-14.2755,0,0.0465,12.0125,1],
+    [14.3763,0.0388,0.0543,12.0513,1],
+    [0.062,12.0513,14.3685,0.0542,1],
+    [11.315,-2.5885,0.155,2.4955,1],
+    [11.0825,-5.2467,3.1775,0.1627,1],
+    [8.188,-1.1571,0.039,0.7621,1],
+    [12.6092,10.0288,0.7621,0.039,1],
+    [-12.5174,9.9513,0.7621,0.039,1],
+    [-6.5,-11.79,1.64,0.039,1],
+    [3.31,-11.79,1.99,0.039,1],
+    [-10.925,11.86,3.215,0.039,1],
+    [-14.06,11.135,0.28,0.925,1],
+    [-7.795,11.135,0.065,0.925,1],
+    [8.445,11.135,0.065,0.925,1],
+    [12.08,-4.48,0.348,0.348,0],
+    [-5.9,8,0.36,0.36,0],
+    [-8.49,0.756,0.65,2.06,0],
+    [-10.77,0.756,0.525,1.05,0],
+    [10.14,5.19,2.06,0.65,0],
+    [10.14,7.86,1.05,0.525,0],
+    [-11.51,-2.704,1.21,0.229,0],
+    [6.493,7.361,0.229,1.21,0],
+    [-13.303,3.929,0.359,0.359,0],
+    [13.506,10.461,0.359,0.359,0],
+    [3.782,2.015,2.449,0.028,-1],
+    [1.333,-1.55,0.028,3.565,-1],
+    [2.263,-5.115,0.93,0.028,-1],
+    [4.712,-5.115,1.519,0.028,1],
+    [4.712,0.155,1.519,0.028,-1],
+    [3.193,-1.55,0.028,1.705,-1],
+    [4.712,-3.255,1.519,0.028,-1],
+    [6.231,1.085,0.028,0.93,1],
+    [3.193,-4.185,0.028,0.93,0],
+    [-1.5035,-2.9605,2.449,0.028,-1],
+    [0.9455,0.68975,0.028,3.65025,-1],
+    [0.0155,4.34,0.93,0.028,-1],
+    [-2.4335,4.34,1.519,0.028,1],
+    [-2.4335,-1.1005,1.519,0.028,-1],
+    [-0.9145,0.68975,0.028,1.79025,-1],
+    [-2.4335,2.48,1.519,0.028,-1],
+    [-3.9525,-2.0305,0.028,0.93,1],
+    [-0.9145,3.41,0.028,0.93,0],
+    [10.03,0.467,1.18,0.225,0],
+    [-13.345,5.29,0.493,0.492,0],
+    [-13.889,5.29,0.05,0.955,0],
+    [-2.9255,-10.9375,1.5238,0.6713,0],
+    [-12.3882,-9.3387,1.5238,1.3688,0],
+    [11.4031,-10.0825,1.3687,1.5238,0],
+    [9.3555,-10.0825,1.3687,1.5238,1],
+    [-0.6083,-9.3382,1.5237,1.3688,1],
+    [-12.388,-8.219,1.5237,1.3688,1],
+    [-12.3882,7.543,1.5237,1.3688,1],
+    [2.8793,9.457,1.5237,1.3688,1],
+    [12.5286,7.596,1.5237,1.3688,1],
+    [-0.6083,9.6732,1.5237,1.3687,1],
+    [2.8792,-8.2435,1.5237,0.7488,0],
+    [-11.3913,9.2411,0.5294,1.5072,0],
+    [-11.8437,9.2411,0.077,1.5072,0],
+    [-11.3913,7.8129,0.5294,0.079,0],
+    [-11.3913,10.6693,0.5294,0.079,0],
+    [-9.7827,11.4924,0.532,0.532,0],
+    [-9.7827,11.9494,0.532,0.075,0],
+    [-10.2357,11.4924,0.079,0.532,0],
+    [-9.3297,11.4924,0.079,0.532,0],
+    [-6.6718,9.2411,0.5294,1.5072,0],
+    [-6.2194,9.2411,0.077,1.5072,0],
+    [-6.6718,7.8129,0.5294,0.079,0],
+    [-6.6718,10.6693,0.5294,0.079,0],
+    [-8.9687,9.3784,1.2081,0.6964,0],
+    [-8.2404,11.4924,0.532,0.532,0],
+    [-8.2404,11.9494,0.532,0.075,0],
+    [-8.6934,11.4924,0.079,0.532,0],
+    [-7.7874,11.4924,0.079,0.532,0],
+    [-1.9473,8.2771,0.8372,1.3023,0],
+    [-2.887,9.1352,0.318,0.285,0],
+    [-3.1675,9.1352,0.0375,0.285,0],
+    [-2.887,8.3358,0.318,0.285,0],
+    [-3.1675,8.3358,0.0375,0.285,0],
+    [-2.887,7.5267,0.318,0.285,0],
+    [-3.1675,7.5267,0.0375,0.285,0],
+    [3.9094,8.2772,0.8372,1.3023,0],
+    [4.8491,7.4191,0.318,0.285,0],
+    [5.1296,7.4191,0.0375,0.285,0],
+    [4.8491,8.2186,0.318,0.285,0],
+    [5.1296,8.2186,0.0375,0.285,0],
+    [4.8491,9.0276,0.318,0.285,0],
+    [5.1296,9.0276,0.0375,0.285,0],
+    [13.0042,-8.1852,0.6047,0.6048,1],
+    [-8.49,0.756,0.638,2.05,0],
+    [-8.074,0.756,0.222,2.05,0],
+    [-8.49,-1.215,0.638,0.079,0],
+    [-8.49,2.727,0.638,0.079,0],
+    [-10.77,0.756,0.525,1.05,0],
+    [10.14,5.19,2.05,0.638,0],
+    [10.14,4.774,2.05,0.222,0],
+    [8.169,5.19,0.079,0.638,0],
+    [12.111,5.19,0.079,0.638,0],
+    [10.14,7.86,1.05,0.525,0]
+  ];
+  // Stairs, doorways, shared stations, respawns and the path to the arcade.
+  const clear = [
+    [3.79,-1.55,2.55,3.66,-1],
+    [-1.22,0.69,2.82,3.71,-1],
+    [-4.62,0.677,0.82,0.82,-1],
+    [6.95,-1.556,0.82,0.82,-1],
+    [-4.53,-2.04,0.82,0.82,-1],
+    [-4.53,3.41,0.82,0.82,-1],
+    [6.82,1.09,0.82,0.82,-1],
+    [6.82,-4.18,0.82,0.82,-1],
+    [10.03,3.79,0.56,0.56,0],
+    [9,3.69,0.56,0.56,0],
+    [11.07,3.69,0.56,0.56,0],
+    [12.18,3.78,0.56,0.56,0],
+    [8,3.78,0.56,0.56,0],
+    [13.36,3.78,0.56,0.56,0],
+    [10.03,2.36,0.51,0.51,0],
+    [-11.39,5.29,0.51,0.51,0],
+    [7.43,7.16,0.45,3.82,0],
+    [1.815,10.53,6.065,0.45,0],
+    [-3.8,8.07,0.45,2.91,0],
+    [-3.65,5.61,0.6,0.45,0],
+    [-3.5,4.665,0.45,1.395,0],
+    [-7.445,3.75,4.395,0.48,0],
+    [-11.39,4.535,0.45,1.205,0],
+    [-6.479,-9.1911,0.51,0.83,0],
+    [-2.4749,-7.8349,0.51,0.83,0],
+    [-2.2381,-7.8349,0.51,0.83,0],
+    [-1.3038,-9.5668,0.83,0.51,0],
+    [-1.3038,-6.6694,0.83,0.51,0],
+    [-1.3038,-3.97795,0.83,0.51,0],
+    [-8.3582,-4.24975,0.83,0.51,0],
+    [-4.6383,-6.7648,0.83,0.51,0],
+    [-3.42315,4.4876,0.51,0.83,0],
+    [4.5847,-5.2774,0.51,0.83,0],
+    [7.86415,-5.2774,0.51,0.83,0],
+    [11.3352,-1.5768,0.83,0.51,0],
+    [5.1108,4.6425,0.51,0.83,0],
+    [3.8092,3.75585,0.83,0.51,0],
+    [-10.4506,-4.16435,0.83,0.51,0],
+    [7.4793,-7.3699,0.51,0.83,0],
+    [-6.00595,-3.1091,0.51,0.83,1],
+    [-4.677,-10.7971,0.83,0.51,1],
+    [11.2189,2.0722,0.83,0.51,1],
+    [-5.5657,7.2779,0.51,0.83,1],
+    [-5.62325,4.4876,0.51,0.83,1],
+    [7.1502,2.1626,0.51,0.83,1],
+    [4.0417,4.1709,0.83,0.51,1],
+    [-6.0828,-5.278,0.51,0.83,1],
+    [2.11615,-5.6649,0.51,0.83,0],
+    [5.5142,-7.2389,0.83,0.51,1],
+    [-8.3197,-10.8076,0.83,0.51,1],
+    [6.0722,10.17575,0.83,0.51,0],
+    [8.1492,1.07315,0.83,0.51,1],
+    [5.4754,-10.79705,0.83,0.51,1],
+    [1.1355,6.82775,0.83,0.51,1],
+    [-7.5819,-1.891,0.83,0.51,1],
+    [-7.5819,0.6454,0.83,0.51,1],
+    [-10.6055,1.45145,0.83,0.51,1],
+    [7.0939,-5.2774,0.51,0.83,1],
+    [-10.6055,-2.7076,0.83,0.51,1],
+    [1.1355,10.65625,0.83,0.51,0],
+    [-8.645,6.69,0.55,0.86,0],
+    [8.149,-3.404,0.86,0.55,1],
+    [10.362,9.99,0.55,0.86,1],
+    [-10.27,9.99,0.55,0.86,1]
+  ];
+  // clubSeats() insertion order. Slot sN has [x,y,z,kind].
+  const seats = [
+    [-2.6855,0.55,-10.9375,"bed"],
+    [-12.6282,0.72,-8.7437,"bed"],
+    [-12.6282,0.72,-9.9337,"bed"],
+    [10.8081,0.72,-10.3225,"bed"],
+    [11.9981,0.72,-10.3225,"bed"],
+    [8.7605,5.72,-10.3225,"bed"],
+    [9.9505,5.72,-10.3225,"bed"],
+    [-0.3683,5.72,-9.9332,"bed"],
+    [-0.3683,5.72,-8.7432,"bed"],
+    [-12.628,5.72,-7.624,"bed"],
+    [-12.628,5.72,-8.814,"bed"],
+    [-12.6282,5.72,8.138,"bed"],
+    [-12.6282,5.72,6.948,"bed"],
+    [2.6393,5.72,10.052,"bed"],
+    [2.6393,5.72,8.862,"bed"],
+    [12.7686,5.72,7.001,"bed"],
+    [12.7686,5.72,8.191,"bed"],
+    [-0.3683,5.72,9.0782,"bed"],
+    [-0.3683,5.72,10.2682,"bed"],
+    [2.6392,0.55,-8.2435,"bed"],
+    [-11.2963,0.563,10.1381,"seat"],
+    [-11.2963,0.563,9.2411,"seat"],
+    [-11.2963,0.563,8.3441,"seat"],
+    [-9.7827,0.563,11.4094,"seat"],
+    [-6.7668,0.563,8.3441,"seat"],
+    [-6.7668,0.563,9.2411,"seat"],
+    [-6.7668,0.563,10.1381,"seat"],
+    [-8.2404,0.563,11.4094,"seat"],
+    [-2.862,0.575,9.1352,"seat"],
+    [-2.862,0.575,8.3358,"seat"],
+    [-2.862,0.575,7.5267,"seat"],
+    [4.8241,0.575,7.4191,"seat"],
+    [4.8241,0.575,8.2186,"seat"],
+    [4.8241,0.575,9.0276,"seat"],
+    [14.5075,0.563,13.8842,"seat"],
+    [14.5075,0.563,14.7812,"seat"],
+    [11.8986,0.563,14.78,"seat"],
+    [11.8986,0.563,13.883,"seat"],
+    [-26.165,0.593,-3.964,"seat"],
+    [-26.165,0.593,-5,"seat"],
+    [-26.165,0.593,-6.036,"seat"],
+    [-19.036,0.593,19.555,"seat"],
+    [-18,0.593,19.555,"seat"],
+    [-16.964,0.593,19.555,"seat"],
+    [26.165,0.593,-6.036,"seat"],
+    [26.165,0.593,-5,"seat"],
+    [26.165,0.593,-3.964,"seat"],
+    [16.964,0.593,19.555,"seat"],
+    [18,0.593,19.555,"seat"],
+    [19.036,0.593,19.555,"seat"],
+    [-1.036,0.593,27.445,"seat"],
+    [0,0.593,27.445,"seat"],
+    [1.036,0.593,27.445,"seat"],
+    [-8.601,0.668,-0.394,"seat"],
+    [-8.601,0.668,0.756,"seat"],
+    [-8.601,0.668,1.906,"seat"],
+    [8.99,0.668,5.301,"seat"],
+    [10.14,0.668,5.301,"seat"],
+    [11.29,0.668,5.301,"seat"]
+  ];
+  const defaults = () => [
+    {id:'desk1',x:11.965,z:.694,y:0,r:0},
+    {id:'desk2',x:13.325,z:.694,y:0,r:0}
+  ];
+  const facing = [[0,1],[1,0],[0,-1],[-1,0]];
+  function parts({x,z,y,r}) {
+    const [dx,dz]=facing[r];
+    const piece=(w,d,offset)=>[x+dx*offset,z+dz*offset,r%2?d:w,r%2?w:d,y/5];
+    return [piece(.672,.41,0),piece(.338,.335,.77)];
+  }
+  function overlaps(a,b,gap=0) {
+    return (b[4]===-1||a[4]===b[4]) &&
+      Math.abs(a[0]-b[0])<a[2]+b[2]+gap &&
+      Math.abs(a[1]-b[1])<a[3]+b[3]+gap;
+  }
+  function allowed(piece) {
+    const [x,z,hw,hd]=piece;
+    return x-hw>=-14.16 && x+hw<=14.35 && z-hd>=-11.79 && z+hd<=12.01 &&
+      !(x+hw>11.31 && z+hd>-4.96 && z-hd<-.005) &&
+      !clear.some(b=>overlaps(piece,b)) && !solid.some(b=>overlaps(piece,b,.027));
+  }
+  function check(input) {
+    if (!Array.isArray(input)||input.length!==2) return null;
+    const result=[];
+    for (const id of ['desk1','desk2']) {
+      const pose=input.find(a=>a?.id===id);
+      if (!pose) return null;
+      const {x,z,y,r}=pose;
+      if (!Number.isFinite(x)||!Number.isFinite(z)||(y!==0&&y!==5)||
+          !Number.isInteger(r)||r<0||r>3||!parts(pose).every(allowed)) return null;
+      result.push({id,x,z,y,r});
+    }
+    const second=parts(result[1]);
+    if (parts(result[0]).some(a=>second.some(b=>overlaps(a,b,.01)))) return null;
+    return result;
+  }
+  function location(id,layout) {
+    if (id==='desk1'||id==='desk2') {
+      const p=(check(layout)||defaults()).find(q=>q.id===id);
+      const [dx,dz]=facing[p.r];
+      return {x:p.x+.738*dx,z:p.z+.738*dz,y:p.y+.624,kind:'seat'};
+    }
+    if (typeof id!=='string'||!/^s(?:0|[1-9]\d?)$/.test(id)) return null;
+    const slot=seats[Number(id.slice(1))];
+    if (!slot) return null;
+    const [x,y,z,kind]=slot;
+    return {x,y,z,kind};
+  }
+  function move(pose,layout,peers=[]) {
+    if ((pose?.id!=='desk1'&&pose?.id!=='desk2')||!Array.isArray(layout)||layout.length!==2) return null;
+    const next=check(layout.map(q=>q?.id===pose.id?pose:q));
+    if (!next) return null;
+    const boxes=parts(pose);
+    for (const p of peers) {
+      if (p && Math.abs((p.h??p.y??0)-pose.y)<2.4 &&
+          boxes.some(b=>Math.abs(b[0]-p.x)<b[2]+.45 && Math.abs(b[1]-p.z)<b[3]+.45)) return null;
+    }
+    return next;
+  }
+  return {normalize:input=>check(input)||defaults(),location,move};
+})();
+function normalizeLayout(layout) { return clubPlan.normalize(layout); }
+function clubLocation(id,layout) { return clubPlan.location(id,layout); }
+function clubPlacement(pose,layout,peers) { return clubPlan.move(pose,layout,peers); }
+
+
+
+  function clubResult(r,game,winners){
+    const id=hex(10);
+    for(const p of r.people)if(winners.includes(p.seat))send(p,{t:'win',id,game});
+  }
+
+  // BEGIN CLUB CHESS
+  // The engine stays in this process. Peers submit coordinates; moves,
+  // captures, SAN history and whose turn it is come from the same game.
+  const ClubChess=require('chess.js').Chess;
+  function chessPlayer(t,seat){return t.players.find(q=>q.seat===seat)}
+  function chessLobby(players,message){
+    const t={owner:players[0].seat,players:players.map(({seat,name},i)=>({seat,name,color:i?'b':'w'})),
+      phase:'lobby',message,engine:new ClubChess(),history:[],offer:'',last:null};
+    chessPosition(t);
+    return t;
+  }
+  function chessPosition(t){
+    const engine=t.engine,color=engine.turn();
+    t.board={};t.check='';t.actor='';t.legal=[];
+    const check=engine.inCheck();
+    for(const rank of engine.board())for(const piece of rank)if(piece){
+      t.board[piece.square]=piece.color+piece.type;
+      if(check&&piece.color===color&&piece.type==='k')t.check=piece.square;
+    }
+    if(t.phase==='play'){
+      t.actor=t.players.find(q=>q.color===color).seat;
+      t.legal=engine.moves({verbose:true}).map(({from,to,promotion})=>promotion?{from,to,promotion}:{from,to});
+    }
+  }
+  function chessSend(r,p){
+    const t=r.chess;
+    if(!t)return send(p,{t:'chess',table:null});
+    const me=chessPlayer(t,p.seat),actions=[];
+    const add=(op,label)=>actions.push({op,label});
+    if(!me){
+      if(t.phase==='lobby'&&t.players.length<2)add('join','Сесть за стол');
+    }else{
+      if(me.seat===t.owner&&t.players.length===2){
+        if(t.phase==='lobby')add('start','Начать партию');
+        if(t.phase==='end')add('next','Реванш');
+      }
+      if(t.phase==='play'){
+        if(!t.offer)add('draw','Предложить ничью');
+        else if(t.offer!==me.seat){add('draw','Принять ничью');add('decline','Отклонить')}
+        add('resign','Сдаться');
+      }
+      add('leave','Встать из-за стола');
+    }
+    send(p,{t:'chess',table:{owner:t.owner,players:t.players,phase:t.phase,actor:t.actor,rev:t.rev,
+      message:t.message,actions,legal:p.seat===t.actor?t.legal:[],board:t.board,last:t.last,check:t.check,history:t.history}});
+  }
+  function chessPublish(r){
+    r.chess.rev=r.chessSeq=(r.chessSeq||0)+1;
+    for(const p of r.people)chessSend(r,p);
+  }
+  function chessReset(r){
+    if(!r.chess)return;
+    r.chess=null;all(r,{t:'chess',table:null});
+  }
+  function chessLeave(r,p){
+    const t=r.chess;
+    if(!t||!chessPlayer(t,p.seat))return;
+    const rest=t.players.filter(q=>q.seat!==p.seat);
+    if(!rest.length)return chessReset(r);
+    r.chess=chessLobby(rest,t.phase==='play'?'Соперник вышел. Партия отменена.':'Ждём соперника.');
+    chessPublish(r);
+  }
+  function chessFinish(r,message,winner){
+    const t=r.chess;
+    if(t.phase!=='play')return;
+    t.phase='end';t.actor='';t.offer='';t.legal=[];
+    t.message=message+(winner?' Победа · '+winner.name:'');
+    clubResult(r,'chess',winner?[winner.seat]:[]);
+  }
+  function chessTurn(t){
+    return t.engine.turn()==='w'?'Ход белых.':'Ход чёрных.';
+  }
+  function chess(r,p,m){
+    if(r.play!=='hq'||!r.people.has(p)||m?.t!=='chess')return;
+    const t=r.chess,seat=p.seat,me=t&&chessPlayer(t,seat);
+    if(m.op==='watch')return chessSend(r,p);
+    if(m.op==='leave')return chessLeave(r,p);
+    if(m.rev!=null&&m.rev!==(t?.rev??0))return chessSend(r,p);
+    if(m.op==='join'){
+      if(me)return chessSend(r,p);
+      if(t&&t.players.length>=2)return bad(p,'Оба места заняты. Можно наблюдать за партией.');
+      r.chess=chessLobby([...(t?.players||[]),{seat,name:p.name}],t?'Оба игрока готовы.':'Ждём соперника.');
+      return chessPublish(r);
+    }
+    if(!me)return;
+    if(m.op==='start'||m.op==='next'){
+      if(t.owner!==seat||t.players.length!==2||t.phase!==(m.op==='start'?'lobby':'end'))return;
+      if(m.op==='next')for(const q of t.players)q.color=q.color==='w'?'b':'w';
+      t.engine=new ClubChess();t.phase='play';t.last=null;t.offer='';t.history=[];
+      t.message=chessTurn(t);chessPosition(t);return chessPublish(r);
+    }
+    if(t.phase!=='play')return;
+    const opponent=t.players.find(q=>q!==me);
+    if(m.op==='resign'){
+      chessFinish(r,me.name+' сдаётся.',opponent);
+    }else if(m.op==='draw'){
+      if(t.offer===seat)return;
+      if(t.offer)chessFinish(r,'Ничья по соглашению.');
+      else{t.offer=seat;t.message=me.name+' предлагает ничью. '+chessTurn(t)}
+    }else if(m.op==='decline'){
+      if(!t.offer||t.offer===seat)return;
+      t.offer='';t.message='Партия продолжается. '+chessTurn(t);
+    }else if(m.op==='move'){
+      if(t.actor!==seat)return;
+      const move=t.legal.find(a=>a.from===m.from&&a.to===m.to&&a.promotion===m.promotion);
+      if(!move)return bad(p,'Выбери допустимый ход.');
+      const engine=t.engine,played=engine.move(move);
+      t.history.push(played.san);t.last={from:played.from,to:played.to};
+      if(t.offer!==seat)t.offer='';
+      chessPosition(t);
+      if(engine.isCheckmate())chessFinish(r,played.san+' · Мат!',me);
+      else if(engine.isStalemate())chessFinish(r,'Ничья. Пат.');
+      else if(engine.isInsufficientMaterial())chessFinish(r,'Ничья. Недостаточно фигур для мата.');
+      else if(engine.isThreefoldRepetition())chessFinish(r,'Ничья. Троекратное повторение позиции.');
+      else if(engine.isDrawByFiftyMoves())chessFinish(r,'Ничья по правилу 50 ходов.');
+      else t.message=played.san+(t.check?' · Шах! ':' · ')+chessTurn(t)+(t.offer?' Предложена ничья.':'');
+    }else return;
+    chessPublish(r);
+  }
+  // END CLUB CHESS
+
+  // A break belongs to the current HQ room. Seats are opt-in; observers
+  // can keep using their desks. Only the server clock changes the phase.
+  function clubHideView(r){
+    const h=r.hiding;
+    if(!h)return null;
+    return {owner:h.owner,players:[...h.players],phase:h.phase,seeker:h.seeker,
+      caught:[...h.caught],left:Math.max(0,Math.ceil((h.until-Date.now())/1000)),reason:h.reason};
+  }
+  function clubHideReset(r){
+    if(!r.hiding)return;
+    clearTimeout(r.hiding.timer);
+    r.hiding=null;
+    all(r,{t:'hiding',run:null});
+  }
+  function clubHidePublish(r){
+    const h=r.hiding;
+    if(!h)return;
+    clearTimeout(h.timer);
+    all(r,{t:'hiding',run:clubHideView(r)});
+    // Align updates with the deadline instead of accumulating timer drift.
+    const delay=Math.max(1,h.until-Date.now());
+    h.timer=setTimeout(()=>{
+      if(r.hiding!==h)return;
+      if(r.play!=='hq')return clubHideReset(r);
+      if(h.until<=Date.now())clubHideAdvance(r);
+      else clubHidePublish(r);
+    },(delay-1)%1000+1);
+    h.timer.unref();
+  }
+  function clubHideFinish(r,reason){
+    const h=r.hiding;
+    h.phase='end';h.reason=reason;h.until=Date.now()+8000;
+    clubHidePublish(r);
+  }
+  function clubHideAdvance(r){
+    const h=r.hiding;
+    if(!h||h.until>Date.now())return;
+    if(h.phase==='invite'||h.phase==='end')return clubHideReset(r);
+    if(h.phase==='hide'){
+      h.phase='seek';h.until+=120000;
+      if(h.until>Date.now())return clubHidePublish(r);
+    }
+    clubHideFinish(r,'Время вышло! Прячущиеся победили.');
+  }
+  function clubHideLeave(r,seat){
+    const h=r.hiding;
+    if(!h||!h.players.includes(seat))return;
+    if(h.phase==='end'||h.owner===seat&&h.phase==='invite')return clubHideReset(r);
+    h.players=h.players.filter(id=>id!==seat);
+    h.caught=h.caught.filter(id=>id!==seat);
+    if(h.owner===seat)return clubHideFinish(r,'Организатор завершил прятки.');
+    if(h.phase!=='invite'){
+      if(h.seeker===seat)return clubHideFinish(r,'Ищущий вышел из игры.');
+      if(h.players.length<2)return clubHideFinish(r,'Остался один игрок.');
+      if(h.caught.length===h.players.length-1)return clubHideFinish(r,'Ищущий нашёл всех!');
+    }
+    clubHidePublish(r);
+  }
+  function clubHideExit(r,p){
+    if(p===r.owner)return clubHideReset(r);
+    clubHideLeave(r,p.seat);
+  }
+  function clubHide(r,p,m){
+    if(r.play!=='hq'||m.t!=='hiding'||!r.people.has(p))return;
+    clubHideAdvance(r);
+    const seat=p.seat,h=r.hiding,op=m.op;
+    const busy=id=>Boolean(r.spots[id])||Object.values(r.locks).includes(id);
+    if(op==='invite'||op==='join'){
+      if(busy(seat))return bad(p,'Сначала встань или поставь стол.');
+      if(op==='invite'){
+        if(h&&h.phase!=='end')return bad(p,'В этом доме уже предложили прятки.');
+        if(h)clearTimeout(h.timer);
+        r.hiding={owner:seat,players:[seat],phase:'invite',seeker:'',caught:[],reason:'',until:Date.now()+60000};
+      }else{
+        if(!h||h.phase!=='invite'||h.players.includes(seat)||h.players.length>=6)return;
+        h.players.push(seat);
+      }
+      return clubHidePublish(r);
+    }
+    if(!h||!h.players.includes(seat))return;
+    if(op==='leave')return clubHideLeave(r,seat);
+    if(op==='start'){
+      if(h.phase!=='invite'||seat!==h.owner)return;
+      if(h.players.length<2)return bad(p,'Дождись ещё хотя бы одного игрока.');
+      if(h.players.some(busy))return bad(p,'Все участники должны встать и поставить столы.');
+      // Stable seat order keeps the turn fair even if the same people
+      // join the next round in a different order.
+      const order=[...r.people].map(q=>q.seat).filter(id=>h.players.includes(id));
+      const last=order.indexOf(r.lastSeeker);
+      h.seeker=last<0?seat:order[(last+1)%order.length];
+      r.lastSeeker=h.seeker;
+      h.phase='hide';h.until=Date.now()+20000;
+      return clubHidePublish(r);
+    }
+    if(op!=='catch'||h.phase!=='seek'||seat!==h.seeker||busy(seat))return;
+    const id=m.to;
+    if(id===seat||!h.players.includes(id)||h.caught.includes(id))return;
+    const a=p.pos,b=[...r.people].find(q=>q.seat===id)?.pos;
+    if(!a||!b||Math.abs(a.h-b.h)>=1.45||Math.hypot(a.x-b.x,a.z-b.z)>=2.35)return;
+    h.caught.push(id);
+    if(h.caught.length===h.players.length-1)return clubHideFinish(r,'Ищущий нашёл всех!');
+    clubHidePublish(r);
+  }
+  // BEGIN CLUB DURAK
+  // All dealing, hidden hands and turn order live on the server. A seat is
+  // always taken from the connection, never from an incoming card command.
+  const durakRank=c=>['6','7','8','9','10','J','Q','K','A'].indexOf(c.slice(0,-1));
+  const durakSuit=c=>c.slice(-1);
+  function durakLobby(players,message='Собираем игроков.'){
+    return {players:players.map(({seat,name})=>({seat,name,hand:[],out:false})),
+      owner:players[0].seat,phase:'lobby',actor:'',attacker:'',defender:'',taking:false,
+      stock:[],trump:'',discard:0,pairs:[],limit:0,passed:[],last:'',winners:[],loser:'',draw:false,
+      round:0,message};
+  }
+  function durakPlayer(d,seat){return d.players.find(q=>q.seat===seat)}
+  function durakAround(d,seat){
+    const i=d.players.findIndex(q=>q.seat===seat);
+    return d.players.slice(i+1).concat(d.players.slice(0,i+1));
+  }
+  function durakNext(d,seat){
+    return durakAround(d,seat).find(q=>!q.out).seat;
+  }
+  function durakSort(d){
+    const score=c=>(durakSuit(c)===durakSuit(d.trump)?4:'SHCD'.indexOf(durakSuit(c)))*10+durakRank(c);
+    for(const q of d.players)q.hand.sort((a,b)=>score(a)-score(b));
+  }
+  function durakLegal(d,q){
+    if(!q||q.out||d.phase!=='play'||d.actor!==q.seat)return [];
+    const defense=q.seat===d.defender,attack=d.pairs.at(-1)?.[0];
+    const allowed=[];
+    for(let i=0;i<q.hand.length;i++){
+      const c=q.hand[i];
+      if(defense){
+        if(durakSuit(c)===durakSuit(attack)?durakRank(c)>durakRank(attack):durakSuit(c)===durakSuit(d.trump))
+          allowed.push(i);
+      }else if(d.pairs.length<d.limit&&(!d.pairs.length||d.pairs.some(pair=>pair.some(v=>v&&durakRank(v)===durakRank(c))))){
+        allowed.push(i);
+      }
+    }
+    return allowed;
+  }
+  function durakWaiters(d){
+    return d.players.filter(q=>q.seat!==d.defender&&!q.out&&q.hand.length&&!d.passed.includes(q.seat));
+  }
+  function durakSend(r,p){
+    const d=r.durak;
+    if(!d)return send(p,{t:'durak',table:null});
+    const q=durakPlayer(d,p.seat),owner=p.seat===d.owner,actions=[];
+    const add=(op,label)=>actions.push({op,label});
+    if(!q){
+      if(d.phase!=='play'&&d.players.length<6)add('join','Сесть за стол');
+    }else{
+      if(owner&&d.players.length>1&&d.phase!=='play'){
+        if(d.phase==='lobby')add('start','Раздать карты');
+        else add('next','Ещё партия');
+      }
+      if(d.phase==='play'&&q.seat===d.actor){
+        if(q.seat===d.defender)add('take','Взять');
+        else if(d.pairs.length)add('pass',durakWaiters(d).length===1&&!d.taking?'Бито':'Пас');
+      }
+      add('leave','Встать из-за стола');
+    }
+    send(p,{t:'durak',table:{
+      owner:d.owner,phase:d.phase,actor:d.actor,attacker:d.attacker,defender:d.defender,
+      taking:d.taking,limit:d.limit,round:d.round,rev:d.rev,message:d.message,
+      players:d.players.map(v=>({name:v.name,seat:v.seat,count:v.hand.length,out:v.out})),
+      hand:q?q.hand.slice():[],actions,legal:durakLegal(d,q),
+      pairs:d.pairs.map(a=>a.slice()),stock:d.stock.length,trump:d.trump,discard:d.discard,
+      winners:d.winners.slice(),loser:d.loser,draw:d.draw
+    }});
+  }
+  function durakBroadcast(r){
+    if(r.durak)r.durak.rev=r.durakSeq=(r.durakSeq||0)+1;
+    for(const p of r.people)durakSend(r,p);
+  }
+  function durakReset(r){
+    if(!r.durak)return;
+    r.durak=null;all(r,{t:'durak',table:null});
+  }
+  function durakLeave(r,p){
+    const d=r.durak;
+    if(!d||!durakPlayer(d,p.seat))return;
+    const rest=d.players.filter(q=>q.seat!==p.seat);
+    if(!rest.length)return durakReset(r);
+    // Do not recycle a departing hand into the seat of a new arrival, or
+    // hand out a victory when someone disconnects. A new deal is explicit.
+    r.durak=durakLobby(rest,d.phase==='play'?'Игрок вышел. Раздача отменена.':'Собираем игроков.');
+    durakBroadcast(r);
+  }
+  function durakLead(d,seat,prefix=''){
+    const defender=durakNext(d,seat);
+    Object.assign(d,{actor:seat,attacker:seat,defender,round:d.round+1,
+      limit:Math.min(6,durakPlayer(d,defender).hand.length),taking:false,passed:[],last:'',
+      message:prefix+'Ходит '+durakPlayer(d,seat).name+'.'});
+  }
+  function durakDeal(r){
+    const draw=require('node:crypto').randomInt;
+    const d=r.durak=durakLobby(r.durak.players);
+    d.phase='play';
+    for(const suit of 'SHCD')for(const face of ['6','7','8','9','10','J','Q','K','A'])d.stock.push(face+suit);
+    for(let i=d.stock.length-1;i>0;i--){
+      const j=draw(i+1);[d.stock[i],d.stock[j]]=[d.stock[j],d.stock[i]];
+    }
+    // The face-up card goes last, including in the six-player deal.
+    d.trump=d.stock.at(-1);
+    let low=9,first=null;
+    for(let i=0;i<6;i++)for(const q of d.players){
+      const c=d.stock.shift();q.hand.push(c);
+      if(durakSuit(c)===durakSuit(d.trump)&&durakRank(c)<low){low=durakRank(c);first=q}
+    }
+    durakSort(d);
+    durakLead(d,(first||d.players[draw(d.players.length)]).seat);
+  }
+  function durakSettle(r,d){
+    const defender=durakPlayer(d,d.defender),cards=d.pairs.flat().filter(Boolean);
+    const prefix=d.taking?defender.name+' берёт карты. ':'Бито. ';
+    if(d.taking)defender.hand.push(...cards);
+    else d.discard+=cards.length;
+    d.pairs=[];
+    // Refill clockwise starting with the original attacker. The defender
+    // always draws last. Nobody goes out until all refills are complete.
+    const order=[durakPlayer(d,d.attacker),...durakAround(d,d.attacker).slice(0,-1)];
+    for(const q of order.filter(q=>q!==defender).concat(defender)){
+      if(!q.out)while(d.stock.length&&q.hand.length<6)q.hand.push(d.stock.shift());
+    }
+    durakSort(d);
+    const earlier=d.players.filter(q=>q.out).map(q=>q.seat);
+    for(const q of d.players)q.out=!d.stock.length&&!q.hand.length;
+    const active=d.players.filter(q=>!q.out);
+    if(active.length<=1){
+      d.phase='end';d.draw=!active.length;d.loser=active[0]?.seat||'';
+      d.winners=d.draw?earlier:d.players.filter(q=>q.out).map(q=>q.seat);
+      d.actor=d.attacker=d.defender='';d.taking=false;d.limit=0;
+      d.message=d.draw?'Последние карты ушли в отбой. Ничья.':'Карты остались у '+active[0].name+'. Партия окончена.';
+      clubResult(r,'durak',d.winners.slice());
+      return;
+    }
+    const lead=d.taking||defender.out?durakNext(d,defender.seat):defender.seat;
+    durakLead(d,lead,prefix);
+  }
+  function durakOffer(r,d,after){
+    // One opportunity per attacker clockwise. A fresh pair opens another
+    // circuit for newly revealed ranks. Taking never reopens the defence.
+    const waiting=durakWaiters(d);
+    if(d.pairs.length>=d.limit||!waiting.length)return durakSettle(r,d);
+    const next=durakAround(d,after).find(q=>waiting.includes(q));
+    d.actor=next.seat;
+    d.message=(d.taking?durakPlayer(d,d.defender).name+' берёт. ':'')+next.name+' может подкинуть.';
+  }
+  function durak(r,p,m){
+    if(!r.people.has(p)||r.play!=='hq'||m?.t!=='durak')return;
+    const d=r.durak,seat=p.seat,q=d&&durakPlayer(d,seat);
+    if(m.op==='watch')return durakSend(r,p);
+    if(m.op==='leave')return durakLeave(r,p);
+    if(m.rev!=null&&m.rev!==(d?.rev??0))return durakSend(r,p);
+    if(m.op==='join'){
+      if(q)return durakSend(r,p);
+      if(d&&(d.phase==='play'||d.players.length>=6))return bad(p,'Дождись следующей раздачи.');
+      const people=d?d.players.slice():[];
+      people.push({seat,name:p.name});r.durak=durakLobby(people);
+      return durakBroadcast(r);
+    }
+    if(!q)return;
+    if(m.op==='start'||m.op==='next'){
+      if(d.owner!==seat||d.players.length<2||d.phase!==(m.op==='start'?'lobby':'end'))
+        return bad(p,'Карты раздаёт хозяин стола. Нужно от двух до шести игроков.');
+      durakDeal(r);return durakBroadcast(r);
+    }
+    if(d.phase!=='play'||d.actor!==seat)return;
+    if(m.op==='take'&&seat===d.defender){
+      d.taking=true;d.passed=[];durakOffer(r,d,d.last);
+    }else if(m.op==='pass'&&seat!==d.defender&&d.pairs.length){
+      d.passed.push(seat);durakOffer(r,d,seat);
+    }else if(m.op==='play'&&Number.isInteger(m.card)&&durakLegal(d,q).includes(m.card)){
+      const [c]=q.hand.splice(m.card,1);d.passed=[];
+      if(seat===d.defender){
+        d.pairs.at(-1)[1]=c;durakOffer(r,d,d.last);
+      }else{
+        d.pairs.push([c,null]);d.last=seat;
+        if(d.taking)durakOffer(r,d,seat);
+        else{d.actor=d.defender;d.message=durakPlayer(d,d.defender).name+' отбивается.'}
+      }
+    }else return bad(p,'Так сейчас сходить нельзя.');
+    durakBroadcast(r);
+  }
+  // END CLUB DURAK
+// Texas Hold'em. All stacks are local to this room and discarded on reset.
+// Score the best five of seven. Base-15 digits compare category and kickers.
+function pokerBest(cards){
+  const ranks='23456789TJQKA',count=Array(15).fill(0),suits={S:[],H:[],D:[],C:[]};
+  for(const card of cards){
+    const v=2+ranks.indexOf(card.slice(0,-1).replace('10','T'));
+    count[v]++;suits[card.at(-1)].push(v);
+  }
+  const high=[14,13,12,11,10,9,8,7,6,5,4,3,2],distinct=high.filter(v=>count[v]);
+  function straight(values){
+    const set=new Set(values);if(set.has(14))set.add(1);
+    for(let v=14;v>=5;v--)if([0,1,2,3,4].every(i=>set.has(v-i)))return v;
+    return 0;
+  }
+  function result(type,values){
+    let score=type;
+    for(let i=0;i<5;i++)score=score*15+(values[i]||0);
+    const combo=['Старшая карта','Пара','Две пары','Тройка','Стрит','Флеш','Фулл-хаус','Каре',
+      values[0]===14?'Роял-флеш':'Стрит-флеш'][type];
+    return {score,combo};
+  }
+  const flush=Object.values(suits).find(v=>v.length>=5);
+  const sf=flush&&straight(flush);
+  if(sf)return result(8,[sf]);
+  const four=distinct.find(v=>count[v]===4);
+  if(four)return result(7,[four,distinct.find(v=>v!==four)]);
+  const three=distinct.find(v=>count[v]>=3);
+  const pairs=distinct.filter(v=>count[v]>=2),pair=pairs.find(v=>v!==three);
+  if(three&&pair)return result(6,[three,pair]);
+  if(flush)return result(5,flush.sort((a,b)=>b-a));
+  const run=straight(distinct);
+  if(run)return result(4,[run]);
+  if(three)return result(3,[three,...distinct.filter(v=>v!==three).slice(0,2)]);
+  if(pairs.length>=2)return result(2,[pairs[0],pairs[1],distinct.find(v=>v!==pairs[0]&&v!==pairs[1])]);
+  if(pair)return result(1,[pair,...distinct.filter(v=>v!==pair).slice(0,3)]);
+  return result(0,distinct);
+}
+function pokerDeck(){
+  const deck=[],{randomInt}=require('node:crypto');
+  for(const suit of 'SHDC')for(const rank of [2,3,4,5,6,7,8,9,10,'J','Q','K','A'])deck.push(rank+suit);
+  for(let i=51;i>0;i--){
+    const j=randomInt(i+1);
+    [deck[i],deck[j]]=[deck[j],deck[i]];
+  }
+  return deck;
+}
+function pokerRing(t,after){
+  const i=t.players.findIndex(x=>x.seat===after)+1;
+  return t.players.slice(i).concat(t.players.slice(0,i));
+}
+function pokerIn(x){return !x.fold&&!x.out}
+function pokerPay(x,n){
+  const paid=Math.min(x.chips,n);
+  x.chips-=paid;x.bet+=paid;x.total+=paid;
+}
+function pokerOptions(t,x){
+  const actions=[],res={actions,toCall:0,minRaise:0,maxRaise:0};
+  const add=(op,label)=>actions.push({op,label});
+  const live=t.players.filter(v=>v.user);
+  if(!x){
+    if(t.phase!=='play'&&live.length<6)add('join','Сесть за стол');
+    return res;
+  }
+  if(t.phase!=='play'&&x.seat===t.owner&&live.length>=2){
+    const fresh=live.filter(v=>v.chips>0).length<2;
+    if(t.phase==='lobby')add('start','Раздать карты');
+    else add('next',fresh?'Новая партия':'Следующая раздача');
+  }
+  if(t.phase==='play'&&x.seat===t.actor){
+    const cost=Math.max(0,t.price-x.bet),max=x.chips+x.bet;
+    res.toCall=Math.min(x.chips,cost);
+    add('fold','Пас');
+    add('call',!cost?'Чек':cost>=x.chips?'Олл-ин · '+x.chips:'Колл · '+cost);
+    // A short all-in does not reopen raising unless cumulative increases
+    // since this player's last action amount to a full raise.
+    if(max>t.price&&(x.acted==null||x.acted===0||t.price-x.acted>=t.increment)
+        &&t.players.some(v=>v!==x&&pokerIn(v)&&v.chips>0)){
+      res.minRaise=Math.min(max,t.price+t.increment);res.maxRaise=max;
+      add('raise',res.minRaise===max?'Олл-ин':t.price?'Рейз':'Ставка');
+    }
+  }
+  add('leave','Встать из-за стола');
+  return res;
+}
+function pokerView(r,p){
+  const t=r.poker;if(!t)return send(p,{t:'poker',table:null});
+  const me=t.players.find(x=>x.user===p);
+  const table={
+    rev:t.rev,owner:t.owner,dealer:t.dealer,actor:t.actor,phase:t.phase,street:t.street,round:t.round,
+    board:t.board,hand:me?.cards||[],winners:t.winners,message:t.message,
+    pot:t.phase==='end'?t.pot:t.players.reduce((sum,x)=>sum+x.total,0),
+    smallBlind:10,bigBlind:20,bet:t.price,
+    players:t.players.filter(x=>x.user).map(x=>({
+      seat:x.seat,name:x.user.name,bet:x.bet,chips:x.chips,fold:x.fold,out:x.out,
+      allIn:t.phase==='play'&&pokerIn(x)&&x.chips===0,
+      show:x.combo?x.cards:[],combo:x.combo||'',paid:x.paid
+    })),...pokerOptions(t,me)
+  };
+  send(p,{t:'poker',table});
+}
+function pokerBroadcast(r){if(r.poker)r.poker.rev=r.pokerSeq=(r.pokerSeq||0)+1;for(const p of r.people)pokerView(r,p)}
+function pokerEnd(r,t){
+  if(t.phase!=='play')return;
+  t.actor='';t.phase='end';t.pot=0;
+  const live=pokerRing(t,t.dealer).filter(pokerIn);
+  if(live.length>1){
+    t.street='showdown';
+    for(const x of live)Object.assign(x,pokerBest([...t.board,...x.cards]));
+  }
+  // Cut pots at each contribution level. Folded money stays in the pot.
+  // Odd chips go clockwise, starting left of the dealer.
+  let prev=0;
+  const levels=[...new Set(t.players.map(x=>x.total))].sort((a,b)=>a-b);
+  for(const level of levels){
+    const contributors=t.players.filter(x=>x.total>=level);
+    const chips=(level-prev)*contributors.length;prev=level;
+    if(!chips)continue;
+    if(contributors.length===1){contributors[0].chips+=chips;continue}
+    let eligible=live.filter(x=>x.total>=level);
+    if(!eligible.length)eligible=live;
+    const high=Math.max(...eligible.map(x=>x.score));
+    const winners=eligible.filter(x=>x.score===high);
+    t.pot+=chips;
+    winners.forEach((x,i)=>{
+      const n=Math.floor(chips/winners.length)+Number(i<chips%winners.length);
+      x.chips+=n;x.paid+=n;
+    });
+  }
+  const won=live.filter(x=>x.paid>0);
+  t.winners=won.map(x=>x.seat);
+  t.message=won.map(x=>x.user.name+' +'+x.paid+(x.combo?' · '+x.combo:' · все остальные спасовали')).join(' / ');
+  t.deck=[];t.price=0;
+  if(!t.players.some(x=>x.seat===t.dealer&&x.user))
+    t.dealer=pokerRing(t,t.dealer).filter(x=>x.user).at(-1)?.seat||'';
+  t.players=t.players.filter(x=>x.user);
+  for(const x of t.players)x.bet=0;
+  if(t.winners.length)clubResult(r,'poker',t.winners.slice());
+}
+function pokerTurn(r,t,after){
+  for(;;){
+    const live=t.players.filter(pokerIn);
+    if(live.length<=1)return pokerEnd(r,t);
+    const movable=live.filter(x=>x.chips>0);
+    if(movable.length===1)t.price=Math.max(...live.map(x=>x.bet));
+    const actor=pokerRing(t,after).find(x=>pokerIn(x)&&x.chips>0&&
+      (x.bet<t.price||x.acted==null&&movable.length>1));
+    if(actor){t.actor=actor.seat;return}
+    if(t.board.length===5)return pokerEnd(r,t);
+    t.deck.pop(); // burn before each community street
+    const n=t.board.length?1:3;
+    for(let i=0;i<n;i++)t.board.push(t.deck.pop());
+    t.street=t.board.length===3?'flop':t.board.length===4?'turn':'river';
+    t.message={flop:'Флоп',turn:'Тёрн',river:'Ривер'}[t.street];
+    for(const x of t.players){x.bet=0;x.acted=null}
+    after=t.dealer;t.price=0;t.increment=20;
+  }
+}
+function pokerDeal(r,t){
+  if(t.players.filter(x=>x.chips>0).length<2)for(const x of t.players)x.chips=1000;
+  const old=t.dealer;
+  Object.assign(t,{phase:'play',street:'preflop',price:20,increment:20,deck:pokerDeck(),board:[],
+    winners:[],round:t.round+1,message:'Блайнды 10 / 20'});
+  for(const x of t.players)Object.assign(x,{total:0,bet:0,acted:null,out:!x.chips,fold:false,cards:[],paid:0,score:0,combo:''});
+  const dealer=pokerRing(t,old).find(pokerIn);
+  t.dealer=dealer.seat;
+  const circle=pokerRing(t,t.dealer).filter(pokerIn);
+  for(let i=0;i<2;i++)for(const x of circle)x.cards.push(t.deck.pop());
+  const small=circle.length===2?dealer:circle[0],big=circle.length===2?circle[0]:circle[1];
+  pokerPay(small,10);pokerPay(big,20);
+  pokerTurn(r,t,big.seat);
+}
+function pokerReset(r){
+  if(!r.poker)return;
+  r.poker=null;pokerBroadcast(r);
+}
+function pokerLeave(r,p){
+  const t=r.poker,x=t?.players.find(v=>v.user===p);
+  if(!x)return;
+  x.user=null;x.fold=x.out=true;
+  const other=pokerRing(t,x.seat).find(v=>v.user);
+  if(!other)return pokerReset(r);
+  if(t.owner===x.seat)t.owner=other.seat;
+  if(t.phase==='play'){
+    const actor=t.players.find(v=>v.seat===t.actor);
+    if(actor===x||!actor?.chips||!pokerIn(actor)||t.players.filter(pokerIn).length<=1)
+      pokerTurn(r,t,x.seat);
+    else if(t.players.filter(v=>pokerIn(v)&&v.chips>0).length<=1)
+      pokerTurn(r,t,x.seat);
+  }else{
+    if(t.dealer===x.seat)t.dealer=pokerRing(t,x.seat).filter(v=>v.user).at(-1).seat;
+    t.players=t.players.filter(v=>v.user);
+    if(t.phase==='lobby'&&t.players.length<2)t.message='Ожидаем игроков';
+    t.winners=t.winners.filter(seat=>seat!==x.seat);
+  }
+  pokerBroadcast(r);
+}
+function poker(r,p,m){
+  if(r.play!=='hq'||!r.people.has(p))return;
+  if(m.op==='watch')return pokerView(r,p);
+  if(m.op==='leave')return pokerLeave(r,p);
+  if(m.rev!=null&&m.rev!==(r.poker?.rev??0))return pokerView(r,p);
+  let t=r.poker;
+  if(m.op==='join'){
+    if(!t)t=r.poker={owner:p.seat,phase:'lobby',players:[],round:0,dealer:'',actor:'',price:0,board:[],street:'',winners:[],message:'Ожидаем игроков'};
+    if(t.phase==='play')return bad(p,'Дождись конца раздачи.');
+    if(t.players.some(x=>x.user===p)||t.players.length>=6)return pokerView(r,p);
+    t.players.push({user:p,seat:p.seat,chips:1000,total:0,bet:0,paid:0,fold:false,out:false,cards:[]});
+    if(t.phase==='lobby'&&t.players.length>=2)t.message='Можно раздавать карты';
+    return pokerBroadcast(r);
+  }
+  const x=t?.players.find(v=>v.user===p);
+  if(!x||!pokerOptions(t,x).actions.some(a=>a.op===m.op))return;
+  if(m.op==='start'||m.op==='next')pokerDeal(r,t);
+  else{
+    if(m.op==='fold'){
+      x.fold=true;t.message=p.name+' · пас';
+    }else if(m.op==='call'){
+      const cost=t.price-x.bet;
+      pokerPay(x,cost);x.acted=t.price;
+      t.message=p.name+(!cost?' · чек':!x.chips?' · олл-ин':' · колл');
+    }else if(m.op==='raise'){
+      const {minRaise,maxRaise}=pokerOptions(t,x);
+      if(!Number.isSafeInteger(m.amount)||m.amount<minRaise||m.amount>maxRaise)return bad(p,'Проверь размер ставки.');
+      t.increment=Math.max(t.increment,m.amount-t.price);t.price=m.amount;
+      pokerPay(x,t.price-x.bet);x.acted=t.price;
+      t.message=p.name+(!x.chips?' · олл-ин до ':' · рейз до ')+t.price;
+    }else return;
+    pokerTurn(r,t,x.seat);
+  }
+  pokerBroadcast(r);
+}
+// End of club poker module.
+
+// Shared stereo. Audio remains in memory for the current DJ and room only.
+// One validated MP3, fixed 36 KiB blocks to stay under the 64 KiB WS limit.
+const radioChunk=36864,radioMax=8*1024*1024;
+let radioBytes=0;
+function radioState(r,p,echo){
+  const d=r.radio;
+  const m={t:'radio',op:'state',room:r.code,at:Date.now(),
+    song:d?{id:d.id,key:d.key,title:d.title,seat:d.dj.seat,by:d.dj.name,size:d.size,start:d.start}:null};
+  if(p){if(Number.isFinite(echo))m.echo=echo;send(p,m)}
+  else all(r,m);
+}
+function radioReset(r,silent=false){
+  const d=r.radio;if(!d)return;
+  clearTimeout(d.timer);radioBytes-=d.size;
+  d.file=null;r.radio=null;
+  if(!silent)radioState(r);
+}
+function radioLeave(r,p){
+  if(r.owner===p||r.radio?.dj===p)radioReset(r);
+}
+function radioMessage(r,p,m){
+  if(!p.club||!r.people.has(p)||!['hq','lobby'].includes(r.play)||m.room!==r.code)return;
+  const d=r.radio,now=Date.now();
+  if(m.op==='watch')return radioState(r,p,m.echo);
+  if(m.op==='play'||m.op==='stop'){
+    if(r.play==='hq'&&(r.map!=='town'||!p.pos||p.pos.h>2||Math.hypot(p.pos.x-6.39,p.pos.z-2.554)>3.05))
+      return bad(p,'Подойди к колонке слева от доски.');
+    if(d&&d.dj!==p&&r.owner!==p)return bad(p,'Сменить трек может диджей или хозяин группы.');
+    if(m.op==='stop'){if(d?.id===m.id)radioReset(r);return}
+    if(now-(p.radioChange||0)<1000)return bad(p,'Подожди секунду перед сменой трека.');
+    const file=m.key==='file',size=file?m.size:0;
+    if(!file&&!['mist','alarm'].includes(m.key))return;
+    if(file&&(!Number.isInteger(size)||size<128||size>radioMax||!Number.isInteger(m.ticket)))return bad(p,'Выбери MP3 до 8 МБ.');
+    if(radioBytes+size-(d?.size||0)>8*radioMax)return bad(p,'Музыкальный сервер занят. Попробуй встроенный трек.');
+    p.radioChange=now;radioReset(r,true);
+    const song=r.radio={id:hex(8),key:m.key,dj:p,start:file?0:now+650,
+      title:file?(clean(m.title,64)||'Свой трек'):m.key==='mist'?'EsDeeKid — Mist':'Boys Noize — Alarm',
+      size,offset:0,file:file?Buffer.alloc(size):null};
+    radioBytes+=size;
+    if(file){
+      song.timer=setTimeout(()=>{if(r.radio===song){radioReset(r);bad(p,'Не удалось передать трек. Попробуй ещё раз.')}},180000);
+      song.timer.unref();
+      send(p,{t:'radio',op:'ready',room:r.code,id:song.id,ticket:m.ticket});
+    }
+    return radioState(r);
+  }
+  if(!d||!d.file||m.id!==d.id)return;
+  const offset=m.offset;
+  if(!Number.isInteger(offset)||offset<0||offset>=d.size||offset%radioChunk)return;
+  const end=Math.min(d.size,offset+radioChunk);
+  if(m.op==='put'&&p===d.dj&&!d.start){
+    if(offset===d.offset){
+      if(typeof m.data!=='string'||m.data.length!==4*Math.ceil((end-offset)/3)||!/^[A-Za-z0-9+/]+={0,2}$/.test(m.data))return;
+      const buf=Buffer.from(m.data,'base64');
+      if(buf.length!==end-offset)return;
+      if(!offset&&buf.toString('ascii',0,3)!=='ID3'&&!(buf[0]===255&&(buf[1]&230)===226)){
+        radioReset(r);return bad(p,'Не удалось распознать MP3.');
+      }
+      buf.copy(d.file,offset);d.offset=end;
+      if(end===d.size){
+        clearTimeout(d.timer);d.start=now+1150;
+        return radioState(r);
+      }
+    }
+    send(p,{t:'radio',op:'ack',room:r.code,id:d.id,offset:d.offset});
+  }else if(m.op==='get'&&end<=d.offset){
+    // One requested block per message. Never broadcast audio to another room.
+    if(now-(p.radioRead||0)<12)return;
+    p.radioRead=now;
+    send(p,{t:'radio',op:'chunk',room:r.code,id:d.id,offset,data:d.file.toString('base64',offset,end)});
+  }
+}
+
+  const checklist=a=>Array.isArray(a)?a.slice(0,8).map(s=>({text:clean(s?.text,80),done:s?.done===true})).filter(q=>q.text):[];
+  const hour=()=>Math.floor(Date.now()/3600000);
+  const dark=r=>Boolean(hour()%2)&&r.skipped!==hour();
+  function clubData(r){
+    return {hiding:clubHideView(r),play:r.play,choice:r.choice,map:r.map,layout:r.layout,night:dark(r),spots:r.spots,locks:r.locks};
+  }
+  function roomStage(r,play){
+    if(play!=='hq'&&play!=='lobby')radioReset(r);
+    if(play==='lobby'&&r.choice==='hq')r.map='town';
+    clubHideReset(r);durakReset(r);pokerReset(r);chessReset(r);
+    clearTimeout(r.sunrise);r.sunrise=null;
+    r.play=play;r.spots={};r.locks={};r.night=dark(r);r.dispatched=false;
+    for(const q of r.people)q.pos=null;
+    all(r,{t:'stage',club:clubData(r)});
+  }
+  function occupied(r){all(r,{t:'placeState',layout:r.layout,spots:r.spots,locks:r.locks});sleep(r)}
+  const asleep=r=>r.people.size&&dark(r)&&[...r.people].every(q=>clubLocation(r.spots[q.seat],r.layout)?.kind==='bed');
+  function sleep(r){
+    if(!asleep(r)){clearTimeout(r.sunrise);r.sunrise=null;return}
+    if(r.sunrise)return;
+    r.sunrise=setTimeout(()=>{
+      r.sunrise=null;if(!asleep(r))return;
+      r.skipped=hour();r.night=false;r.spots={};
+      all(r,{t:'period',night:false,wake:true});occupied(r);
+    },1800);
+    r.sunrise.unref();
+  }
+  const daylight=setInterval(()=>{
+    for(const r of houses.values())if(r.play==='hq'&&dark(r)!==r.night){
+      r.night=dark(r);all(r,{t:'period',night:r.night});sleep(r);
+    }
+  },2500);
+  daylight.unref();wss.on('close',()=>clearInterval(daylight));
+  function release(r,p){
+    radioLeave(r,p);clubHideExit(r,p);durakLeave(r,p);pokerLeave(r,p);chessLeave(r,p);
+    if(r.owner===p){clearTimeout(r.sunrise);return}
+    let changed=false;
+    if(r.spots[p.seat]){delete r.spots[p.seat];changed=true}
+    for(const id in r.locks)if(r.locks[id]===p.seat){delete r.locks[id];changed=true}
+    if(changed)occupied(r);else sleep(r);
+  }
+  function clubMessage(p,m){
+    const r=p.home,host=p===r.owner,seat=p.seat;
+    const fail=text=>bad(p,text);
+    if(m.t==='choose'){
+      if(!host||r.play!=='lobby'||!['hq','chase','spy','story'].includes(m.mode))return;
+      r.choice=m.mode;r.map=['spy','chase'].includes(m.mode)&&['town','maze','market','dust'].includes(m.map)?m.map:'town';
+      return all(r,{t:'choice',choice:r.choice,map:r.map});
+    }
+    if(m.t==='launch'&&host&&r.play==='lobby'){
+      if(r.choice==='story'&&r.people.size>2)return fail('Сюжет рассчитан на одного или двоих.');
+      return roomStage(r,r.choice);
+    }
+    if(m.t==='back'&&host&&r.play!=='lobby')return roomStage(r,'lobby');
+    if(r.play!=='hq'){
+      if(host&&m.t==='dispatch'&&r.play!=='lobby'&&!r.dispatched&&typeof m.code==='string'&&/^\d{4}$/.test(m.code)){
+        r.dispatched=true;all(r,{t:'dispatch',code:m.code},p);
+      }
+      return;
+    }
+    if(m.t==='travel'){
+      if(!host||!['town','dust','market','maze'].includes(m.map)||m.map===r.map)return;
+      if(r.hiding&&r.hiding.phase!=='end')return fail('Сначала закончи прятки.');
+      if(['poker','durak','chess'].some(k=>r[k]?.phase==='play'))return fail('Сначала закончите партию за столом.');
+      if(Object.keys(r.locks).length)return fail('Поставьте столы перед переходом.');
+      clearTimeout(r.sunrise);r.sunrise=null;
+      r.spots={};r.map=m.map;
+      for(const q of r.people)q.pos=null;
+      all(r,{t:'travel',club:clubData(r)});return;
+    }
+    if(r.map!=='town'&&!['hiding','bonk','kick'].includes(m.t))return;
+    if(m.t==='hiding')return clubHide(r,p,m);
+    if(m.t==='poker')return poker(r,p,m);
+    if(m.t==='durak')return durak(r,p,m);
+    if(m.t==='chess')return chess(r,p,m);
+    const near=(v,n)=>p.pos&&v&&Math.abs(p.pos.h-(v.h??v.y))<1.45&&Math.hypot(v.x-p.pos.x,v.z-p.pos.z)<n;
+    const held=Object.keys(r.locks).find(x=>r.locks[x]===seat);
+    if(m.t==='getSketch')return send(p,{t:'sketch',strokes:r.lines});
+    if(m.t==='draw'){
+      if(m.op==='ink'){
+        const pts=m.pts;
+        if(!Array.isArray(pts)||pts.length<2||pts.length>200||pts.length%2||!pts.every(x=>Number.isInteger(x)&&x>=0&&x<=1000)||
+           ![0,1,2,3,4,5].includes(m.ink)||![1,2,3].includes(m.size))return;
+        r.lines.push({seat,ink:m.ink,size:m.size,pts});if(r.lines.length>80)r.lines.shift();
+      }else if(m.op==='undo'){
+        const i=r.lines.findLastIndex(q=>q.seat===seat);if(i<0)return;r.lines.splice(i,1);
+      }else if(m.op==='clear')r.lines=r.lines.filter(q=>q.seat!==seat);
+      else return;
+      all(r,{t:'sketch',strokes:r.lines});return;
+    }
+    if(m.t==='kick'){
+      const target=[...r.people].find(q=>q.seat===m.to&&q!==p);
+      if(!target||r.spots[seat]||held||r.spots[m.to]||!near(target.pos,2)||Date.now()-(p.tap||0)<580||Date.now()-(target.kicked||0)<1700)return;
+      const x=target.pos.x-p.pos.x,z=target.pos.z-p.pos.z,d=Math.hypot(x,z);
+      const faces=yaw=>(-Math.sin(yaw)*x-Math.cos(yaw)*z)/d;
+      if(d<.25||faces(p.pos.yaw)<.65||faces(target.pos.body)<.53)return fail('Для пинка нужно зайти со спины.');
+      p.tap=target.kicked=Date.now();all(r,{t:'kick',seat,to:target.seat,dx:x/d,dz:z/d});return;
+    }
+    if(m.t==='bonk'){
+      if(held||r.spots[seat]||Date.now()-(p.tap||0)<450)return;
+      const target=[...r.people].find(v=>v.seat===m.to&&v!==p);
+      if(m.to&&!near(target?.pos,2.35))return;
+      p.tap=Date.now();
+      all(r,{t:'bonk',seat,to:target?.seat||'',dx:-Math.sin(p.pos?.yaw||0),dz:-Math.cos(p.pos?.yaw||0)});
+      return;
+    }
+    if(m.t==='rise'&&r.spots[seat]){delete r.spots[seat];return occupied(r)}
+    if(m.t==='drop'&&held){delete r.locks[held];return occupied(r)}
+    if(m.t==='place'&&held){
+      if(m.pose?.id!==held||!near(m.pose,3.7))return fail('Подойди поближе.');
+      const poses=clubPlacement(m.pose,r.layout,[...r.people].filter(q=>q!==p&&q.pos).map(q=>q.pos));
+      if(!poses)return fail('Не хватает места. Переставь чуть дальше.');
+      r.owner.layout=r.layout=poses;delete r.locks[held];return occupied(r);
+    }
+    if(m.t!=='sit'&&m.t!=='carry'||held||r.spots[seat]||typeof m.id!=='string')return;
+    const spot=clubLocation(m.id,r.layout);
+    if(!spot||!near(spot,2.85))return fail('Подойди к месту поближе.');
+    if(Object.values(r.spots).includes(m.id)||r.locks[m.id])return fail('Здесь уже занято.');
+    if(m.t==='sit')r.spots[seat]=m.id;
+    else if(r.layout.some(q=>q.id===m.id))r.locks[m.id]=seat;
+    else return;
+    occupied(r);
+  }
+
+
   function enter(p,r){
+    p.pos=null;
+
+    if(p.club){
+      const busy=new Set([...r.people].map(x=>x.look));
+      p.look=busy.has(p.pref)?[0,1,2,3,4,5].find(i=>!busy.has(i)):p.pref;
+    }
     r.people.add(p);p.home=r;
     p.seat=['H','G1','G2','G3','G4','G5'].find(k=>![...r.people].some(q=>q!==p&&q.seat===k));
-    send(p,{t:'home',code:r.code,owner:r.owner.id,seat:p.seat,board:r.board,pairs:r.pairs});
+    send(p,{t:'home',code:r.code,owner:r.owner.id,seat:p.seat,board:r.board,pairs:r.pairs,...(p.club?{club:clubData(r)}:{})});
     roster(r);
   }
   function own(p){
     let code;do{code=hex(4)}while(houses.has(code));
-    const r={code,owner:p,people:new Set(),board:p.board,pairs:null};
-    houses.set(code,r);enter(p,r);
+    const r={code,owner:p,people:new Set(),board:p.board,pairs:null,play:p.club?"lobby":"hq",choice:"hq",map:"town",lines:[],layout:p.layout,spots:{},locks:{}};
+    r.night=dark(r);houses.set(code,r);enter(p,r);
   }
   function leave(p){
     const r=p.home;if(!r)return;
     r.people.delete(p);p.home=null;
+    release(r,p);
+    for(const line of r.lines)if(line.seat===p.seat)line.seat='';
     if(r.owner===p){
       houses.delete(r.code);
       for(const guest of r.people){
@@ -322,7 +1783,7 @@ function attachHeadquarters(wss) {
     for(const q of tasks.slice(0,56)){
       if(!q||typeof q.id!=='string'||!/^[0-9a-f]{20}$/.test(q.id)||known.has(q.id)||!valid(q.author)||!clean(q.title,160))continue;
       known.add(q.id);
-      out.push({id:q.id,title:clean(q.title,160),author:q.author,by:clean(q.by,16),crew:Array.isArray(q.crew)?[...new Set(q.crew.filter(valid))].slice(0,6):[],done:q.done===true});
+      out.push({id:q.id,title:clean(q.title,160),author:q.author,by:clean(q.by,16),crew:Array.isArray(q.crew)?[...new Set(q.crew.filter(valid))].slice(0,6):[],done:q.done===true,...(Array.isArray(q.steps)?{steps:checklist(q.steps)}:{})});
     }
     return out;
   };
@@ -332,7 +1793,7 @@ function attachHeadquarters(wss) {
       if(b.length>=56)return bad(p,'На доске уже 56 задач. Убери выполненные.');
       const title=clean(a.title,160);if(!title)return;
       const assignee=[...r.people].find(q=>q.id===a.assignee);
-      b.unshift({title,id:hex(10),author:p.id,by:p.name,crew:assignee?[assignee.id]:[],done:false});
+      b.unshift({title,id:hex(10),author:p.id,by:p.name,crew:assignee?[assignee.id]:[],done:false,...(Array.isArray(a.steps)?{steps:checklist(a.steps).map(s=>({...s,done:false}))}:{})});
     }else if(a.op==='clear'&&p===r.owner){
       for(let i=b.length-1;i>=0;i--)if(b[i].done)b.splice(i,1);
     }else if(task&&!task.done){
@@ -341,7 +1802,9 @@ function attachHeadquarters(wss) {
       else if(a.op==='release'&&ix>=0)task.crew.splice(ix,1);
       else if(a.op==='delete'&&canEdit)b.splice(b.indexOf(task),1);
       else if(a.op==='assign'&&canEdit&&(a.assignee===''||[...r.people].some(q=>q.id===a.assignee)))task.crew=a.assignee?[a.assignee]:[];
+      else if(a.op==='step'&&ix>=0&&Number.isInteger(a.index)&&task.steps?.[a.index])task.steps[a.index].done=a.done===true;
       else if(a.op==='done'&&(ix>=0||!task.crew.length)){
+        if(task.steps?.some(q=>!q.done))return bad(p,'Заверши все шаги задачи.');
         if(ix<0)task.crew.push(p.id);
         task.done=true;
         for(const member of r.people)if(task.crew.includes(member.id))send(member,{t:'award',id:task.id});
@@ -351,10 +1814,16 @@ function attachHeadquarters(wss) {
   }
   function receive(p,m){
     const r=p.home;
+    if(m.t==='radio')return radioMessage(r,p,m);
     if(m.t==='watch'||m.t==='refresh'||m.t==='mark')return sync(p,m);
+    if(p.club&&['choose','launch','dispatch','back','sit','rise','carry','drop','place','bonk','kick','travel','getSketch','draw','hiding','poker','durak','chess'].includes(m.t))return clubMessage(p,m);
+    if(r.play!=='hq'&&['task','pairs','pose'].includes(m.t))return;
     if(m.t==='pose'){
       const f=(v,lo,hi)=>Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):0;
-      all(r,{t:'pose',seat:p.seat,x:f(m.x,-45,45),z:f(m.z,-45,45),h:f(m.h,0,9),yaw:f(m.yaw,-7,7),
+      p.pos={body:f(m.body??m.yaw,-7,7),x:f(m.x,-45,45),z:f(m.z,-45,45),h:f(m.h,0,9),yaw:f(m.yaw,-7,7)};
+      const {body,...position}=p.pos;
+      all(r,{t:'pose',seat:p.seat,...position,...(p.club?{body:f(m.body??m.yaw,-7,7),duck:m.duck===true,pitch:f(m.pitch,-1.55,1.55),point:m.point===true,
+        status:['free','focus','busy','play','rest'].includes(m.status)?m.status:'free'}:{}),
         activity:['work','rest','board'].includes(m.activity)?m.activity:'',left:Math.round(f(m.left,0,7200))},p);return;
     }
     if(m.t==='audio'){
@@ -363,7 +1832,11 @@ function attachHeadquarters(wss) {
         &&(m.msg.t!=='voiceRoster'||p===r.owner))send(q,{t:'audio',from:p.seat,msg:m.msg});
       return;
     }
-    if(m.t==='look'){p.look=Math.min(4,Math.max(0,m.look|0));p.level=Math.max(1,Math.min(9999,m.level|0));roster(r);return}
+    if(m.t==='look'){
+      const idx=Math.min(p.club?5:4,Math.max(0,m.look|0));
+      if(p.club&&[...r.people].some(v=>v!==p&&v.look===idx))return bad(p,'Цвет уже занят в этой группе.');
+      if(!m.levelOnly)p.pref=p.look=idx;
+      p.level=Math.max(1,Math.min(9999,m.level|0));roster(r);return}
     if(m.t==='task'){work(p,m);return}
     if(m.t==='pairs'){
       const next=hqDeal(r.pairs,m.action||{},p.name);
@@ -374,6 +1847,8 @@ function attachHeadquarters(wss) {
     if(m.t==='join'){
       const target=houses.get(m.code);
       if(!target)return bad(p,'Дом не найден. Проверь код и связь с хозяином.');
+      if(target.owner.club!==p.club)return bad(p,'Обновите игру на обоих устройствах.');
+      if(!['lobby','hq'].includes(target.play))return bad(p,'Уже идёт раунд. Дождись возвращения в лобби.');
       if(target===r)return bad(p,'Ты уже в этом доме.');
       if(target.people.size>=6)return bad(p,'В доме уже шесть человек.');
       if(p===r.owner&&r.people.size>1)return bad(p,'Сначала дождись выхода гостей из твоего дома.');
@@ -386,7 +1861,7 @@ function attachHeadquarters(wss) {
       if(other){other.pending.delete(p.id);other.friends.delete(p.id);send(other,{t:'remove',id:p.id});contacts(other)}
       return;
     }
-    if(!other)return bad(p,'Друг должен быть в «Штабе» и в сети. Проверь его ID.');
+    if(!other)return bad(p,'Друг должен войти в профиль и быть в сети. Проверь его ID.');
     if(m.t==='ask'&&Date.now()-(p.asked.get(m.id)||0)>5000){
       p.asked.set(m.id,Date.now());other.pending.add(p.id);
       send(other,{t:'ask',who:profile(p)});bad(p,'Запрос отправлен.');
@@ -439,7 +1914,7 @@ function attachHeadquarters(wss) {
         const id=createHash('sha256').update(m.key).digest('hex').slice(0,12);
         if(online.has(id)){ws.send(JSON.stringify({t:'duplicate'}));ws.close(1008);return}
         clearTimeout(timer);
-        user={id,ws,level:Math.min(9999,Math.max(1,m.level|0)),look:Math.min(4,Math.max(0,m.look|0)),name:clean(m.name,16),
+        user={id,ws,club:m.club===true,layout:normalizeLayout(m.layout),level:Math.min(9999,Math.max(1,m.level|0)),pref:Math.min(5,Math.max(0,m.look|0)),look:Math.min(4,Math.max(0,m.look|0)),name:clean(m.name,16),
           voice:m.voice===2?2:1,board:readBoard(m.board),asked:new Map(),pending:new Set(),
           friends:new Set(Array.isArray(m.friends)?m.friends.filter(valid).slice(0,64):[])};
         online.set(id,user);own(user);notify(user);

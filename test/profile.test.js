@@ -55,13 +55,13 @@ test('HQ | profile identity and mutable data round-trip; metadata and keys isola
  assert.equal(p.id,createHash('sha256').update(p.key).digest('hex').slice(0,12));
  assert.deepEqual(plain(v.list()),[{name:'Кофе',id:p.id}]);
  p.xp=160;p.look=2;p.clock={remaining:120};p.awards.work=1;
- p.friends.push({id:'000000000002',name:'Bob'});
+ p.friends.push({id:'000000000002',name:'Bob, private'});
  p.mine.push({id:'sec-1',title:'private marker',done:false});
  p.board.push({id:'0'.repeat(20),title:'board title',crew:[p.id],done:true,by:p.name});
  p.extra={details:[1,2]};const iv=serialized().iv;
  await v.save();assert.notEqual(serialized().iv,iv);
  const text=JSON.stringify([...storage]);
- for(const privateField of [p.key,'private marker','board title','Bob','details',pin])assert(!text.includes(privateField));
+ for(const privateField of [p.key,'private marker','board title','Bob, private','details',pin])assert(!text.includes(privateField));
  await v.close();
  await assert.rejects(v.open(p.id,'wrong000'),/PIN/);
  const decoded=await v.open(p.id,pin);
